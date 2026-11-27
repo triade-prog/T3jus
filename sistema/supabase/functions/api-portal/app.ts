@@ -205,6 +205,11 @@ export function criarApiPortal(segredo: string | undefined, deps: DepsPortal) {
   app.get("/v1/escritorio/advogados", async (c) =>
     c.json(await deps.banco.rpc("portal_escritorio_advogados", { p_pessoa: c.get("sessao").pessoaId, p_escritorio: c.get("escritorioId") })));
 
+  // Escritório › Implantação e "Seu treino" no Início (F1.48, CO-08): o escritório é sempre o da
+  // sessão; o banco devolve a folha só aos sócios e a cada pessoa só o próprio treino, sem valores.
+  app.get("/v1/escritorio/implantacao", async (c) =>
+    c.json(await deps.banco.rpc("portal_implantacao", { p_pessoa: c.get("sessao").pessoaId, p_escritorio: c.get("escritorioId") })));
+
   // Escritório › Plano e faturas (F1.18, CO-06): só o sócio dono; o banco confere.
   app.get("/v1/escritorio/faturas", async (c) =>
     c.json(await deps.banco.rpc("portal_plano_faturas", { p_pessoa: c.get("sessao").pessoaId, p_escritorio: c.get("escritorioId") })));

@@ -110,7 +110,7 @@ select is((select dados from fatura_eventos where assinatura_id = (select id fro
   (select jsonb_build_object('de', (m1 + interval '2 months')::date, 'para', (m1 + interval '4 months')::date, 'meses', 3) from ids),
   'e a mudança fica no histórico');
 select is((select array_agg(i.tipo order by i.ordem) from fatura_itens i join faturas f on f.id = i.fatura_id where f.escritorio_id = (select pequi from c)),
-  array['MENSALIDADE', 'DESCONTO'], 'a 1ª fatura de verdade sai com o desconto');
+  array['MENSALIDADE', 'DESCONTO', 'IMPLANTACAO', 'ISENCAO'], 'a 1ª fatura de verdade sai com o desconto (e a implantação isenta, com a chave da 1185: CO-08)');
 select ajustar_relogio('0');
 
 select * from finish();

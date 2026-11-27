@@ -25,6 +25,7 @@ import {
   cartaoComercial, cartaoContratos, cartaoFinanceiro, cartaoJuridico, diaDaAudiencia, diaDoInicio, linhaAudiencia, peAudiencias, diaMes, discoData, hojeIso, hojeLongo, peDoBloco,
   peDoLimite, rotuloAtraso, rotuloGrupo, saudacao, subtituloBloco, textoItem, type Cartao,
 } from "./inicio.ts";
+import { CartaoImplantacaoInicio } from "./ImplantacaoPortal.tsx";
 import { chamarPortal, MolduraPortal, ROTAS_PORTAL, useEscritorioPortal, type EscritorioPortal } from "./Moldura.tsx";
 import { reais, AREAS_PORTAL } from "@t3jus/domain";
 
@@ -866,6 +867,8 @@ function InicioDasAreas({ escritorio }: { escritorio: EscritorioPortal }) {
   return (
     <>
       <Hero nome={escritorio.pessoa} resumo={r} areas={areas} carregando={resumo.estado === "carregando"} />
+      {/* Implantação assistida (F1.48, CO-08): o cartão dos sócios ou "Seu treino" de cada pessoa. */}
+      <CartaoImplantacaoInicio areas={areas} />
       {pedidos?.map((x, i, todos) => (
         <a key={x.id} className="pd-pedido-ini" href={`${ROTAS_PORTAL.clientes}/${x.clienteId}`}>
           <Icone nome="escudo" className="ico" />

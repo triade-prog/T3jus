@@ -183,3 +183,56 @@ export interface ImplantacaoNoDocumento {
   condicaoTexto: string | null;
   valorCentavos: number;
 }
+
+/** O próprio treino da pessoa no Portal (`portal_implantacao`, 1185): o último não desfeito, sem quem mais participou. */
+export interface SeuTreinoPortal {
+  dia: string;
+  forma: FormaTreino;
+  duracaoMin: number;
+  temas: TemaTreino[];
+  /** O nome de quem deu o treino, da equipe T3jus. */
+  dadoPor: string | null;
+}
+
+/** Uma pessoa na folha dos sócios: o convite (só se aceitou, sem a data do aceite) e o treino. */
+export interface PessoaImplantacaoPortal {
+  id: string;
+  nome: string;
+  funcao: "SOCIO" | "EQUIPE";
+  areas: string[];
+  voce: boolean;
+  convite: { aceitou: boolean; convidadaEm: string };
+  treino: { treinada: false } | { treinada: true; dia: string; forma: FormaTreino; duracaoMin: number };
+}
+
+/**
+ * GET /v1/escritorio/implantacao (`portal_implantacao`, 1185; F1.48). O escritório é o da sessão.
+ * Os sócios recebem a folha Escritório › Implantação (sem valores e sem quem entrou no Portal);
+ * as outras pessoas, só o próprio treino e o mínimo para o cartão do Início.
+ */
+export type PortalImplantacao =
+  | {
+      hoje: string;
+      socio: true;
+      seuTreino: SeuTreinoPortal | null;
+      implantacao: null | {
+        numero: number; estado: EstadoImplantacao; abertaEm: string; prazoAte: string; nome: string;
+        condicao: CondicaoImplantacao; condicaoTexto: string | null; responsavel: { nome: string } | null;
+        concluidaEm: string | null; resumo: string | null; concluidaPor: string | null;
+      };
+      situacao: null | {
+        socioEntrou: { entrou: boolean; dia: string | null; voce: boolean };
+        importacao: { concluida: boolean; em: string | null; origem: "PLANILHA" | "ASTREA" | "ADVBOX_PLANILHA" | null };
+        whatsapp: { ligado: boolean; desde: string | null };
+        pessoas: PessoaImplantacaoPortal[];
+        treinadas: number;
+        total: number;
+        diasAtePrazo: number | null;
+      };
+    }
+  | {
+      hoje: string;
+      socio: false;
+      seuTreino: SeuTreinoPortal | null;
+      implantacao: null | { estado: EstadoImplantacao; prazoAte: string; concluidaEm: string | null; responsavel: { nome: string } | null };
+    };

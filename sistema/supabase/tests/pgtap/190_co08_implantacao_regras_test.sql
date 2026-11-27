@@ -49,8 +49,8 @@ select throws_ok($$ delete from implantacao_regras $$, 'TC010', null, 'CO-08: a 
 select throws_ok($$ update implantacao_regras set versao = 9 $$, 'TC422', null, 'CO-08: a versão da regra é do banco');
 select is((select row(c.condicao, c.texto)::text from implantacao_condicao(date '2030-01-01') c), row('ISENTA', 'Oferta de lançamento')::text,
   'CO-08: ISENTA com o corte nulo é isenta em qualquer dia');
-select ok(not implantacao_na_fatura(), 'CO-08: a chave implantacao_na_fatura nasce desligada');
-select is((select valor from configuracoes where chave = 'implantacao_na_fatura'), 'false'::jsonb, 'CO-08: a chave está em configuracoes');
+select ok(implantacao_na_fatura(), 'CO-08: a chave implantacao_na_fatura nasce desligada na 1180 e a 1185 a liga, junto com as telas do Portal');
+select is((select valor from configuracoes where chave = 'implantacao_na_fatura'), 'true'::jsonb, 'CO-08: a chave está em configuracoes');
 
 -- Quem vê e quem muda.
 select is((console_implantacao_regras(adm) ->> 'podeEditar')::boolean, true, 'CO-08: a Administração lê e pode mudar a regra') from ids;

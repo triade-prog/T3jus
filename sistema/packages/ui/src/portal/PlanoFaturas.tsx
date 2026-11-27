@@ -10,7 +10,8 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
 import { CONTATO_T3JUS, mesPorExtenso, type ImplantacaoNaCobranca } from "@t3jus/domain";
 import { Icone } from "../Icone.tsx";
 import { Aviso, Carregando, Estado, Janela } from "../console/pecas.tsx";
-import { brl, competenciaCurta, dataBr, detalheFatura, type CarneCb, type FaturaCb } from "../console/cobranca.ts";
+import { brl, competenciaCurta, dataBr, detalheFatura, etiquetaItem, type CarneCb, type FaturaCb } from "../console/cobranca.ts";
+import type { TipoItemFatura } from "@t3jus/domain";
 import {
   BotaoBaixarDoc, CodigosPagamento, FolhaCarne, SeloFatura, SituacaoDoc, useBaixarDoc, type BaixarDoc, type PagamentoCb,
 } from "../console/PecasCobranca.tsx";
@@ -375,6 +376,86 @@ function LadoDaFatura({ d, abertas, aoPagar, nota }: { d: PlanoFaturasPortal; ab
   );
 }
 
+/**
+ * A linha da implantação assistida em "Seu plano" (F1.48, CO-08; desenho D43, pt-plano-isenta e
+ * pt-plano-cobrada): isenta (o valor e a isenção, que somam zero) ou cobrada à vista na 1ª fatura.
+ * O valor só chega ao sócio dono (portal_plano_faturas).
+ */
+export function LinhaImplantacao({ imp }: { imp: ImplantacaoNaCobranca }) {
+  if (imp.estado === "CANCELADA" || imp.valorCentavos === undefined) return null;
+  const valor = brl(imp.valorCentavos);
+  const naFatura = imp.faturada || imp.naPrimeiraFatura;
+  const mes = imp.faturaCompetencia ? `na fatura de ${mesPorExtenso(imp.faturaCompetencia, true)}` : "na 1ª fatura";
+  const inclui = "Inclui o treino de todas as pessoas e o acompanhamento por 30 dias.";
+  return (
+    <div className="ia-plano-linha">
+      <p className="ia-l1">
+        <Icone nome="coluna" className="ico" />
+        {imp.nome}{" "}
+        {imp.condicao === "COBRADA" ? (
+          <span className="selo selo-cobrada">
+            <Icone nome="fatura" className="ico" />
+            À vista na 1ª fatura
+          </span>
+        ) : (
+          <span className="selo selo-isenta">
+            <Icone nome="isencao" className="ico" />
+            Isenta{imp.condicaoTexto ? ` · ${imp.condicaoTexto}` : ""}
+          </span>
+        )}
+      </p>
+      {imp.condicao === "COBRADA" ? (
+        <p>
+          <b>{valor}</b>, uma vez só, {mes}, por Pix ou boleto. {inclui}
+        </p>
+      ) : (
+        <p>
+          Vale <b>{valor}</b> e sai sem custo{naFatura ? ": a 1ª fatura traz o valor e a isenção, que somam zero" : " para o escritório"}. {inclui}
+        </p>
+      )}
+    </div>
+  );
+}
+
+const CLASSE_TIPO: Partial<Record<TipoItemFatura, string>> = { IMPLANTACAO: "im-tipo im-t-impl", ISENCAO: "im-tipo im-t-isen" };
+
+/** "O que vem na fatura de janeiro, a 1ª": os itens da 1ª fatura em aberto, com a implantação. */
+export function ItensDaPrimeira({ f }: { f: FaturaPortal }) {
+  if (!f.itens?.length) return null;
+  const id = `t-itens-${f.id}`;
+  return (
+    <div className="ia-itens-sec">
+      <h3 id={id}>O que vem na fatura de {mesPorExtenso(f.competencia, true)}, a 1ª</h3>
+      <table className="cb-itens" aria-labelledby={id}>
+        <thead>
+          <tr>
+            <th scope="col">Descrição</th>
+            <th scope="col" className="cb-valor">Valor</th>
+          </tr>
+        </thead>
+        <tbody>
+          {f.itens.map((i, n) => (
+            <tr key={n} className={i.valorCentavos < 0 ? "cb-desc" : undefined}>
+              <td>
+                <span className={CLASSE_TIPO[i.tipo as TipoItemFatura] ?? "im-tipo"}>{etiquetaItem(i.tipo as TipoItemFatura)}</span>
+                {i.descricao}
+                {i.quantidade > 1 ? ` (${i.quantidade})` : ""}
+              </td>
+              <td className="cb-valor">{brl(i.valorCentavos)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Total</th>
+            <td className="cb-valor">{brl(f.totalCentavos)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  );
+}
+
 function Cabeca() {
   return (
     <div className="folha-cab">
@@ -452,6 +533,7 @@ export function PlanoEFaturas() {
             A primeira fatura chega por e-mail e aparece aqui quando a implantação terminar.
             {a ? ` O plano combinado é o ${a.plano}, ${brl(a.precoCentavos)} por mês, até ${a.pessoasIncluidas} pessoas.` : ""}
           </Estado>
+          {d.implantacao ? <div className="ia-plano-vazio"><LinhaImplantacao imp={d.implantacao} /></div> : null}
         </div>
       </Folha>
     );
@@ -462,6 +544,8 @@ export function PlanoEFaturas() {
   const chaveLista = [baixar.preparando, baixar.falhou?.chave].find((c) => c?.startsWith("recibo-"));
   const daLista = chaveLista ? d.faturas.find((f) => `recibo-${f.id}` === chaveLista) : undefined;
   const carnes = (d.carne ?? []).filter((c) => c.itens.length);
+  // CO-08: a 1ª fatura em aberto com a implantação mostra os itens (desenho D43, pt-plano-isenta).
+  const primeiraComImplantacao = d.implantacao?.faturada ? abertas.find((f) => f.id === d.implantacao!.faturaId) ?? null : null;
   return (
     <Docs.Provider value={doc}>
     <Folha>
@@ -480,6 +564,7 @@ export function PlanoEFaturas() {
             Até <b>{a.pessoasIncluidas} pessoas</b>, com todas as áreas. Hoje {a.pessoasAtivas === 1 ? "é" : "são"} <b>{a.pessoasAtivas}</b>. Cada pessoa a mais custa{" "}
             {brl(a.pessoaAMaisCentavos)} por mês.
           </p>
+          {d.implantacao ? <LinhaImplantacao imp={d.implantacao} /> : null}
           <p>
             Vence todo dia <b>{a.diaVencimento}</b> · {a.forma === "CARNE" ? `carnê de ${carnes[0]?.parcelas ?? 12} parcelas, cada uma com Pix e boleto` : "Pix ou boleto"}
             {a.emailCobranca ? (
@@ -495,6 +580,7 @@ export function PlanoEFaturas() {
         </div>
         <LadoDaFatura d={d} abertas={abertas} aoPagar={setPagar} nota={nota} />
       </div>
+      {primeiraComImplantacao ? <ItensDaPrimeira f={primeiraComImplantacao} /> : null}
       {carnes.map((c) => {
         // O aviso de carnê trocado (D41, estado 13), em palavras simples: o motivo da troca é da equipe.
         const trocado = (d.carnesAnteriores ?? []).find((x) => x.aVista && x.substituidoPor === c.numero && x.substituidoEm);
