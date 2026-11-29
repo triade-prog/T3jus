@@ -328,6 +328,8 @@ export interface AvisoFimContrato {
   guardaAte: string;
   /** Quantos dias faltam para o acesso fechar, no dia do envio. */
   diasParaFechar: number;
+  /** O contrato foi encerrado por teste grátis não assinado (F1.37, CO-09): texto próprio e guarda curta. */
+  testeNaoAssinado?: boolean;
 }
 
 export function avisoFimContrato(a: AvisoFimContrato, urlPortal: string, contato: string): Omit<MensagemEmail, "para"> {
@@ -335,10 +337,30 @@ export function avisoFimContrato(a: AvisoFimContrato, urlPortal: string, contato
   const ola = primeiro ? `Olá, ${primeiro}.` : "Olá.";
   const exportar = "Escritório › Exportar os dados";
   const guarda = `Depois disso, nada é apagado: os dados ficam guardados pelo T3jus até ${diaBr(a.guardaAte)}, e uma cópia pode ser pedida pelo contato abaixo.`;
+  // Teste não assinado (F1.37, CO-09, DC12 decisões 4 e 5): o mesmo fim de contrato, com a guarda
+  // de 12 meses depois de o acesso fechar. Texto no tom do projeto, aguardando o ok da Carol (o
+  // desenho aprovado do teste grátis não tem este e-mail).
+  const guardaTeste = `Depois disso, os dados ficam guardados pelo T3jus até ${diaBr(a.guardaAte)} e então são apagados. Se o escritório quiser assinar antes disso, fale com a gente pelo contato abaixo: tudo volta como estava.`;
   let assunto: string;
   let titulo: string;
   let paragrafos: string[];
-  if (a.tipo === "FIM") {
+  if (a.testeNaoAssinado && a.tipo === "FIM") {
+    assunto = `O teste grátis da ${a.escritorio} no T3jus foi encerrado`;
+    titulo = "O teste grátis foi encerrado";
+    paragrafos = [
+      `O teste grátis da ${a.escritorio} terminou sem assinatura, e o T3jus encerrou o acesso em ${diaBr(a.fimEm)}. Até ${diaBr(a.consultaAte)}, o Portal fica só para consulta: a equipe vê tudo, mas não cria nem muda nada.`,
+      `Nesse prazo, baixe os dados do escritório no Portal, em ${exportar}. Em ${diaBr(a.acessoFechaEm)}, o acesso ao Portal fecha.`,
+      guardaTeste,
+    ];
+  } else if (a.testeNaoAssinado) {
+    const quando = a.diasParaFechar <= 1 ? "amanhã" : `em ${a.diasParaFechar} dias`;
+    assunto = `O acesso ao Portal do T3jus fecha ${quando}`;
+    titulo = assunto;
+    paragrafos = [
+      `O acesso da ${a.escritorio} ao Portal do T3jus fecha em ${diaBr(a.acessoFechaEm)}, porque o teste grátis terminou sem assinatura. Até ${diaBr(a.consultaAte)}, ainda dá para baixar os dados do escritório, em ${exportar}.`,
+      `Se já baixou, pode desconsiderar este e-mail. ${guardaTeste}`,
+    ];
+  } else if (a.tipo === "FIM") {
     assunto = `O contrato da ${a.escritorio} com o T3jus terminou`;
     titulo = "O contrato com o T3jus terminou";
     paragrafos = [

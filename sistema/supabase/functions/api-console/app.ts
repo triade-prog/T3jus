@@ -542,13 +542,14 @@ export function criarApiConsole(segredo: string | undefined, deps: DepsConsole) 
   });
 
   // Fim do contrato (F0.14, PT-11): só a Administração. Encerrar confere a data, o motivo e o
-  // nome do escritório; reabrir (ou desmarcar o fim que não chegou) pede o motivo.
+  // nome do escritório; reabrir (ou desmarcar o fim que não chegou) pede o motivo. Com
+  // testeNaoAssinado, o teste grátis que acabou sem assinatura (F1.37, CO-09) tem a guarda curta.
   app.post("/v1/clientes/:id/encerrar", async (c) => {
     const id = idDaRota(c, "id");
     const d = await lerCorpo(c, encerrarContratoT3jusSchema);
     const r = await rpc("console_encerrar_contrato", {
       p_pessoa: pessoa(c), p_escritorio: id, p_versao: d.versao,
-      p_dados: { fimEm: d.fimEm, motivo: d.motivo, nomeConfirmado: d.nomeConfirmado },
+      p_dados: { fimEm: d.fimEm, motivo: d.motivo, nomeConfirmado: d.nomeConfirmado, testeNaoAssinado: d.testeNaoAssinado ?? false },
     });
     // F0.16: com o fim hoje, o aviso à sócia dona sai na hora. Se falhar, a rotina das 8h manda.
     try {

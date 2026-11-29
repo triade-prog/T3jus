@@ -158,7 +158,7 @@ Deno.test("F0.14: encerrar leva a data, o motivo e o nome ao banco; sem motivo, 
   const r = await m.pedir(`/v1/clientes/${IPE}/encerrar`, { metodo: "POST", cookie, corpo: { versao: 3, fimEm: "2026-11-19", motivo: "Distrato", nomeConfirmado: "Ipê" } });
   assertEquals(r.status, 200);
   const ch = m.chamadas.find((c) => c.funcao === "console_encerrar_contrato")!;
-  assertEquals(ch.args.p_dados, { fimEm: "2026-11-19", motivo: "Distrato", nomeConfirmado: "Ipê" });
+  assertEquals(ch.args.p_dados, { fimEm: "2026-11-19", motivo: "Distrato", nomeConfirmado: "Ipê", testeNaoAssinado: false });
   assertEquals(ch.args.p_versao, 3);
 });
 

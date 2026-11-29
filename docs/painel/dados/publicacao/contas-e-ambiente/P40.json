@@ -1,0 +1,10 @@
+{
+  "id": "P40",
+  "texto": "Aplicar no Supabase a migration 1164 (o teste não assinado, F1.37) e publicar a api-console, só com o ok da Carol",
+  "refs": [
+    "CO-09"
+  ],
+  "status": "pendente",
+  "ordem": 400,
+  "nota": "Ordem: 1) rodar a contagem só de leitura (project-files t3jus/co-09/contagem-antes-1164.sql) e guardar o resultado: as colunas *_no_ar e *_ausente devem vir true e os *_corpo_antes também (algum false: parar e avisar a Carol); a segunda consulta traz os corpos de hoje das funções que a 1164 troca (serve para desfazer); 2) com o ok da Carol, colar project-files t3jus/migrations-para-colar/1164_teste_nao_assinado_COLAR_NO_SQL_EDITOR.sql no SQL Editor (ou apply_migration com o nome 1164_teste_nao_assinado). A 1164 acrescenta a coluna escritorios.fim_teste_nao_assinado (false em todos) e reescreve o prazo do inventário; não muda nenhum encerramento nem data; se a conferência do fim acusar função com a guarda de 5 anos, nada é aplicado (begin/commit). 3) depois, publicar a api-console (manda testeNaoAssinado ao encerrar e tem o texto próprio do e-mail). Publicada antes da 1164, a rota mandaria testeNaoAssinado: false e o banco de antes ignoraria a chave: sem risco. 4) o texto dos e-mails do teste não assinado aguarda o ok da Carol antes do primeiro encerramento desse tipo (com a chave do teste desligada, nenhum acontece). Se der errado: publicar de volta a api-console anterior; recriar as 7 funções com os corpos guardados no passo 1; drop function console_encerrar_contrato(uuid, uuid, integer, jsonb) e alter function console_encerrar_contrato_sem_teste(uuid, uuid, integer, jsonb) rename to console_encerrar_contrato, com security definer; drop das funções guarda_do_escritorio(uuid), datas_do_contrato(date, timestamptz, boolean) e guarda_ate(date, boolean); drop trigger inventario_prazo_teste on inventario_dados e drop function inventario_prazo_teste(); drop da coluna escritorios.fim_teste_nao_assinado; delete da configuração prazo_guarda_teste_meses; o prazo do inventário volta com replace do trecho \" (no teste grátis não assinado, 12 meses depois de o acesso fechar)\" por vazio."
+}

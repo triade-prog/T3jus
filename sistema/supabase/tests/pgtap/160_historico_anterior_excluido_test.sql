@@ -352,12 +352,12 @@ select is((select descricao from historico_financeiro_anterior, cli where client
 -- 13. Inventário.
 select is((select array[base_legal, prazo, no_fim] from inventario_dados where tabela = 'historico_financeiro_anterior'),
   array['Execução de contrato, exercício regular de direitos e obrigação legal (LGPD, art. 7º, V, VI e II)',
-        'Enquanto o escritório for cliente do T3jus e 5 anos depois do fim do contrato; a descrição do lançamento de cliente excluído, até a decadência do imposto do ano dele (5 anos, CTN 173, I)',
+        'Enquanto o escritório for cliente do T3jus e 5 anos depois do fim do contrato (no teste grátis não assinado, 12 meses depois de o acesso fechar); a descrição do lançamento de cliente excluído, até a decadência do imposto do ano dele (5 anos, CTN 173, I)',
         'Exportados ao escritório e apagados com ele. De cliente excluído, a descrição do lançamento fica até 1º de janeiro do 7º ano depois do lançamento e vira texto fixo (LGPD, art. 16, I)'],
   'PT-11 F3.177: o inventário do histórico importado');
-select ok((select bool_and(length(base_legal) <= 200 and length(prazo) <= 200 and length(no_fim) <= 200 and situacao = 'APROVADO' and exportar)
+select ok((select bool_and(length(base_legal) <= 200 and length(prazo) <= 300 and length(no_fim) <= 200 and situacao = 'APROVADO' and exportar)
              from inventario_dados where tabela in ('historico_financeiro_anterior', 'lembrete_contrato')),
-  'PT-11 F3.177: os textos cabem em 200 letras, aprovados e exportados');
+  'PT-11 F3.177: os textos cabem no limite (200 letras; o prazo, 300 desde a 1164), aprovados e exportados');
 
 -- 14. Os gatilhos.
 select is((select array_agg(tgname::text order by tgname) from pg_trigger

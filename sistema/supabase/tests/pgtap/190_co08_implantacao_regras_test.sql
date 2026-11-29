@@ -184,8 +184,8 @@ select is((select array_agg(polname::text order by polname) from pg_policy where
   array['fim_da_guarda', 'isolamento_escritorio', 'quem_saiu_ler', 'quem_saiu_mudar', 'rotina_prazos_ler', 'rotina_prazos_mudar'],
   'CO-08: a implantação tem o isolamento, sai no fim da guarda (0540), a rotina do fim do contrato a cancela (1181) e quem sai da equipe deixa de acompanhar (1183)');
 select is((select row(exportar, prazo, situacao)::text from inventario_dados where tabela = 'implantacoes'),
-  row(true, 'Enquanto o escritório for cliente do T3jus e 5 anos depois do fim do contrato', 'APROVADO')::text,
-  'CO-08: no inventário, exportada e guardada 5 anos depois do fim do contrato');
+  row(true, 'Enquanto o escritório for cliente do T3jus e 5 anos depois do fim do contrato (no teste grátis não assinado, 12 meses depois de o acesso fechar)', 'APROVADO')::text,
+  'CO-08: no inventário, exportada e guardada 5 anos depois do fim do contrato (12 meses no teste não assinado, 1164)');
 select is((select array_agg(funcao || ':' || acao order by funcao, acao) from funcao_acoes where acao like '%.implantacao.%'),
   array['ADMINISTRACAO:console.implantacao.editar', 'ADMINISTRACAO:console.implantacao.prazo', 'ADMINISTRACAO:console.implantacao.regras',
         'ADMINISTRACAO:console.implantacao.ver', 'FINANCEIRO:console.implantacao.ver', 'IMPLANTACAO:console.implantacao.editar',

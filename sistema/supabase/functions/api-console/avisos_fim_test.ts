@@ -117,3 +117,32 @@ Deno.test("PT-11: o aviso de 3 dias diz quantos faltam, e amanhã quando falta 1
   assertEquals(avisoFimContrato({ ...FIM, tipo: "FECHA_EM_3", diasParaFechar: 1 }, "https://portal.exemplo", CONTATO_T3JUS).assunto,
     "O acesso ao Portal do T3jus fecha amanhã");
 });
+
+Deno.test("CO-09: o teste não assinado tem o texto próprio, com a guarda de 12 meses e sem dizer que nada é apagado", () => {
+  const teste = { ...FIM, testeNaoAssinado: true, fimEm: "2026-12-01", consultaAte: "2026-12-30", acessoFechaEm: "2026-12-31", guardaAte: "2027-12-31" };
+  const fim = avisoFimContrato(teste, "https://portal.exemplo", CONTATO_T3JUS);
+  assertEquals(fim.assunto, "O teste grátis da Cedro & Lima Advocacia no T3jus foi encerrado");
+  assertStringIncludes(fim.texto, "terminou sem assinatura, e o T3jus encerrou o acesso em 01/12/2026. Até 30/12/2026, o Portal fica só para consulta");
+  assertStringIncludes(fim.texto, "Em 31/12/2026, o acesso ao Portal fecha.");
+  assertStringIncludes(fim.texto, "guardados pelo T3jus até 31/12/2027 e então são apagados");
+  assert(!fim.texto.includes("nada é apagado"), "a guarda curta não promete guardar para sempre");
+  assert(!fim.texto.includes("contrato"), "o teste não fala de contrato");
+  assertStringIncludes(fim.html, "O teste grátis foi encerrado");
+  const tres = avisoFimContrato({ ...teste, tipo: "FECHA_EM_3", diasParaFechar: 3 }, "https://portal.exemplo", CONTATO_T3JUS);
+  assertEquals(tres.assunto, "O acesso ao Portal do T3jus fecha em 3 dias");
+  assertStringIncludes(tres.texto, "fecha em 31/12/2026, porque o teste grátis terminou sem assinatura.");
+  assertStringIncludes(tres.texto, "até 31/12/2027 e então são apagados");
+  assertEquals(avisoFimContrato({ ...FIM, testeNaoAssinado: false }, "https://portal.exemplo", CONTATO_T3JUS).assunto,
+    "O contrato da Cedro & Lima Advocacia com o T3jus terminou");
+});
+
+Deno.test("CO-09: encerrar como teste não assinado leva a marca ao banco; sem ela, vai false", async () => {
+  const m = montar({ enfileirados: 0 });
+  const cookie = await entrar(m);
+  assertEquals((await m.pedir(`/v1/clientes/${CEDRO}/encerrar`, { corpo: { ...ENCERRAR, testeNaoAssinado: true }, cookie })).status, 200);
+  assertEquals((m.chamadas.find((c) => c.funcao === "console_encerrar_contrato")?.args as { p_dados: unknown }).p_dados,
+    { fimEm: "2026-11-19", motivo: "Distrato assinado", nomeConfirmado: "Cedro & Lima Advocacia", testeNaoAssinado: true });
+  await m.pedir(`/v1/clientes/${CEDRO}/encerrar`, { corpo: ENCERRAR, cookie });
+  assertEquals((m.chamadas.filter((c) => c.funcao === "console_encerrar_contrato")[1]?.args as { p_dados: { testeNaoAssinado: boolean } }).p_dados.testeNaoAssinado, false);
+  assertEquals((await m.pedir(`/v1/clientes/${CEDRO}/encerrar`, { corpo: { ...ENCERRAR, testeNaoAssinado: "sim" }, cookie })).status, 400);
+});
