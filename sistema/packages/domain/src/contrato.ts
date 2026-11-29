@@ -29,8 +29,10 @@ export interface DatasContrato {
   acessoFechadoEm: string | null;
   /** Quando a entrada de quem só tinha este escritório some (acesso fechado + 90). */
   entradasAte: string;
-  /** Fim da guarda de 5 anos: até aqui dá para reabrir. */
+  /** Fim da guarda (5 anos depois do fim; no teste não assinado, 12 meses depois de o acesso fechar): até aqui dá para reabrir. */
   guardaAte: string;
+  /** Encerrado por teste grátis não assinado (F1.37, CO-09): a guarda é a curta. Só vem quando é verdade. */
+  testeNaoAssinado?: true;
   exportadoEm?: string | null;
 }
 
@@ -57,6 +59,8 @@ export const encerrarContratoT3jusSchema = z.object({
   fimEm: dataIso,
   motivo,
   nomeConfirmado: z.string().trim().min(1).max(160),
+  /** Teste grátis que acabou sem assinatura (F1.37, CO-09): a guarda é a de 12 meses depois de o acesso fechar. */
+  testeNaoAssinado: z.boolean().optional(),
 });
 export const reabrirContratoSchema = z.object({ versao: z.number().int().min(1), motivo });
 

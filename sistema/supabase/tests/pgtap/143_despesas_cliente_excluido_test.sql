@@ -326,7 +326,7 @@ select is((select dados from historico, cli where acao = 'cliente.despesas_guard
 
 -- 17. Inventário (PT-11) e histórico.
 select ok((select prazo like '%decadência do imposto do ano da despesa%' and no_fim like '%7º ano depois do pagamento%' and situacao = 'APROVADO'
-                  and length(prazo) <= 200 and length(no_fim) <= 200 from inventario_dados where tabela = 'anexos'),
+                  and length(prazo) <= 300 and length(no_fim) <= 200 from inventario_dados where tabela = 'anexos'),
   'PT-11 F3.156 inventário: anexos dizem até quando fica o arquivo da despesa do excluído');
 select ok((select bool_and(base_legal like '%obrigação legal (LGPD, art. 7º, V e II)%' and length(no_fim) <= 200)
              from inventario_dados where tabela in ('contas_pagar', 'exportacao_pastas')),

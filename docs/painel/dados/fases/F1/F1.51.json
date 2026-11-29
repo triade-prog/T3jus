@@ -1,0 +1,11 @@
+{
+  "id": "F1.51",
+  "texto": "Telas do teste não assinado: a opção \"Teste grátis não assinado\" na janela Encerrar do Console e a guarda de 12 meses nos textos da ficha, da carteira, do Portal e da escolha do escritório (hoje dizem \"5 anos\")",
+  "peca": "C4",
+  "refs": [
+    "CO-09"
+  ],
+  "status": "pendente",
+  "ordem": 67.675,
+  "nota": "O servidor está no F1.37 (migration 1164): a rota de encerrar aceita testeNaoAssinado e as datas trazem guardaAte curto e testeNaoAssinado: true. Passa pelo desenho (especialista de frontend e Carol) antes do código; datasDoFim (packages/domain) ainda calcula a prévia com 5 anos."
+}

@@ -1,0 +1,12 @@
+{
+  "data": "29/11/2026",
+  "inicio": "11:40",
+  "fim": "12:24",
+  "texto": "F1.37 feita: o teste grátis não assinado encerra como fim de contrato, com a marca própria, e os dados ficam guardados 12 meses depois de o acesso fechar (migration 1164, pgTAP 198); as telas ficam no F1.51 e a publicação na P40.",
+  "refs": [
+    "F1.37",
+    "F1.51",
+    "P40",
+    "CO-09"
+  ]
+}
