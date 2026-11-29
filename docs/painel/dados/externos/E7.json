@@ -1,0 +1,11 @@
+{
+  "id": "E7",
+  "texto": "Integrações do Inter Empresas para a cobrança dos escritórios: a de teste (sandbox, conta de desenvolvedor) e a de produção (Internet Banking > Integrar > Nova integração, só a API Cobrança), com chave Pix na conta PJ",
+  "quem": "Carol",
+  "precisa_em": "F1",
+  "refs": [
+    "CO-06"
+  ],
+  "status": "pendente",
+  "ordem": 70
+}
