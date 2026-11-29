@@ -1,0 +1,13 @@
+{
+  "id": "F2.24",
+  "texto": "Procedimento escrito de incidente de segurança: quem decide, aviso ao sócio responsável em até 48 horas, ajuda na comunicação à ANPD (P13)",
+  "peca": "B1",
+  "refs": [
+    "PT-11",
+    "PT-12",
+    "SC-04"
+  ],
+  "status": "pendente",
+  "ordem": 240,
+  "nota": "Saíram da v1 o item de incidentes dos Termos (10.7 do plano) e a seção 13 da Política (Incidentes de segurança). Voltam numa versão nova."
+}

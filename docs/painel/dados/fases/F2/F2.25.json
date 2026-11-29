@@ -1,0 +1,12 @@
+{
+  "id": "F2.25",
+  "texto": "Procedimento escrito de atendimento a titulares (resposta em até 15 dias) e de apagar as mensagens de quem não é cliente 12 meses depois do último contato, com lembrete mensal até haver rotina (P14)",
+  "peca": "C4",
+  "refs": [
+    "PT-11",
+    "SC-04"
+  ],
+  "status": "pendente",
+  "ordem": 250,
+  "nota": "Na v1 da Política, \"Respondemos em até 15 dias\" saiu e o prazo de quem escreve ao T3jus ficou \"ainda sem prazo fixo\"."
+}

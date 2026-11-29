@@ -6,9 +6,9 @@
 import { z } from "zod";
 import { somarMeses } from "./honorarios.ts";
 
-/** Contato do T3jus para o escritório pedir a cópia dos dados. Provisório: a Carol ainda vai
- * mandar o endereço real (19/11/2026). */
-export const CONTATO_T3JUS = "atendimento@exemplo.com.br";
+/** Contato do T3jus nas telas do Portal e nos e-mails (cobrança, teste grátis e fim do contrato):
+ * o mesmo dos Termos de uso, seção 18 (P10, aprovado pela Carol em 29/11/2026). */
+export const CONTATO_T3JUS = "contato@t3jus.pro";
 
 /** ABERTO não aparece: sem fim registrado, o servidor manda null. */
 export const SITUACOES_CONTRATO_T3JUS = {

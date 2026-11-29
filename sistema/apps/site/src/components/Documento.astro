@@ -1,0 +1,96 @@
+---
+// Página de um documento do T3jus (Termos de uso ou Política de privacidade), do desenho aprovado em
+// docs/design/aprovadas/site-termos: abertura vinho com a versão e a data, índice lateral fixo no
+// computador e recolhível no celular, âncora por seção e por item, elo que copia o link, aviso de
+// quem chegou pelo convite (?de=convite), "Imprimir ou salvar em PDF" com folha própria, registro de
+// mudanças e dados da empresa. O texto vem de src/documentos/<documento>/v<N>.md (src/lib/documentos.ts).
+import Base from "../layouts/Base.astro";
+import Topo from "./Topo.astro";
+import Rodape from "./Rodape.astro";
+import "../styles/paginas.css";
+import "../styles/termos.css";
+import { CONTATO } from "../config";
+import { documento, versaoAtual, caminho, OUTRO, TITULO, type Documento } from "../lib/documentos";
+
+interface Props {
+  doc: Documento;
+  /** A versão fixa (/termos/v1). Sem ela, é a versão em vigor em /termos. */
+  versao?: number;
+}
+const { doc, versao } = Astro.props;
+const fixa = versao !== undefined;
+const atual = versaoAtual(doc);
+const d = documento(doc, versao ?? atual, fixa);
+const antiga = d.versao < atual;
+const outro = OUTRO[doc];
+const rota = fixa ? `/${doc}/v${d.versao}` : `/${doc}`;
+const enderecoFixo = `t3jus.pro/${doc}/v${d.versao}`;
+const linkOutro = caminho(outro, fixa && !antiga, fixa && !antiga ? d.versao : atual);
+const nSecoes = d.secoes.filter((s) => s.n).length;
+const ico = (n: string) => `<svg class="ico" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const DESC: Record<Documento, string> = {
+  termos: "O contrato entre o T3jus e o escritório de advocacia: assinatura, teste grátis, dados, sigilo, cancelamento e fim do contrato.",
+  privacidade: "Como o T3jus trata dados pessoais: o que decide, o que trata pelo escritório, com quem compartilha, por quanto tempo guarda e como pedir.",
+};
+const titulo = `${TITULO[doc]}${fixa ? `, versão ${d.versao}` : ""} · T3jus`;
+const rotulo = (s: { n: string; titulo: string }) => (s.n ? `${s.n}. ` : "") + s.titulo;
+---
+<Base titulo={titulo} descricao={DESC[doc]} rota={rota}>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<Topo atual={rota} />
+<div class:list={["abertura interna", { arquivada: antiga }]}><div class="lado" aria-hidden="true"></div><Fragment set:html={ico(doc === "termos" ? "balanca" : "escudo").replace('class="ico"', 'class="ico estatua"')} />
+<div class="miolo"><div id="conteudo" class="cab-int cab-doc sobre-vinho">
+<div class="so-imp imp-cab"><span class="marca-t"><img src="/marca/simbolo-vinho.svg" alt="">T3jus</span><span>{enderecoFixo}</span></div>
+<nav class="trilha-int" aria-label="Você está em"><a href="/">Início</a><span aria-hidden="true">/</span><span aria-current="page">{TITULO[doc]}</span></nav>
+<span class="sobretitulo">Documentos do T3jus · {nSecoes} seções · leitura de cerca de {d.minutos} minutos</span>
+<h1>{TITULO[doc]} <i>do T3jus</i></h1><span class="fio" aria-hidden="true"></span>
+{antiga ? (
+  <>
+  <p class="versao"><span><b>Versão {d.versao}</b></span><span class="sep" aria-hidden="true"></span><span>valeu de {d.vigencia}{d.ate ? ` a ${d.ate}` : ""}</span></p>
+  <div class="aviso-doc" role="note"><Fragment set:html={ico("historico")} /><span><b>Esta é uma versão antiga, guardada como foi publicada.</b> Ela não vale mais. <a href={`/${doc}`}>Ler a versão {atual}, em vigor</a>.</span></div>
+  </>
+) : (
+  <>
+  <p class="versao"><span><b>Versão {d.versao}</b></span><span class="sep" aria-hidden="true"></span><span>em vigor desde {d.vigencia}</span></p>
+  <div class="aviso-doc convite" role="note" hidden><Fragment set:html={ico("envelope")} /><span><b>Você abriu este texto pelo convite do T3jus.</b> Ele está numa aba nova: o convite continua aberto na aba anterior. Leia com calma e, quando quiser, volte para ela.</span></div>
+  </>
+)}
+<div class="acoes-doc"><button type="button" class="btn btn-claro" data-imprimir><Fragment set:html={ico("imprimir")} />Imprimir ou salvar em PDF</button><a class="btn btn-contorno" href={linkOutro}><Fragment set:html={ico("doc")} />{TITULO[outro]}</a></div>
+</div></div></div>
+<main class="doc-area"><div class="miolo"><div class="doc">
+<aside class="indice" aria-label="Índice">
+<nav class="docs" aria-label="Documentos"><a href={doc === "termos" ? rota : linkOutro} aria-current={doc === "termos" ? "page" : undefined}><Fragment set:html={ico("doc")} />Termos de uso</a><a href={doc === "privacidade" ? rota : linkOutro} aria-current={doc === "privacidade" ? "page" : undefined}><Fragment set:html={ico("escudo")} />Política de privacidade</a></nav>
+<h2 id="ind-t">Nesta página</h2>
+<nav aria-labelledby="ind-t"><ol>{d.secoes.map((s) => <li><a href={`#${s.id}`} data-sec={s.id}><span class="n">{s.n}</span><span>{s.titulo}</span></a></li>)}</ol></nav>
+<div class="pe-indice"><button type="button" data-imprimir><Fragment set:html={ico("imprimir")} />Imprimir ou salvar em PDF</button><br>Versão {d.versao} · <span class="end">{enderecoFixo}</span></div>
+</aside>
+<div class="indice-cel"><details><summary><span><span class="rot">Índice · {nSecoes} seções</span><span class="agora">{rotulo(d.secoes[0]!)}</span></span><Fragment set:html={ico("desce").replace('class="ico"', 'class="ico sobe"')} /></summary>
+<nav class="lista" aria-label="Índice">{d.secoes.map((s) => <a href={`#${s.id}`} data-sec={s.id}><span class="n">{s.n}</span><span>{s.titulo}</span></a>)}<div class="acoes-cel"><button type="button" data-imprimir><Fragment set:html={ico("imprimir")} />Imprimir</button><a href={linkOutro}><Fragment set:html={ico("doc")} />{outro === "privacidade" ? "Privacidade" : "Termos"}</a></div></nav></details></div>
+<article class="folha" aria-labelledby="conteudo-t"><h2 id="conteudo-t" class="sr">{TITULO[doc]}, texto completo</h2>
+{d.secoes.map((s) => (
+  <section class:list={["sec", { resumo: s.id === "resumo", registro: s.id === "mudancas" }]} id={s.id} data-rotulo={rotulo(s)} aria-labelledby={`t-${s.id}`}>
+  <div class="sec-t"><span class="disco" aria-hidden="true">{s.id === "mudancas" ? <Fragment set:html={ico("historico")} /> : s.n ? s.n : <Fragment set:html={ico("check")} />}</span><h2 id={`t-${s.id}`}>{s.n && <span class="sr">{s.n}. </span>}{s.titulo}</h2><a class="ancora" href={`#${s.id}`} aria-label={`Copiar o link da seção ${s.titulo}`}><Fragment set:html={ico("elo")} /></a></div>
+  <Fragment set:html={s.html} />
+  {s.id === "mudancas" && (
+    <>
+    <h3 class="sr">Dados da empresa</h3>
+    <dl class="empresa-doc" aria-label="Dados da empresa">
+      <div><dt>Razão social</dt><dd>CAROLINA SOARES SANTANA (empresária individual)</dd></div>
+      <div><dt>CNPJ</dt><dd>60.814.144/0001-03</dd></div>
+      <div><dt>Endereço</dt><dd>2ª Travessa Palestina, s/n, Centro, Caetité (BA), CEP 46400-153</dd></div>
+      <div><dt>Contato</dt><dd><a href={`mailto:${CONTATO}`}>{CONTATO}</a></dd></div>
+      <div><dt>Encarregada de dados</dt><dd>Carolina Soares Santana · <a href="mailto:privacidade@t3jus.pro">privacidade@t3jus.pro</a></dd></div>
+      <div><dt>Endereço desta versão</dt><dd><span class="end">{enderecoFixo}</span></dd></div>
+    </dl>
+    </>
+  )}
+  </section>
+))}
+<aside class="outro-doc" aria-label="Outro documento"><p><span class="sobretitulo">Leia também</span><b>{TITULO[outro]}</b>{outro === "privacidade" ? "Como o T3jus trata dados pessoais, com quem compartilha e por quanto tempo guarda." : "O contrato entre o T3jus e o escritório. A Política faz parte dele."}</p><a class="btn btn-claro" href={linkOutro}>Ler {outro === "privacidade" ? "a Política" : "os Termos"}<Fragment set:html={ico("dir")} /></a></aside>
+<p class="so-imp imp-pe">{TITULO[doc]} do T3jus · Versão {d.versao} · {antiga ? `valeu de ${d.vigencia}${d.ate ? ` a ${d.ate}` : ""}` : `em vigor desde ${d.vigencia}`} · Texto fixo desta versão em {enderecoFixo}</p>
+</article>
+</div></div></main>
+<div class="copiado" role="status" aria-live="polite">Link da seção copiado</div>
+<Rodape atual={`/${doc}`} />
+<script>import "../scripts/documento.ts";</script>
+</Base>

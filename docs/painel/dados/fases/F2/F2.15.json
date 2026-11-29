@@ -1,0 +1,12 @@
+{
+  "id": "F2.15",
+  "texto": "Exportação do escritório com os arquivos; até lá, procedimento escrito para a equipe entregar uma cópia com os arquivos a pedido, sem custo (P2)",
+  "peca": "S7",
+  "refs": [
+    "PT-15",
+    "SC-04"
+  ],
+  "status": "pendente",
+  "ordem": 150,
+  "nota": "A frase \"A pedido, a equipe do T3jus entrega uma cópia com os arquivos, sem custo\" saiu dos Termos (10.8 na v1). Volta numa versão nova com o procedimento."
+}

@@ -1,0 +1,12 @@
+{
+  "id": "F2.22",
+  "texto": "Procedimento escrito da devolução da mensalidade paga adiantada depois do fim do contrato, em até 10 dias úteis (P11)",
+  "peca": "C1",
+  "refs": [
+    "CO-06",
+    "SC-04"
+  ],
+  "status": "pendente",
+  "ordem": 220,
+  "nota": "Aprovado pela Carol (DC17), mas a frase saiu dos Termos 13.1 na v1 até o procedimento existir."
+}

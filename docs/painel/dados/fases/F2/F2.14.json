@@ -1,0 +1,13 @@
+{
+  "id": "F2.14",
+  "texto": "Registro da versão aceita dos Termos e da Política (P1): versão e sha-256 em configuracoes por migration, tabela aceites_documentos (escritorio_id, proteger_tabela_escritorio, só inserção, com endereço de rede e navegador, fora do prazo de 6 meses dos acessos), versão conferida no convite (TERMOS_DESATUALIZADOS) e aceite no \"Quero assinar\"; teste do CI que confere a versão publicada no site",
+  "peca": "B2",
+  "refs": [
+    "SC-04",
+    "PT-11",
+    "CO-09"
+  ],
+  "status": "pendente",
+  "ordem": 140,
+  "nota": "Plano-v2, seção 4.3. Sem ele, a linha do aceite saiu da tabela da Política (seção 4). Precisa vir antes de ligar o teste (F1.53)."
+}

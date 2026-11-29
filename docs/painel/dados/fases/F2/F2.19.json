@@ -1,0 +1,11 @@
+{
+  "id": "F2.19",
+  "texto": "Inventário: o controlador das contas de acesso igual ao da Política (linhas pessoas e sessoes_escritorio, migration nova) (P6)",
+  "peca": "B2",
+  "refs": [
+    "PT-11",
+    "SC-04"
+  ],
+  "status": "pendente",
+  "ordem": 190
+}

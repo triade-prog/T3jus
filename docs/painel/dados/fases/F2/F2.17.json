@@ -1,0 +1,12 @@
+{
+  "id": "F2.17",
+  "texto": "Apagar a pedido antes do fim da guarda, em até 30 dias, com confirmação por e-mail e registro; até lá, procedimento manual escrito (P4)",
+  "peca": "C1",
+  "refs": [
+    "PT-11",
+    "SC-04"
+  ],
+  "status": "pendente",
+  "ordem": 170,
+  "nota": "Aprovado pela Carol (DC17), mas saiu dos Termos 10.9 e 13.5 na v1 até o procedimento existir. É o que sustenta a guarda de 5 anos como instrução do escritório (plano-v2, risco R2)."
+}

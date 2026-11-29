@@ -1,0 +1,12 @@
+{
+  "id": "F2.13",
+  "texto": "Contato real do T3jus no Portal e nos e-mails: CONTATO_T3JUS = contato@t3jus.pro no lugar de atendimento@exemplo.com.br (P10)",
+  "peca": "S7",
+  "refs": [
+    "SC-04"
+  ],
+  "status": "feito",
+  "ordem": 130,
+  "evidencia": "packages/domain/src/contrato.ts (Portal: Escritório, Plano e faturas, Teste grátis, Escolher escritório; api-console: e-mails de cobrança, teste grátis e fim do contrato); e2e fim-contrato.spec.ts e docs/EMAILS.md atualizados. Os e-mails passam a citar o endereço novo quando a api-console for publicada.",
+  "nota": "A resposta em até 1 dia útil, que os Termos prometem (6.5 e 13.1), é rotina da equipe com a caixa contato@t3jus.pro."
+}

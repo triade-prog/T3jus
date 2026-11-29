@@ -202,7 +202,7 @@ test.describe("F0.14: o Portal no fim do contrato", () => {
     await page.goto(`${P}/escritorio`);
     await expect(page.getByRole("heading", { level: 1, name: "O acesso terminou" })).toBeFocused();
     await expect(page.getByText("Ribeiro & Matos Advocacia", { exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Falar com o T3jus" })).toHaveAttribute("href", "mailto:atendimento@exemplo.com.br");
+    await expect(page.getByRole("link", { name: "Falar com o T3jus" })).toHaveAttribute("href", "mailto:contato@t3jus.pro");
     await semViolacoes(page);
   });
 });
