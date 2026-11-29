@@ -4,7 +4,9 @@
 // (as outras abas): a abertura com a implantação, as abas e a área de baixo de cada uma.
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { AbaAssinatura, FaixaSoConsulta } from "./AbaAssinatura.tsx";
+import { AbaAssinatura, FaixaSoConsulta, testeDe } from "./AbaAssinatura.tsx";
+import { selosFicha, type SeloTeste } from "./teste.ts";
+import { Selos } from "./TesteGratis.tsx";
 import { AbaImplantacao, type EstadoImplantacao } from "./AbaImplantacao.tsx";
 import { conclusaoNoPrazo, dicaDoCabecalho } from "./implantacao.ts";
 import type { AssinaturaResposta } from "./cobranca.ts";
@@ -46,7 +48,7 @@ function fichaParaTela(f: FichaDoCliente): FichaDoCliente {
   return soLeitura(f) ? { ...f, permissoes: f.permissoes.filter((p) => !MUDAM_A_FICHA.includes(p)) } : f;
 }
 
-function Cabecalho({ f, impl }: { f: FichaDoCliente; impl: ConsoleImplantacao | null }) {
+function Cabecalho({ f, impl, teste = [] }: { f: FichaDoCliente; impl: ConsoleImplantacao | null; teste?: SeloTeste[] }) {
   const ids = useId();
   // Com a implantação assistida aberta, "Passar para ativo" vira "Concluir a implantação" e leva à
   // aba Implantação (D43, NOTAS.md item 10); sem ela (escritório de antes), fica como era.
@@ -84,6 +86,7 @@ function Cabecalho({ f, impl }: { f: FichaDoCliente; impl: ConsoleImplantacao | 
               ) : (
                 <span className="selo selo-implant">{ESTAGIOS.IMPLANTACAO}</span>
               )}
+              <Selos selos={teste} />
               {onde ? <span>{onde}</span> : null}
               <span className="sep" aria-hidden="true" />
               {f.escritorio.cnpj ? <span className="num">{formatarCnpj(f.escritorio.cnpj)}</span> : <span>CNPJ não informado</span>}
@@ -514,6 +517,8 @@ export function FichaCliente({ id, aba, editar, mudar, cadastrado, consulta, con
   const [agora, setAgora] = useState(() => new Date());
   const carregado = useRef(false);
   const [soConsulta, setSoConsulta] = useState<{ desde: string; por: string | null } | null>(null);
+  // O teste grátis (CO-09): os selos do cabeçalho vêm da mesma resposta da aba Assinatura.
+  const [selosTeste, setSelosTeste] = useState<SeloTeste[]>([]);
   const [impl, setImpl] = useState<EstadoImplantacao>(null);
 
   // A implantação assistida (CO-08, F1.47): o cabeçalho e a aba Implantação leem a mesma resposta.
@@ -532,6 +537,7 @@ export function FichaCliente({ id, aba, editar, mudar, cadastrado, consulta, con
     const a = await chamarConsole<AssinaturaResposta>(`/v1/clientes/${id}/assinatura`);
     const s = a.ok ? a.dados.assinatura : null;
     setSoConsulta(s?.soConsultaDesde ? { desde: s.soConsultaDesde, por: s.soConsulta?.por ?? null } : null);
+    setSelosTeste(a.ok ? selosFicha(testeDe(a.dados)) : []);
   }, [id]);
 
   const carregar = useCallback(async () => {
@@ -615,7 +621,7 @@ export function FichaCliente({ id, aba, editar, mudar, cadastrado, consulta, con
         </div>
       ) : (
         <>
-          <Cabecalho f={f} impl={impl && "dados" in impl ? impl.dados : null} />
+          <Cabecalho f={f} impl={impl && "dados" in impl ? impl.dados : null} teste={selosTeste} />
           <FaixaContrato f={f} />
           {soConsulta && aba !== "assinatura" ? <FaixaSoConsulta id={id} desde={soConsulta.desde} por={soConsulta.por} /> : null}
           <Abas id={id} aba={aba} f={f} notas={notas ? notas.length : null} />
@@ -650,9 +656,10 @@ export function FichaCliente({ id, aba, editar, mudar, cadastrado, consulta, con
             <AbaImplantacao id={id} f={f} estado={impl} recarregar={carregarImpl} aoConcluir={() => void carregar()} eu={sessao?.nome ?? null}
               concluirAoAbrir={concluir} />
           ) : aba === "assinatura" ? (
-            <AbaAssinatura id={id} nome={f.escritorio.nome} socio={f.socios[0]?.nome ?? null} consultaAoAbrir={consulta} aoMudarAcesso={() => void carregarAcesso()} />
+            <AbaAssinatura id={id} nome={f.escritorio.nome} socio={f.socios[0]?.nome ?? null} consultaAoAbrir={consulta} aoMudarAcesso={() => void carregarAcesso()}
+              permissoes={f.permissoes} convite={f.socios[0] ? { nome: f.socios[0].nome, em: f.socios[0].conviteEnviadoEm } : null} />
           ) : aba === "notas" ? (
-            <AbaNotas f={f} aoCarregar={setNotas} />
+            <AbaNotas f={f} aoCarregar={setNotas} comTeste={selosTeste.length > 0} />
           ) : f.permissoes.includes("console.historico.ver") ? (
             <AbaHistorico f={f} />
           ) : (

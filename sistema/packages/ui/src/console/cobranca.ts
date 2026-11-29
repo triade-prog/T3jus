@@ -2,7 +2,7 @@
 // que elas calculam deles. Telas aprovadas em docs/design/aprovadas/console-cobranca. Módulo
 // simples (sem "use client"), para os testes e as páginas do servidor usarem.
 
-import { diaBrasilia, dinheiro, ErroDinheiro, faixasDoCarne, formatar, lerReais, mesPorExtenso, textoFaixas, type FormaAssinatura, type ImplantacaoNaCobranca, type SituacaoFatura, type TipoItemFatura } from "@t3jus/domain";
+import { diaBrasilia, dinheiro, ErroDinheiro, faixasDoCarne, formatar, lerReais, mesPorExtenso, textoFaixas, type FormaAssinatura, type ImplantacaoNaCobranca, type SituacaoFatura, type TesteConsole, type TipoItemFatura } from "@t3jus/domain";
 import type { NomeIcone } from "../Icone.tsx";
 
 /** As abas de Cobrança (fora do componente de cliente para a página do servidor conferir). */
@@ -322,6 +322,8 @@ export interface AssinaturaResposta {
   assinatura: AssinaturaCb | null;
   /** CO-08 (1182): a implantação assistida e se ela vai, ou foi, na 1ª fatura; o valor só com `valores`. */
   implantacao?: ImplantacaoNaCobranca | null;
+  /** CO-09 (1162 e 1163): o quadro do teste grátis; nulo sem linha de teste. */
+  teste?: TesteConsole | null;
 }
 
 /** O rótulo do item na tabela da fatura. Só o DESCONTO é "Desconto de entrada"; a implantação e a
@@ -547,6 +549,8 @@ export function textoEvento(e: EventoCb): { quem: string; acao: string; detalhe?
           .filter(Boolean).join(", "),
         motivo: txt(d.descontoMotivo) || undefined,
       };
+    case "assinatura.confirmada":
+      return { ...base, forte: true, acao: "confirmou a assinatura", detalhe: d.cobrancaComecaEm ? `a cobrança começa em ${dataBr(txt(d.cobrancaComecaEm))}` : undefined };
     case "assinatura.alterada":
       return { ...base, acao: "mudou a assinatura", detalhe: mudancasAssinatura(d) };
     case "assinatura.plano_mudou":

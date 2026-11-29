@@ -78,13 +78,13 @@ export function descreverAvisoConsole(a: AvisoConsole, hoje = hojeIso()): { icon
     // sinos tg-admin e tg-financeiro). Todos levam à aba Assinatura do escritório.
     case "TESTE_COMECOU":
       return {
-        icone: "relogio", titulo: <>O teste da <b>{d.escritorio ?? "escritório"}</b> começou</>,
+        icone: "ampulheta", titulo: <>O teste da <b>{d.escritorio ?? "escritório"}</b> começou</>,
         detalhe: `${d.origem === "LIBERADO" ? "Teste liberado pela Administração." : d.quem ? `Primeiro acesso de ${d.quem}.` : "Primeiro acesso de um sócio."}${d.fim ? ` Vai até ${diaComSemana(d.fim)}.` : ""}`,
         onde: "Abrir a assinatura", href: assinaturaDo(d.escritorioId),
       };
     case "TESTE_ACABANDO":
       return {
-        icone: "relogio", titulo: <>O teste da <b>{d.escritorio ?? "escritório"}</b> acaba {d.fim ? `na ${diaComSemana(d.fim).replace("-feira", "")}` : "em breve"}</>,
+        icone: "ampulheta", titulo: <>O teste da <b>{d.escritorio ?? "escritório"}</b> acaba {d.fim ? `na ${diaComSemana(d.fim).replace("-feira", "")}` : "em breve"}</>,
         detalhe: `${d.prorrogado ? "Prorrogado. " : ""}${d.assinaturaPreparada ? "A assinatura está preparada." : "A assinatura ainda não foi preparada."}`,
         onde: "Abrir a assinatura", href: assinaturaDo(d.escritorioId),
       };
@@ -96,14 +96,14 @@ export function descreverAvisoConsole(a: AvisoConsole, hoje = hojeIso()): { icon
       };
     case "TESTE_QUER_ASSINAR":
       return {
-        icone: "pena", titulo: <><b>{d.quem ?? "O sócio"}</b> pediu para assinar: <b>{d.escritorio ?? "escritório"}</b></>,
+        icone: "assinar", titulo: <><b>{d.quem ?? "O sócio"}</b> pediu para assinar: <b>{d.escritorio ?? "escritório"}</b></>,
         detalhe: `Pelo Portal. ${d.assinaturaPreparada ? `A assinatura está preparada${d.plano ? ` (plano ${d.plano})` : ""}.` : "A assinatura ainda não foi preparada."}${d.fim ? d.acabou ? ` O teste acabou em ${diaMesTeste(d.fim)}.` : d.ultimoDia ? " Hoje é o último dia do teste: confirme antes da meia-noite." : ` O teste vai até ${diaComSemana(d.fim).replace("-feira", "")}.` : ""}`,
         onde: "Confirmar a assinatura", href: assinaturaDo(d.escritorioId),
         selo: d.urgente ? { tom: "urgente", texto: "Último dia" } : { tom: "atencao", texto: "Quer assinar" },
       };
     case "TESTE_REPETIDO":
       return {
-        icone: "alerta", titulo: <>Teste repetido: <b>{d.escritorio ?? "escritório"}</b></>,
+        icone: "repetido", titulo: <>Teste repetido: <b>{d.escritorio ?? "escritório"}</b></>,
         detalhe: `${d.quem ?? "O sócio"} já foi sócio${d.anterior ? ` da ${d.anterior}` : " de outro escritório"}${d.anteriorInicio ? `, que teve teste em ${mesPorExtenso(d.anteriorInicio.slice(0, 7) + "-01", true)}` : ""}. O Portal ${d.escritorio ? `da ${d.escritorio} ` : ""}está só para consulta até a decisão.`,
         onde: "Liberar ou dispensar", href: assinaturaDo(d.escritorioId), selo: { tom: "atencao", texto: "Decidir" },
       };

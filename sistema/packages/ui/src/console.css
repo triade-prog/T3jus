@@ -2389,3 +2389,137 @@
 .co .im-ass{margin:0 16px 16px}
 }
 .co .im-ass-corpo p a,.co .im-dl dd a{text-decoration:underline;text-underline-offset:2px}
+
+/* ==========================================================================
+   Teste grátis de 7 dias (CO-09, F1.35): o CSS do desenho aprovado D42 em
+   docs/design/aprovadas/teste-gratis (_fonte/comum_tg.py, CSS_TG), só as peças do Console,
+   copiado sem mudança de valores e preso em .co. Prefixo tg-.
+   ========================================================================== */
+/* Selos do teste: sempre com ícone e texto, nunca só cor */
+.co .selo .ico{width:14px;height:14px;flex:none}
+.co .selo-teste{background:var(--ambar-3);color:var(--vinho-escuro);box-shadow:inset 0 0 0 1px var(--ambar)}
+.co .selo-previsto{background:var(--papel);color:var(--vinho-2);box-shadow:inset 0 0 0 1px var(--vinho-4)}
+.co .selo-acabou{background:var(--vinho-3);color:var(--papel)}
+.co .selo-quer{background:var(--vinho);color:var(--papel)}
+.co .selo-dispensado{background:var(--sal-2);color:var(--texto-2);box-shadow:inset 0 0 0 1px var(--vinho-4)}
+.co .selo-repetido{background:var(--ambar-2);color:var(--tinta)}
+.co .selo-assinado{background:var(--vinho);color:var(--papel)}
+.co .pend .selo,.co .c-selos .selo{max-width:100%}
+.co .tg-pend-sub{display:block;font-size:12px;color:var(--texto-2);margin-top:4px;line-height:1.35}
+/* Quadro do teste (aba Assinatura) */
+.co .tg-quadro{overflow:hidden}
+.co .tg-q-topo{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;padding:20px 24px 14px}
+.co .tg-q-topo .sobretitulo{margin:0 0 2px}
+.co .tg-q-topo h2{font-size:26px;line-height:1.1}
+.co .tg-q-topo .sub{font-size:13px;color:var(--texto-2);margin-top:4px}
+.co .tg-q-topo .sub b{color:var(--texto);font-weight:600}
+.co .tg-disco{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;align-content:center;text-align:center;background:var(--ambar-3);color:var(--vinho-escuro);flex:none}
+.co .tg-disco b{font-family:var(--serifa);font-size:30px;line-height:1;font-weight:500}
+.co .tg-disco small{font-size:11px;font-weight:500;margin-top:2px}
+.co .tg-disco.tg-d-prev{background:var(--papel);box-shadow:inset 0 0 0 1.5px var(--vinho-4);color:var(--vinho-2)}
+.co .tg-disco.tg-d-prev .ico{width:30px;height:30px}
+.co .tg-disco.tg-d-urg{background:var(--vinho-3);color:var(--papel)}
+.co .tg-disco.tg-d-ok{background:var(--vinho);color:var(--papel)}
+.co .tg-disco.tg-d-ok .ico,.co .tg-disco.tg-d-neutro .ico{width:30px;height:30px}
+.co .tg-disco.tg-d-neutro{background:var(--sal-2);color:var(--texto-2);box-shadow:inset 0 0 0 1px var(--vinho-4)}
+.co .tg-disco.tg-d-rep{background:var(--ambar-2);color:var(--tinta)}
+.co .tg-disco.tg-d-rep .ico{width:30px;height:30px}
+/* A tira dos dias: um quadrado por dia, com a data embaixo (texto, não só cor) */
+.co .tg-dias{list-style:none;margin:0;padding:6px 24px 18px;display:grid;grid-template-columns:repeat(var(--n,7),minmax(0,1fr));gap:6px}
+.co .tg-dias li{display:grid;gap:4px;justify-items:center;text-align:center;font-size:11px;color:var(--texto-2);line-height:1.25;min-width:0}
+.co .tg-dias .q{width:100%;height:34px;border-radius:8px;display:grid;place-items:center;font-family:var(--serifa);font-size:17px;font-weight:500;background:var(--papel);color:var(--vinho-2);box-shadow:inset 0 0 0 1px var(--vinho-4)}
+.co .tg-dias .feito .q{background:var(--vinho-2);color:var(--papel);box-shadow:none}
+.co .tg-dias .hoje .q{background:var(--ambar);color:var(--tinta);box-shadow:0 0 0 2px var(--papel),0 0 0 4px var(--ambar)}
+.co .tg-dias .hoje{color:var(--tinta);font-weight:600}
+.co .tg-dias .extra .q{box-shadow:inset 0 0 0 1.5px var(--vinho-4);background:repeating-linear-gradient(135deg,var(--papel) 0 6px,var(--sal-2) 6px 12px);color:var(--vinho-2)}
+.co .tg-dias .extra.feito .q{background:var(--vinho-2);color:var(--papel);box-shadow:none}
+.co .tg-dias .depois .q{background:var(--sal-2);color:var(--texto-2);box-shadow:inset 0 0 0 1px var(--vinho-4)}
+.co .tg-dias .depois .q .ico{width:16px;height:16px}
+.co .tg-dias b{font-weight:600}
+.co .tg-legenda{display:flex;flex-wrap:wrap;gap:6px 16px;padding:0 24px 14px;font-size:12px;color:var(--texto-2)}
+.co .tg-legenda span{display:inline-flex;align-items:center;gap:6px}
+.co .tg-legenda i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.co .tg-legenda .l-feito{background:var(--vinho-2)}
+.co .tg-legenda .l-hoje{background:var(--ambar)}
+.co .tg-legenda .l-falta{background:var(--papel);box-shadow:inset 0 0 0 1px var(--vinho-4)}
+.co .tg-legenda .l-extra{background:repeating-linear-gradient(135deg,var(--papel) 0 3px,var(--sal-2) 3px 6px);box-shadow:inset 0 0 0 1px var(--vinho-4)}
+.co .tg-dl{margin:0;padding:0 24px 8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;border-top:1px solid var(--divisor)}
+.co .tg-dl>div{padding:12px 0;border-bottom:1px solid var(--divisor);min-width:0}
+.co .tg-dl>div.inteira{grid-column:1/-1}
+.co .tg-dl dt{font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--texto-2)}
+.co .tg-dl dd{margin:4px 0 0;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.co .tg-dl dd small,.co .tg-peq{display:block;font-size:12px;color:var(--texto-2);line-height:1.4}
+.co .tg-dl>div:nth-last-child(-n+2):not(.inteira){border-bottom:0}
+.co .tg-dl>div.inteira:last-child{border-bottom:0}
+.co .tg-motivo{display:block;margin-top:4px;font-family:var(--serifa);font-style:italic;font-size:15px;line-height:1.4;color:var(--vinho);padding-left:10px;border-left:2px solid var(--ambar)}
+.co .tg-avisos{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.co .tg-avisos li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;font-size:13px;line-height:1.45;align-items:start}
+.co .tg-avisos .ico{width:16px;height:16px;margin-top:2px;color:var(--vinho-2)}
+.co .tg-avisos .prev{color:var(--texto-2)}
+.co .tg-avisos .prev .ico{color:var(--vinho-4)}
+.co .tg-acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 24px 18px;border-top:1px solid var(--divisor);background:#FCF8F5}
+.co .tg-acoes .permissao{flex:1 1 100%;margin:0}
+.co .tg-faixa{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px 24px;position:relative;border-bottom:1px solid var(--divisor)}
+.co .tg-faixa::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--vinho)}
+.co .tg-faixa.tg-f-amb{background:var(--ambar-3)}
+.co .tg-faixa.tg-f-amb::before{background:var(--ambar)}
+.co .tg-faixa.tg-f-urg{background:#FBEFF3}
+.co .tg-faixa.tg-f-urg::before{background:var(--vinho-3)}
+.co .tg-faixa .ico-g{width:24px;height:24px;color:var(--vinho)}
+.co .tg-faixa h3{font-family:var(--sans);font-size:14px;font-weight:600;line-height:1.4;color:var(--tinta)}
+.co .tg-faixa p{font-size:13px;line-height:1.5;color:var(--texto);margin-top:2px}
+.co .tg-faixa .acoes{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.co .tg-situ{display:grid;gap:10px;padding:4px 20px 20px}
+.co .tg-situ p{font-size:13px;line-height:1.5;color:var(--texto-2)}
+.co .tg-situ p b{color:var(--texto);font-weight:600}
+.co .tg-situ .tg-grande{font-family:var(--serifa);font-size:26px;line-height:1.1;color:var(--vinho);font-weight:500}
+.co .tg-ass-topo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:20px 24px 14px}
+.co .tg-ass-topo h2{font-size:22px}
+.co .tg-ass-topo .sub{font-size:13px;color:var(--texto-2)}
+.co .tg-plano-nome{font-family:var(--serifa);font-size:20px;color:var(--vinho);font-weight:500}
+.co .tg-cab-selo{display:inline-flex}
+.co .ficha-cab .meta .selo-teste,.co .ficha-cab .meta .selo-acabou,.co .ficha-cab .meta .selo-repetido,.co .ficha-cab .meta .selo-previsto,.co .ficha-cab .meta .selo-quer,.co .ficha-cab .meta .selo-dispensado{box-shadow:none}
+.co .ficha-cab .meta .selo-previsto,.co .ficha-cab .meta .selo-dispensado{background:var(--sal)}
+.co .ficha-cab .meta .selo-quer,.co .ficha-cab .meta .selo-assinado{background:var(--papel);color:var(--vinho)}
+/* Janelas do teste */
+.co .tg-antes-depois{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch}
+.co .tg-antes-depois>div{border:1px solid var(--borda-folha);border-radius:var(--raio);padding:10px 14px;display:grid;gap:2px;font-size:13px}
+.co .tg-antes-depois>div.novo{border:1.5px solid var(--vinho);background:#FCF8F5}
+.co .tg-antes-depois strong{font-family:var(--serifa);font-size:19px;color:var(--vinho);font-weight:500}
+.co .tg-antes-depois small{color:var(--texto-2);font-size:12px}
+.co .tg-antes-depois .seta{align-self:center;color:var(--vinho-4)}
+.co .tg-oque{list-style:none;margin:0;padding:12px 14px;border-radius:var(--raio);background:var(--sal-2);display:grid;gap:8px;font-size:13px;line-height:1.5}
+.co .tg-oque li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px}
+.co .tg-oque .ico{width:16px;height:16px;margin-top:2px;color:var(--vinho)}
+.co .tg-oque b{font-weight:600}
+.co .tg-conta{list-style:none;margin:0;padding:12px 14px;border-radius:var(--raio);border:1px solid var(--borda-folha);display:grid;gap:6px;font-size:13px}
+.co .tg-conta li{display:flex;justify-content:space-between;gap:12px}
+.co .tg-conta li b{font-weight:600;text-align:right}
+/* Carteira: chips do teste */
+.co .tg-chips button .ico{width:16px;height:16px}
+.co .ferramentas:has(.tg-chips){flex-wrap:wrap}
+.co .ferramentas>.tg-chips{order:10;flex:1 1 100%!important;flex-wrap:wrap;margin-left:0!important}
+.co .tg-chips button{white-space:nowrap}
+@media (max-width:760px){
+  .co .tg-q-topo{grid-template-columns:auto minmax(0,1fr);padding:16px 16px 12px;gap:14px}
+  .co .tg-q-topo>.tg-cab-selo{grid-column:1/-1}
+  .co .tg-q-topo h2{font-size:22px}
+  .co .tg-disco{width:60px;height:60px}
+  .co .tg-disco b{font-size:24px}
+  .co .tg-dias{padding:4px 16px 14px;gap:4px}
+  .co .tg-dias .q{height:30px;font-size:15px}
+  .co .tg-dias li{font-size:10px}
+  .co .tg-legenda{padding:0 16px 12px}
+  .co .tg-dl{grid-template-columns:1fr;padding:0 16px 6px}
+  .co .tg-dl>div:nth-last-child(-n+2):not(.inteira){border-bottom:1px solid var(--divisor)}
+  .co .tg-dl>div:last-child{border-bottom:0!important}
+  .co .tg-acoes{padding:12px 16px 16px}
+  .co .tg-acoes .btn{flex:1 1 100%}
+  .co .tg-faixa{grid-template-columns:auto minmax(0,1fr);padding:14px 16px 14px 20px}
+  .co .tg-faixa .acoes{grid-column:1/-1;justify-content:stretch}
+  .co .tg-faixa .acoes .btn{flex:1 1 100%}
+  .co .tg-situ{padding:4px 16px 16px}
+  .co .tg-ass-topo{grid-template-columns:1fr;padding:16px 16px 12px}
+  .co .tg-antes-depois{grid-template-columns:1fr}
+  .co .tg-antes-depois .seta{justify-self:center;transform:rotate(90deg)}
+}

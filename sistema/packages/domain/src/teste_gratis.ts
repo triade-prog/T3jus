@@ -112,3 +112,89 @@ export function diaSeguinte(iso: string): string {
   const [a, m, d] = iso.slice(0, 10).split("-").map(Number);
   return new Date(Date.UTC(a!, m! - 1, d! + 1)).toISOString().slice(0, 10);
 }
+
+// ------------------------------------------------------------------ O quadro do Console (F1.35)
+
+/** O envio de um passo, como `teste_bloco_console` (1163) devolve: a fila de `contrato_avisos`. */
+export interface EnvioAvisoTeste {
+  situacao: "ENVIADO" | "NA_FILA" | "DESCARTADO";
+  /** Quando saiu, foi descartado ou entrou na fila. */
+  em: string;
+  /** A frase do descarte (`teste_aviso_motivo`), ou o último erro do envio. */
+  motivo: string | null;
+  fim?: string | null;
+}
+
+/** Um dos quatro passos à sócia dona pelas datas de hoje (`avisosPrevistos`). */
+export interface AvisoPrevistoTeste {
+  tipo: PassoAvisoTeste;
+  dia: string;
+  /** Com a assinatura confirmada, o do último dia e o do fim não saem. */
+  sai: boolean;
+  envio: EnvioAvisoTeste | null;
+}
+
+/** Tudo o que saiu ou foi descartado, também para os últimos dias de antes da prorrogação. */
+export interface AvisoEnviadoTeste {
+  tipo: PassoAvisoTeste;
+  fim: string;
+  situacao: EnvioAvisoTeste["situacao"];
+  em: string;
+  motivo: string | null;
+}
+
+interface QuemQuando {
+  em: string;
+  porId: string | null;
+  por: string | null;
+}
+
+/**
+ * O bloco do teste na aba Assinatura (GET /v1/clientes/:id/teste e `teste` em /assinatura):
+ * `teste_json` interno (1161) com o que a 1162 e a 1163 acrescentam. Nulo sem linha de teste.
+ */
+export interface TesteConsole {
+  situacao: Exclude<SituacaoTeste, "AGUARDANDO_LIBERACAO">;
+  primeiroAcessoEm: string | null;
+  diaUm: string | null;
+  inicio: string | null;
+  fim: string | null;
+  soConsultaDesde: string | null;
+  totalDias: number | null;
+  diaAtual: number | null;
+  versao: number;
+  assinadaEm?: string;
+  cobrancaComecaEm?: string;
+  repetidoEm: string | null;
+  dispensa: (QuemQuando & { motivo: string }) | null;
+  liberacao: (QuemQuando & { motivo: string }) | null;
+  confirmacao: (QuemQuando & { canal: string; como: ComoConfirmou | null; detalhe: string | null }) | null;
+  hoje: string;
+  comTeste: boolean;
+  cadastradoEm: string;
+  faltamDias: number | null;
+  diasSoConsulta: number | null;
+  fimOriginal: string | null;
+  prorrogado: boolean | null;
+  seEntrarHojeVaiAte: string | null;
+  socioDono: { id: string; nome: string | null } | null;
+  primeiroAcesso: QuemQuando | null;
+  prorrogacoes: (QuemQuando & { fimAntes: string; fimNovo: string; motivo: string })[];
+  testeAnterior: { escritorioId: string; nome: string | null; inicio: string | null; fim: string | null; contratoFimEm: string | null } | null;
+  pedido: (QuemQuando & { recado: string | null }) | null;
+  assinaturaPreparada: boolean;
+  cobranca: {
+    comecaEm: string;
+    confirmada: boolean;
+    primeiraCompetencia: string;
+    primeiraEmitidaEm: string;
+    primeiroVencimento: string | null;
+  } | null;
+  avisosPrevistos: AvisoPrevistoTeste[];
+  avisosEnviados: AvisoEnviadoTeste[];
+  /** O que dá para fazer agora: a permissão e a situação (o banco confere de novo). */
+  acoes: { prorrogar: boolean; liberar: boolean; dispensar: boolean; confirmar: boolean };
+}
+
+/** GET /v1/clientes: o número de cada filtro do teste, contado no servidor. */
+export type FiltrosTesteContagem = Record<FiltroTeste, number>;
