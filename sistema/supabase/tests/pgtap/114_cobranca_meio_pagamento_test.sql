@@ -14,7 +14,9 @@ insert into vinculos (pessoa_id, escritorio_id, funcao, criado_por)
 create temp table pl as select
   (console_plano_salvar(adm, null, null, '{"nome":"Escritório","precoCentavos":49000,"pessoasIncluidas":8}') ->> 'id')::uuid as escritorio from ids;
 select console_assinatura_salvar(fin, cedro, null, jsonb_build_object('planoId', escritorio, 'diaVencimento', 10, 'forma', 'PIX',
-  'emailCobranca', 'financeiro@cedrolima.adv.br', 'cnpjNota', '12345678000195')) from ids, c, pl;
+  'emailCobranca', 'financeiro@cedrolima.adv.br', 'cnpjNota', '12345678000195',
+  -- O boleto registrado do Inter pede o endereço (F1.25; sem ele a 0697 manda conferir).
+  'endereco', '{"cep":"50050-000","logradouro":"Rua da Aurora","numero":"300","bairro":"Boa Vista","cidade":"Recife","uf":"PE"}'::jsonb)) from ids, c, pl;
 update pessoas set senha_criada_em = now() where id = (select socia from ids);
 select console_mudar_estagio(adm, cedro, (select versao from clientes where escritorio_id = cedro), 'ATIVO', 'Implantação concluída') from ids, c;
 create function pg_temp.f1() returns faturas language sql as $$

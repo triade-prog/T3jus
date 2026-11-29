@@ -1,0 +1,12 @@
+{
+  "id": "F1.54",
+  "texto": "Peça do Inter conferida contra o OpenAPI oficial e ajustada com a revisão do plano: falha de emissão, cobrança repetida, prazo e valor mínimo do Inter, cancelamento da cobrança de fatura paga à mão, pago em dobro e baixa feita à mão no Inter para conferir, códigos pelo aviso e conciliação diária",
+  "peca": "C1",
+  "refs": [
+    "CO-06"
+  ],
+  "status": "feito",
+  "ordem": 67.664,
+  "nota": "Plano e revisão em project-files t3jus/f1-21-inter/plano.md; cópia da spec em t3jus/f1-21-inter/api-inter/. O meio de pagamento continua DESLIGADO; a 0697 ainda não foi aplicada (P41). O que falta para ligar segue no F1.21 e no F1.55.",
+  "evidencia": "Migration 0697_cobranca_inter.sql; _shared/pagamento.ts (limites do Inter, ambiente obrigatório, seuNumero antes de emitir, FALHA_EMISSAO, MARCADO_RECEBIDO, recebidas); api-console: rotas /v1/rotina/cobranca-codigos (lê antes de cancelar), /v1/pagamento/aviso (códigos e falha) e /v1/rotina/pagamento-conciliar; index.ts não cai com certificado mal colado. Testes: api-console/pagamento_test.ts (13), pgTAP 199_f121_inter_test.sql (22) e 114 ajustado; scripts/inter-sandbox.ts para o teste no sandbox."
+}

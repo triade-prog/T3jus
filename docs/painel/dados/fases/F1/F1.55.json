@@ -1,0 +1,12 @@
+{
+  "id": "F1.55",
+  "texto": "Mostrar à Administração, no sino do Console, os pagamentos para conferir do meio de pagamento (falha de emissão, pagador sem endereço ou CNPJ, fora do prazo, valor abaixo do mínimo, pago em dobro, baixa feita à mão no Inter) e avisar 30 dias antes de o certificado do Inter vencer",
+  "peca": "C1",
+  "refs": [
+    "CO-06"
+  ],
+  "status": "pendente",
+  "ordem": 67.666,
+  "nota": "Hoje esses eventos (pagamento.para_conferir) só ficam no histórico da assinatura. A tela passa pela especialista de frontend e pela aprovação da Carol. Decisão pendente: o desenho aprovado dizia 'sem endereço = só Pix', mas o boleto com Pix do Inter (Cobrança v3) exige o endereço; só Pix para quem não tem endereço pediria a API Pix (cobrança com vencimento) do Inter.",
+  "proximo": "Carol: decidir se escritório sem endereço de cobrança fica sem cobrança pelo Inter até ter o endereço (recomendado, já é como a 0697 faz) ou se vale ligar também a API Pix do Inter para ele; depois, desenhar o aviso no sino."
+}
