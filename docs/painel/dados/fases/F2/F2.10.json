@@ -6,6 +6,7 @@
     "SC-07",
     "CO-06"
   ],
-  "status": "pendente",
-  "ordem": 100
+  "status": "feito",
+  "ordem": 100,
+  "evidencia": "Conferido no banco em 29/11/2026 14h25 (Brasília): 3 planos ativos (Essencial 29900/3, Escritório 49900/6, Banca 74900/10), planos_regras.pessoa_a_mais_centavos 6900 (versão 2) e 4 eventos em planos_eventos com a Carol como autora. Gravado pelo script que a Carol colou no SQL Editor (console_plano_salvar e console_pessoa_a_mais, com guardas), testado num Postgres local com todas as migrations e revisado por outro especialista. Não é migration: os testes pgTAP seguem com 0 planos e R$ 39."
 }
