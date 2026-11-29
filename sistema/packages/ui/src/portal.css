@@ -7516,3 +7516,128 @@ aside.fi-col .rv-item .fi-lado{justify-items:start;text-align:left;grid-auto-flo
 .pd-mesmo-nome small{display:block;font-size:12px;color:var(--texto-2);line-height:1.45}
 .pd-mesmo-ja{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:4px}
 .pd-mesmo-ja .ico{width:16px;height:16px;color:var(--vinho-4);flex:none}
+
+/* Implantação assistida no Portal (CO-08, F1.48): o CSS do desenho aprovado D43
+   (docs/design/aprovadas/console-implantacao/_fonte/comum_im.py, seção "Portal" e as peças da aba),
+   sem o contorno tracejado do desenho. O prefixo é ia-, porque o Portal já usa im- na importação. */
+.pt .ia-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 24px 14px;flex-wrap:wrap}
+.pt .ia-cab h2{font-size:22px;display:flex;gap:10px;align-items:center}
+.pt .ia-cab .sub{font-size:13px;color:var(--texto-2)}
+.pt .ia-cab-sec{border-top:1px solid var(--divisor)}
+.pt .ia-cab-sec h3{font-family:var(--serifa);font-size:20px;font-weight:500;color:var(--vinho)}
+.pt .ia-topo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--divisor)}
+.pt .ia-topo>div{padding:18px 24px 20px;display:grid;gap:8px;align-content:start;min-width:0}
+.pt .ia-topo>div+div{border-left:1px solid var(--divisor)}
+.pt .ia-topo p{font-size:13px;line-height:1.5;color:var(--texto-2)}
+.pt .ia-topo p b{color:var(--texto);font-weight:600}
+.pt .ia-topo p a:not(.btn){color:var(--vinho);text-decoration:underline;text-underline-offset:2px}
+.pt .ia-topo .btn{justify-self:start;min-height:44px}
+.pt .ia-prazo{display:flex;align-items:center;gap:14px}
+.pt .ia-prazo .disco{--d:64px;--f:26px}
+.pt .ia-prazo .disco .ico{width:28px;height:28px}
+.pt .ia-prazo .disco.im-d-atencao{background:var(--ambar-2);color:var(--tinta)}
+.pt .ia-prazo .disco.im-d-urg{background:var(--vinho-3);color:var(--papel)}
+.pt .ia-prazo .disco.im-d-ok{background:var(--vinho);color:var(--papel)}
+.pt .ia-topo .ia-prazo b{display:block;font-family:var(--serifa);font-size:22px;font-weight:500;color:var(--vinho);line-height:1.15}
+.pt .ia-prazo small{display:block;font-size:12px;color:var(--texto-2);line-height:1.4}
+.pt .ia-quem{display:flex;align-items:center;gap:12px}
+.pt .ia-quem strong{display:block;font-weight:600;font-size:14px}
+.pt .ia-quem small{display:block;font-size:12px;color:var(--texto-2)}
+.pt .ia-resumo-sec{padding:18px 24px 20px;border-top:1px solid var(--divisor)}
+.pt .ia-resumo-sec .im-rot{margin-bottom:8px}
+.pt .ia-resumo{font-family:var(--serifa);font-size:17px;line-height:1.5;color:var(--vinho);padding:14px 16px;border-left:3px solid var(--ambar);background:#FCF8F5;border-radius:0 var(--raio) var(--raio) 0;margin:0;overflow-wrap:anywhere}
+.pt .ia-resumo-pe{font-size:12px;color:var(--texto-2);margin-top:8px}
+.pt .ia-diferencial{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0;padding:0;list-style:none;border-top:1px solid var(--divisor)}
+.pt .ia-diferencial li{padding:16px 20px 18px;display:grid;gap:6px;align-content:start;font-size:13px;line-height:1.5}
+.pt .ia-diferencial li+li{border-left:1px solid var(--divisor)}
+.pt .ia-diferencial .ico{width:28px;height:28px;color:var(--ambar);stroke-width:1.4}
+.pt .ia-diferencial b{font-weight:600;color:var(--vinho);font-size:14px}
+.pt .ia-feito{list-style:none;margin:0;padding:0 24px 8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.pt .ia-feito li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--divisor);align-items:start}
+.pt .ia-feito li:nth-child(-n+2){border-top:0}
+.pt .ia-marca{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none}
+.pt .ia-marca .ico{width:18px;height:18px}
+.pt .ia-marca.ia-sim{background:var(--vinho);color:var(--papel)}
+.pt .ia-marca.ia-nao{background:transparent;color:var(--vinho-2);box-shadow:inset 0 0 0 1.5px var(--vinho-4)}
+.pt .ia-marca.ia-meio{background:var(--ambar-3);color:var(--vinho)}
+.pt .ia-feito strong{display:block;font-weight:600;font-size:14px;line-height:1.35}
+.pt .ia-feito small{display:block;font-size:12px;color:var(--texto-2);line-height:1.45;margin-top:2px}
+.pt .ia-atalho{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-6px 0 -10px;font-size:13px;font-weight:600;color:var(--vinho);text-decoration:underline;text-underline-offset:2px}
+.pt .ia-conta{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:0 24px 16px}
+.pt .ia-grande{font-family:var(--serifa);font-size:34px;line-height:1;color:var(--vinho);font-weight:500;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+.pt .ia-grande small{font-family:var(--sans);font-size:13px;color:var(--texto-2);font-weight:400;margin-left:6px}
+.pt .ia-barra{display:flex;gap:4px;flex:1;min-width:160px;max-width:360px}
+.pt .ia-barra i{flex:1;height:12px;border-radius:3px;background:var(--sal)}
+.pt .ia-barra i.ia-cheia{background:var(--vinho)}
+.pt .ia-pessoas-cab,.pt .ia-pessoas li{display:grid;grid-template-columns:40px minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.1fr);gap:14px}
+.pt .ia-pessoas-cab{padding:10px 24px;background:var(--sal-2);border-top:1px solid var(--divisor);font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--texto-2)}
+.pt .ia-pessoas{list-style:none;margin:0;padding:0}
+.pt .ia-pessoas li{align-items:center;padding:12px 24px;border-top:1px solid var(--divisor)}
+.pt .ia-nome{min-width:0}
+.pt .ia-nome strong{display:block;font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.pt .ia-nome small,.pt .ia-col small{display:block;font-size:12px;color:var(--texto-2);line-height:1.4}
+.pt .ia-col{display:grid;gap:3px;justify-items:start;font-size:13px;min-width:0}
+.pt .ia-col .selo .ico{width:14px;height:14px;flex:none}
+.pt .ia-rot-cel{display:none}
+.pt .ia-codigo{display:block;width:100%;font-size:12px;color:var(--texto-2)}
+.pt .ia-cartao{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:20px;align-items:center;padding:20px 24px 20px 30px;border-radius:var(--raio-g);background:var(--papel);box-shadow:var(--sombra),inset 0 0 0 1px var(--borda-folha);position:relative;overflow:hidden}
+.pt .ia-cartao::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--ambar)}
+.pt .ia-cartao h2{font-size:22px;line-height:1.2;color:var(--vinho)}
+.pt .ia-cartao p{font-size:13px;line-height:1.55;margin-top:4px;color:var(--texto)}
+.pt .ia-cartao p.im-rot{margin-top:0;color:var(--vinho-2)}
+.pt .ia-cartao p b{font-weight:600}
+.pt .ia-falta{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13px}
+.pt .ia-falta li{display:flex;gap:8px;align-items:flex-start}
+.pt .ia-falta .ico{width:16px;height:16px;color:var(--vinho-4);flex:none;margin-top:2px}
+.pt .ia-cartao .btn{white-space:nowrap}
+.pt .ia-seu{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;padding:18px 24px;border-radius:var(--raio-g);background:var(--ambar-3)}
+.pt .ia-seu .disco{--d:56px;--f:15px;background:var(--vinho);color:var(--papel)}
+.pt .ia-seu .disco .ico{width:26px;height:26px;color:var(--ambar-3)}
+.pt .ia-seu h2{font-size:21px;color:var(--vinho);line-height:1.2}
+.pt .ia-seu p{font-size:13px;line-height:1.55;color:var(--tinta);margin-top:3px}
+.pt .ia-seu p b{font-weight:600}
+.pt .ia-seu .btn{background:var(--papel)}
+.pt .ia-plano-linha{display:grid;gap:4px;padding:12px 14px;border-radius:var(--raio);background:var(--papel);border:1px solid var(--borda-folha)}
+.pt .ia-plano-linha p{font-size:13px;color:var(--texto-2);line-height:1.5}
+.pt .ia-plano-linha p b{color:var(--texto);font-weight:600}
+.pt .ia-plano-linha .ia-l1{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:600;color:var(--vinho)}
+.pt .ia-plano-linha .ia-l1>.ico{width:18px;height:18px;color:var(--vinho-4)}
+.pt .ia-plano-linha .selo{white-space:normal;height:auto;min-height:26px;padding:4px 10px;line-height:1.3}
+.pt .ia-plano-vazio{padding:0 24px 20px}
+.pt .ia-itens-sec{border-top:1px solid var(--divisor)}
+.pt .ia-itens-sec h3{font-family:var(--sans);font-size:14px;font-weight:600;color:var(--texto);padding:16px 24px 6px}
+.pt .cb-itens{width:100%;border-collapse:collapse}
+.pt .cb-itens th,.pt .cb-itens td{padding:12px 24px;border-top:1px solid var(--divisor);text-align:left;vertical-align:top;font-size:14px}
+.pt .cb-itens thead th{font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--texto-2);background:var(--sal-2);padding-top:10px;padding-bottom:10px}
+.pt .cb-itens .cb-valor{text-align:right;width:150px;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+.pt .cb-itens tr.cb-desc td:first-child{color:var(--texto)}
+.pt .cb-itens tr.cb-desc .cb-valor{color:var(--vinho-3)}
+.pt .cb-itens tfoot th,.pt .cb-itens tfoot td{border-top:2px solid var(--vinho);font-weight:600;font-size:15px;padding-top:14px;padding-bottom:16px}
+.pt .cb-itens tfoot .cb-valor{font-family:var(--serifa);font-size:24px;font-weight:500;color:var(--vinho)}
+@media (max-width:760px){
+  .pt .ia-topo{grid-template-columns:1fr}
+  .pt .ia-topo>div{padding:14px 16px 16px}
+  .pt .ia-topo>div+div{border-left:0;border-top:1px solid var(--divisor)}
+  .pt .ia-cab{padding:16px 16px 12px}
+  .pt .ia-resumo-sec{padding:16px}
+  .pt .ia-diferencial{grid-template-columns:1fr}
+  .pt .ia-diferencial li{padding:14px 16px}
+  .pt .ia-diferencial li+li{border-left:0;border-top:1px solid var(--divisor)}
+  .pt .ia-feito{grid-template-columns:1fr;padding:0 16px 6px}
+  .pt .ia-feito li:nth-child(2){border-top:1px solid var(--divisor)}
+  .pt .ia-conta{padding:0 16px 14px}
+  .pt .ia-pessoas-cab{display:none}
+  .pt .ia-pessoas li{grid-template-columns:40px minmax(0,1fr);gap:6px 12px;padding:12px 16px}
+  .pt .ia-col{grid-column:2;grid-template-columns:auto 1fr;align-items:center;gap:8px}
+  .pt .ia-rot-cel{display:inline;font-size:12px;color:var(--texto-2)}
+  .pt .ia-col small{grid-column:1/-1}
+  .pt .ia-cartao{grid-template-columns:1fr;gap:14px;padding:16px 16px 16px 22px}
+  .pt .ia-cartao .btn{width:100%;justify-content:center}
+  .pt .ia-seu{grid-template-columns:auto minmax(0,1fr);padding:16px}
+  .pt .ia-seu .btn{grid-column:1/-1;width:100%;justify-content:center}
+  .pt .ia-plano-vazio{padding:0 16px 16px}
+  .pt .ia-itens-sec h3{padding:14px 16px 6px}
+  .pt .cb-itens th,.pt .cb-itens td{padding:10px 16px}
+  .pt .cb-itens .cb-valor{width:112px}
+  .pt .cb-itens tfoot .cb-valor{font-size:20px}
+}

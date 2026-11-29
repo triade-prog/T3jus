@@ -75,7 +75,8 @@ select is((select competencia || '|' || vencimento from faturas where escritorio
   'vence no dia escolhido do mês seguinte');
 -- 2 pessoas ativas (Renata e Diego) e 1 incluída: R$ 490,00 + R$ 39,00 − R$ 98,00 = R$ 431,00.
 select is((select array_agg(tipo || ':' || valor_centavos order by ordem) from fatura_itens where fatura_id = (pg_temp.f1()).id),
-  array['MENSALIDADE:49000', 'PESSOA_A_MAIS:3900', 'DESCONTO:-9800'], 'decisão 1 e 3: mensalidade, pessoa a mais e desconto sobre a mensalidade');
+  array['MENSALIDADE:49000', 'PESSOA_A_MAIS:3900', 'DESCONTO:-9800', 'IMPLANTACAO:149000', 'ISENCAO:-149000'],
+  'decisão 1 e 3: mensalidade, pessoa a mais e desconto sobre a mensalidade (e, com a chave da 1185, a implantação isenta, que soma zero: CO-08)');
 select is((pg_temp.f1()).total_centavos, 43100, 'a soma dos itens é o total');
 select is((select tipo from fatura_envios where fatura_id = (pg_temp.f1()).id), 'EMITIDA', 'o e-mail da fatura emitida vai para a fila');
 select is((select (console_cobranca_fatura(fin, cedro, (pg_temp.f1()).id) -> 'pagamento' ->> 'disponivel')::boolean from ids, c), false,

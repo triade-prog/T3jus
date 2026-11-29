@@ -68,7 +68,9 @@ create function pg_temp.regra(p_condicao text) returns void language sql as $$
 
 -- ---------------------------------------------------------------------------------------
 -- Chave desligada (como nasce): os itens não mudam, mas a 1ª fatura abre a implantação.
-select is(implantacao_na_fatura(), false, 'CO-08: a chave implantacao_na_fatura nasce desligada');
+-- A 1185 liga a chave (F1.48); aqui ela é desligada para conferir o caminho de antes.
+select pg_temp.chave(false);
+select is(implantacao_na_fatura(), false, 'CO-08: com a chave implantacao_na_fatura desligada');
 select pg_temp.assinar(jaca, 'PIX', true) from c;
 select limpar_contexto();
 select pg_temp.ativar(jaca) from c;

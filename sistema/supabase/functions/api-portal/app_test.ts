@@ -142,6 +142,13 @@ function montar(opcoes: { comAutenticador?: boolean; vazadas?: string[]; naoDono
     ],
     dados_convite: () => ({ nome: "Ana", escritorio: "Aurora Advocacia", quem: "Ricardo Almeida", papel: "ESCRITORIO" }),
     aceitar_convite: () => null,
+    portal_implantacao: (a) => {
+      if (!vinculos.has(String(a.p_escritorio))) erroBanco("TC401");
+      return opcoes.naoDono
+        ? { hoje: "2026-11-27", socio: false, seuTreino: null, implantacao: { estado: "ABERTA", prazoAte: "2026-12-16", concluidaEm: null, responsavel: { nome: "Rafael Teles" } } }
+        : { hoje: "2026-11-27", socio: true, seuTreino: null, escritorio: a.p_escritorio,
+            implantacao: { numero: 1, estado: "ABERTA", prazoAte: "2026-12-16", condicao: "ISENTA" }, situacao: { treinadas: 4, total: 6, pessoas: [] } };
+    },
     portal_cobranca: () => ({ soConsultaDesde: null, socioDono: "Ricardo Almeida", veFaturas: true, atraso: null }),
     portal_teste: () => null,
     portal_escritorio: (a) => {
@@ -3069,4 +3076,45 @@ Deno.test("F3.81, F3.19: Salvar a marca e a OAB passa só o que a tela mandou", 
   const a = m.chamadas.find((c) => c.funcao === "portal_recebimento_salvar")!.args;
   assertEquals(a.p_dados, { versao: 2, pixTipo: null, pixChave: null, recebedor: null, cidade: null, instrucoes: null,
     marca: "LOGO", logoId: VERSAO_PET, logoCor: "UMA_COR", oabUf: "SP", oabNumero: "31.874" });
+});
+
+// F1.48 (CO-08): a implantação no Portal vem do escritório da sessão, nunca do pedido.
+Deno.test("F1.48: GET /v1/escritorio/implantacao lê o escritório da sessão e ignora o que vier no pedido", async () => {
+  const m = montar();
+  const cookie = await comEscritorio(m);
+  const r = await m.pedir(`/v1/escritorio/implantacao?escritorioId=${BELA_VISTA}`, { cookie });
+  assertEquals(r.status, 200);
+  const d = (await r.json()) as { socio: boolean; escritorio: string; situacao: { treinadas: number } };
+  assertEquals([d.socio, d.escritorio, d.situacao.treinadas], [true, AURORA, 4]);
+  const ch = m.chamadas.find((c) => c.funcao === "portal_implantacao")!;
+  assertEquals(ch.args, { p_pessoa: ANA, p_escritorio: AURORA });
+});
+
+Deno.test("F1.48: a pessoa da equipe recebe só o que o banco libera (sem a folha dos sócios)", async () => {
+  const m = montar({ naoDono: true });
+  const cookie = await comEscritorio(m);
+  const d = (await (await m.pedir("/v1/escritorio/implantacao", { cookie })).json()) as Record<string, unknown>;
+  assertEquals(d.socio, false);
+  assertEquals("situacao" in d, false);
+});
+
+Deno.test("F1.48: sem escritório escolhido, a implantação responde ESCRITORIO_REQUIRED sem chamar a leitura", async () => {
+  const m = montar();
+  const cookie = cookieDe(await m.pedir("/v1/auth/entrar", { corpo: ENTRAR }));
+  m.chamadas.length = 0;
+  assertEquals((await erro(await m.pedir("/v1/escritorio/implantacao", { cookie }))).codigo, "ESCRITORIO_REQUIRED");
+  assertEquals(m.chamadas.some((c) => c.funcao === "portal_implantacao"), false);
+});
+
+Deno.test("F1.48: sem login, a implantação não abre", async () => {
+  const m = montar();
+  assertEquals((await erro(await m.pedir("/v1/escritorio/implantacao"))).codigo, "UNAUTHORIZED");
+});
+
+Deno.test("F1.48: o vínculo revogado no meio da sessão não lê a implantação", async () => {
+  const m = montar();
+  const cookie = await comEscritorio(m);
+  m.vinculos.clear();
+  const r = await m.pedir("/v1/escritorio/implantacao", { cookie });
+  assert(r.status === 403);
 });

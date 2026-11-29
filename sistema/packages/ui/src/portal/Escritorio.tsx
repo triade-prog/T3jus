@@ -4,7 +4,8 @@
 // docs/design/aprovadas/escritorio-dados-documentos: a sócia dona muda os dados aqui e a equipe
 // T3jus, no Console (EscritorioDados.tsx). "Seus escritórios" para quem está em mais de um
 // e a exportação completa dos dados, só do sócio dono. Quem não é o dono vê "Quem cuida".
-// No alto, "Plano e faturas", só do sócio dono (F1.20, CO-06).
+// No alto, "Implantação assistida", dos sócios (F1.48, CO-08), e "Plano e faturas", só do sócio
+// dono (F1.20, CO-06).
 
 import { useEffect, useId, useRef, useState } from "react";
 import { CONTATO_T3JUS, diaBrasilia, type DadosEscritorioDocumentos } from "@t3jus/domain";
@@ -17,6 +18,7 @@ import { chamarPortal, MolduraPortal, ROTAS_PORTAL, soConsulta, useEscritorioPor
 import { Toast, type Feito } from "./Equipe.tsx";
 import { CabecalhoEscritorio, FolhaContatos, FolhaDadosEscritorio, FormEscritorioDados, ResumoAdvogados, UsosEscritorio } from "./EscritorioDados.tsx";
 import { PlanoEFaturas } from "./PlanoFaturas.tsx";
+import { FolhaImplantacao } from "./ImplantacaoPortal.tsx";
 import { BarraEscritorio } from "./WhatsApp.tsx";
 
 const LEVA = [
@@ -464,6 +466,8 @@ export function EscritorioDoPortal() {
         <div className="cd">
           {e.encerramento ? <AvisoFim e={e} aoBaixar={() => abrirExportar.current?.()} /> : null}
           <CabecalhoEscritorio d={d} dona={pode} nomeDona={nomeDona} aoCompletar={pode ? editar : undefined} />
+          {/* Implantação assistida (F1.48, CO-08): só os sócios; o banco confere. */}
+          {e.dono ? <FolhaImplantacao verFaturas={!!e.cobranca?.veFaturas} /> : null}
           {e.dono && e.cobranca?.veFaturas ? <PlanoEFaturas /> : null}
           <div className="hn-grade">
             <div className="hn-col">

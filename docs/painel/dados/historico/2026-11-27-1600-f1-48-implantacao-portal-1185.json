@@ -1,0 +1,12 @@
+{
+  "data": "27/11/2026",
+  "inicio": "16:00",
+  "fim": "17:05",
+  "texto": "Implantação assistida no Portal: Escritório › Implantação dos sócios (em andamento, concluída e erro, sem valores e sem quem entrou no Portal), o cartão do Início para os sócios e \"Seu treino\" de cada pessoa (quem chega depois também é treinado, sem custo), a linha da implantação e os itens da 1ª fatura em Plano e faturas; a migration 1185 com portal_implantacao (o escritório da sessão) e a chave implantacao_na_fatura ligada, e a rota da api-portal; a página Assinar do CO-09 ainda não existe e a linha nela ficou no F1.49; falta aplicar e publicar (P35).",
+  "refs": [
+    "F1.48",
+    "F1.49",
+    "P35",
+    "CO-08"
+  ]
+}

@@ -60,8 +60,8 @@ select is((select jsonb_array_length(dados -> 'faixas') || '|' || (dados ->> 'to
   '2|568860', 'o evento carne.gerado leva as faixas e o total');
 select is((select array_agg(tipo || ':' || valor_centavos || ':' || coalesce(motivo, '-') order by ordem) from fatura_itens i join faturas f on f.id = i.fatura_id
             where f.escritorio_id = (select cedro from c) and f.competencia = (select m1 from ids)),
-  array['MENSALIDADE:49900:-', 'DESCONTO:-9980:Escritório novo: 20% nas 3 primeiras faturas'],
-  'a fatura da parcela 1: mensalidade e desconto separados, com o motivo gravado no item');
+  array['MENSALIDADE:49900:-', 'DESCONTO:-9980:Escritório novo: 20% nas 3 primeiras faturas', 'IMPLANTACAO:149000:-', 'ISENCAO:-149000:-'],
+  'a fatura da parcela 1: mensalidade e desconto separados, com o motivo gravado no item (e a implantação isenta da 1185, CO-08, depois dos itens da parcela)');
 select is((select descricao from fatura_itens i join faturas f on f.id = i.fatura_id
             where f.escritorio_id = (select cedro from c) and f.competencia = (select m1 from ids) and i.tipo = 'DESCONTO'),
   'Desconto de entrada (20% da mensalidade)', 'o item se chama "Desconto de entrada" (pergunta 3)');
