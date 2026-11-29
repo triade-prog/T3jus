@@ -1,0 +1,12 @@
+{
+  "id": "F1.53",
+  "texto": "Ligar a chave do teste grátis (teste_gratis_ligado), só com os Termos de uso dizendo o que acontece com os dados do teste não assinado e a linha do inventário aprovada",
+  "peca": "S7",
+  "refs": [
+    "CO-09"
+  ],
+  "status": "pendente",
+  "ordem": 67.662,
+  "nota": "Sobra do F1.36, que entregou as telas do Portal com a chave desligada (plano-v2, seção 6, e DC12). Os Termos de uso não estão no repositório: o aceite do convite aponta para t3jus.pro/termos, que é o F2.4 (pendente). O rascunho do parágrafo do teste está em project-files t3jus/co-09/termos-teste-rascunho.md (7 dias do primeiro acesso de um sócio; no 8º dia só consulta, sem apagar nada; sem assinatura, a Administração encerra como fim de contrato, com 30 dias para consultar e baixar os dados; depois de o acesso fechar, os dados ficam guardados 12 meses e são apagados). O inventário já tem o prazo do teste não assinado (F1.37, 1164). Ligar a chave é mudar configuracoes.teste_gratis_ligado no Supabase, com o ok da Carol, e vale só para os escritórios cadastrados depois; o site não anuncia o teste antes disso.",
+  "proximo": "Carol: revisar o rascunho dos Termos (project-files t3jus/co-09/termos-teste-rascunho.md) e a linha do inventário do teste; com os Termos publicados (F2.4) e o ok dela, ligar teste_gratis_ligado."
+}

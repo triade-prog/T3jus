@@ -7641,3 +7641,82 @@ aside.fi-col .rv-item .fi-lado{justify-items:start;text-align:left;grid-auto-flo
   .pt .cb-itens .cb-valor{width:112px}
   .pt .cb-itens tfoot .cb-valor{font-size:20px}
 }
+
+/* Teste grátis de 7 dias (CO-09, F1.36), desenho aprovado em docs/design/aprovadas/teste-gratis (D42):
+   a faixa logo abaixo do topo, o só consulta com os botões à vista e travados, as boas-vindas do
+   Início e Plano e faturas antes da assinatura. Só tokens do D2 e do Gabinete; prefixo tg-. */
+.pt .tg-tira{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 48px;min-height:56px;background:var(--papel);color:var(--tinta);font-size:13px;border-bottom:1px solid var(--borda-folha);box-shadow:inset 6px 0 0 var(--ambar)}
+.pt .tg-tira>.ico{color:var(--vinho);flex:none}
+.pt .tg-tira b{font-weight:600}
+.pt .tg-tira>span{flex:1;min-width:0;line-height:1.5}
+.pt .tg-tira .tg-t-acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:0 1 auto}
+.pt .tg-tira .btn{min-height:44px}
+.pt .tg-tira a.tg-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border-radius:var(--raio);color:var(--vinho);font-weight:600}
+.pt .tg-tira a.tg-link:hover{background:var(--sal-2)}
+.pt .tg-tira.tg-t-ultimo{background:var(--ambar-3);box-shadow:inset 6px 0 0 var(--vinho-3)}
+.pt .tg-tira.tg-t-pedido{background:var(--papel);box-shadow:inset 6px 0 0 var(--vinho)}
+.pt .tg-tira.tg-t-consulta{background:var(--ambar-3);box-shadow:none;border-bottom:1px solid var(--ambar-2)}
+.pt .tg-tira.tg-t-consulta a.tg-link:hover{background:rgba(255,255,255,.5)}
+/* Só consulta pelo teste: o que cria ou muda fica à vista e travado (o motivo está na faixa) */
+.pt.pt-travado [data-muda],.pt.pt-travado [data-muda]:hover{background:var(--ambar-3)!important;color:var(--vinho-escuro)!important;border-color:transparent!important;box-shadow:none!important;cursor:not-allowed}
+.pt .hero .dir .tg-ok{min-height:44px}
+.pt .hero .dir .tg-so-consulta{font-size:13px;line-height:1.5;color:var(--tinta)}
+/* Boas-vindas do Início */
+.pt .tg-boas{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);overflow:hidden}
+.pt .tg-boas>div{padding:24px 28px;display:grid;gap:12px;align-content:start}
+.pt .tg-boas>div+div{background:#FCF8F5;border-left:1px solid var(--divisor)}
+.pt .tg-boas-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-10px -12px -6px 0}
+.pt .tg-boas-cab .sobretitulo{margin:0}
+.pt .tg-boas-cab .fechar{width:44px;height:44px;display:grid;place-items:center;flex:none;border:0;background:transparent;border-radius:var(--raio);color:var(--vinho);cursor:pointer}
+.pt .tg-boas-cab .fechar:hover{background:var(--sal-2)}
+.pt .tg-boas h2{font-size:30px;line-height:1.1}
+.pt .tg-boas h3.sobretitulo{font-family:var(--sans);font-size:12px;font-weight:500;margin:6px 0 0}
+.pt .tg-boas p{font-size:14px;line-height:1.6;color:var(--texto)}
+.pt .tg-boas p b{font-weight:600}
+.pt .tg-passos{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.pt .tg-passos li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--divisor)}
+.pt .tg-passos li:first-child{border-top:0}
+.pt .tg-passos .disco{--d:40px;--f:18px}
+.pt .tg-passos strong{display:block;font-weight:600;font-size:14px}
+.pt .tg-passos span.t{font-size:13px;color:var(--texto-2);line-height:1.45}
+.pt .tg-passos .btn{min-height:44px}
+.pt .tg-quem{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center}
+.pt .tg-quem .av{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--ambar-3);color:var(--vinho);font-family:var(--serifa);font-size:20px;font-weight:500}
+.pt .tg-quem b{font-weight:600;display:block}
+.pt .tg-quem small{font-size:12px;color:var(--texto-2)}
+.pt .tg-linha7{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:13px;line-height:1.5}
+.pt .tg-linha7 li{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px}
+.pt .tg-linha7 b{font-weight:600;color:var(--vinho)}
+.pt .tg-boas-acoes,.pt .tg-botoes{display:flex;gap:8px;flex-wrap:wrap}
+/* Plano e faturas antes da assinatura */
+.pt .tg-pt-plano{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);border-top:1px solid var(--divisor)}
+.pt .tg-pt-plano>div{padding:18px 24px 20px;display:grid;gap:10px;align-content:start}
+.pt .tg-pt-plano>div+div{border-left:1px solid var(--divisor);background:#FCF8F5}
+.pt .tg-pt-plano>div.tg-pt-acabou{background:var(--ambar-3)}
+.pt .tg-pt-plano p{font-size:13px;color:var(--texto-2);line-height:1.5}
+.pt .tg-pt-plano p b{color:var(--texto);font-weight:600}
+.pt .tg-pt-plano .sobretitulo{margin:0}
+.pt .tg-plano-grande{font-size:24px}
+.pt .tg-preco{font-family:var(--serifa);font-size:30px;line-height:1;color:var(--vinho);font-weight:500;font-variant-numeric:lining-nums tabular-nums}
+.pt .tg-pt-plano p.tg-preco{color:var(--vinho)}
+.pt .tg-pt-plano p.tg-preco-data{font-size:26px}
+.pt .tg-preco small{font-family:var(--sans);font-size:13px;color:var(--texto-2);font-weight:400;margin-left:4px}
+.pt .tg-sem-fatura{display:flex;gap:12px;align-items:flex-start;margin:0 24px 20px;padding:14px 16px;border-radius:var(--raio);background:var(--sal-2);font-size:13px;line-height:1.5;color:var(--texto)}
+.pt .tg-sem-fatura .ico{color:var(--vinho-4);flex:none;margin-top:1px}
+.pt .tg-pt-plano .selo .ico{width:14px;height:14px;flex:none}
+@media (max-width:760px){
+  .pt .tg-tira{padding:8px 16px}
+  .pt .tg-tira .tg-t-acoes{flex:1 1 100%}
+  .pt .tg-tira .tg-t-acoes .btn,.pt .tg-tira .tg-t-acoes .tg-link{flex:1 1 auto;justify-content:center}
+  .pt .tg-boas{grid-template-columns:1fr}
+  .pt .tg-boas>div{padding:18px 16px}
+  .pt .tg-boas>div+div{border-left:0;border-top:1px solid var(--divisor)}
+  .pt .tg-boas h2{font-size:24px}
+  .pt .tg-passos li{grid-template-columns:40px minmax(0,1fr)}
+  .pt .tg-passos li .btn{grid-column:1/-1}
+  .pt .tg-pt-plano{grid-template-columns:1fr}
+  .pt .tg-pt-plano>div{padding:16px}
+  .pt .tg-pt-plano>div+div{border-left:0;border-top:1px solid var(--divisor)}
+  .pt .tg-sem-fatura{margin:0 16px 16px}
+}
+.pt .tg-pt-plano p a{color:var(--vinho);text-decoration:underline;text-underline-offset:2px}

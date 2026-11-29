@@ -198,3 +198,59 @@ export interface TesteConsole {
 
 /** GET /v1/clientes: o número de cada filtro do teste, contado no servidor. */
 export type FiltrosTesteContagem = Record<FiltroTeste, number>;
+
+// ------------------------------------------------------------------ O Portal (F1.36)
+
+/** A primeira fatura, confirmada ou "se fosse confirmada agora" (`teste_cobranca_prevista`, 1162). */
+export interface CobrancaPrevistaTeste {
+  comecaEm: string;
+  confirmada: boolean;
+  primeiraCompetencia: string;
+  primeiraEmitidaEm: string;
+  primeiroVencimento: string | null;
+}
+
+/**
+ * O bloco do Portal (`teste_bloco_portal`, 1162): em `cobranca.teste` de GET /v1/escritorio e em
+ * `teste` de GET /v1/escritorio/faturas. Nulo sem teste, sem a chave no cadastro ou dispensado. O
+ * repetido chega como AGUARDANDO_LIBERACAO, sem datas nem motivo (desenho, decisão 7). O pedido e
+ * a primeira fatura só vêm para o sócio (`souSocio`).
+ */
+export type TestePortal =
+  | {
+      situacao: "AGUARDANDO_LIBERACAO";
+      hoje: string;
+      souSocio: boolean;
+      socioDono: string | null;
+      podePedir: false;
+    }
+  | {
+      situacao: "PREVISTO" | "EM_TESTE" | "ACABOU" | "ASSINADO";
+      hoje: string;
+      inicio: string | null;
+      fim: string | null;
+      totalDias: number | null;
+      /** Só dentro do teste. */
+      diaAtual: number | null;
+      soConsultaDesde: string | null;
+      /** Só a partir do dia 5 (fim - 2), dentro do teste (decisão 2). */
+      faltamDias: number | null;
+      ultimoDia: boolean | null;
+      souSocio: boolean;
+      socioDono: string | null;
+      assinadaEm: string | null;
+      pedido: { em: string; por: string | null } | null;
+      podePedir: boolean;
+      cobranca: CobrancaPrevistaTeste | null;
+    };
+
+/** POST /v1/escritorio/assinatura/quero-assinar (`portal_quero_assinar`, 1162). */
+export interface QueroAssinarResposta {
+  novo: boolean;
+  teste: TestePortal | null;
+}
+
+/** O Portal fica só para consulta pelo teste: acabou sem assinatura ou o repetido espera a liberação. */
+export function travadoPeloTeste(t: Pick<TestePortal, "situacao"> | null | undefined): boolean {
+  return t?.situacao === "ACABOU" || t?.situacao === "AGUARDANDO_LIBERACAO";
+}

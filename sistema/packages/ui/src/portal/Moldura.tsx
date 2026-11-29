@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { AREAS_PORTAL, diaBrasilia, mesPorExtenso, type AreaPortal, type DadosEscritorioDocumentos, type DatasContrato } from "@t3jus/domain";
+import { AREAS_PORTAL, diaBrasilia, mesPorExtenso, travadoPeloTeste, type AreaPortal, type DadosEscritorioDocumentos, type DatasContrato } from "@t3jus/domain";
 import { chamarApi } from "../api.ts";
 import { Icone, type NomeIcone } from "../Icone.tsx";
 import { LogoCompacto } from "../Marca.tsx";
@@ -16,6 +16,7 @@ import { ICONE_AREA, ORDEM_AREAS, rotaArea, SECOES_AREA } from "./areas.ts";
 import type { CobrancaPortal } from "./PlanoFaturas.tsx";
 import { BotaoSino, PainelSino, useSino } from "./Sino.tsx";
 import { usePrioridadesDeColuna } from "./prioridades.ts";
+import { FaixaTeste, QueroAssinar } from "./TesteGratis.tsx";
 import { limparEscolhasGuardadas } from "./voltaGerar.ts";
 
 /** O escritório da sessão, como GET /v1/escritorio devolve. */
@@ -56,7 +57,16 @@ export interface EscritorioPortal {
  * Só consulta: o contrato terminou, ou a equipe T3jus deixou o Portal só para consulta por
  * fatura em atraso (CO-06). Ninguém cria nem muda nada (o banco recusa também).
  */
-export const soConsulta = (e: Pick<EscritorioPortal, "encerramento" | "cobranca"> | null) => !!e?.encerramento || !!e?.cobranca?.soConsultaDesde;
+export const soConsulta = (e: Pick<EscritorioPortal, "encerramento" | "cobranca"> | null) =>
+  !!e?.encerramento || !!e?.cobranca?.soConsultaDesde || travadoPeloTeste(e?.cobranca?.teste);
+
+/**
+ * Só consulta pelo teste grátis (CO-09, F1.36): o teste acabou sem assinatura ou o repetido espera a
+ * liberação. Diferente do atraso e do fim do contrato, os botões de criar e mudar (`data-muda`)
+ * ficam à vista e travados, com o motivo na faixa (desenho, decisão 3).
+ */
+export const travadoSoPeloTeste = (e: Pick<EscritorioPortal, "encerramento" | "cobranca"> | null) =>
+  !e?.encerramento && !e?.cobranca?.soConsultaDesde && travadoPeloTeste(e?.cobranca?.teste);
 
 // aaaa-mm-dd ou um instante (o dia de Brasília, F3.175).
 const diaBr = (iso: string, curta = false) => {
@@ -197,6 +207,11 @@ const avisarEscritorio = (foto: FotoEscritorio) => {
   for (const f of ouvintesEscritorio) f();
 };
 
+/** Busca o escritório de novo (depois de uma ação que muda a faixa, como "Quero assinar"). */
+export function recarregarEscritorio() {
+  void buscarEscritorio(true);
+}
+
 function buscarEscritorio(forcar = false): Promise<void> {
   const g = escritorioGuardado;
   if (g.emVoo) return g.emVoo;
@@ -278,6 +293,40 @@ function useNavegarSemRecarga() {
   }, [router]);
 }
 
+/**
+ * No só consulta do teste, o que cria ou muda (`data-muda`) fica à vista, mas não age: leva
+ * aria-disabled e o clique (ou o Enter) não segue. O banco recusa a escrita do mesmo jeito.
+ */
+function useTravarOQueMuda(travado: boolean) {
+  useEffect(() => {
+    if (!travado) return;
+    const marcar = () => {
+      for (const el of document.querySelectorAll("[data-muda]:not([aria-disabled])")) {
+        el.setAttribute("aria-disabled", "true");
+        el.setAttribute("data-tg-travado", "");
+      }
+    };
+    marcar();
+    const vigia = new MutationObserver(marcar);
+    vigia.observe(document.body, { childList: true, subtree: true });
+    const parar = (e: Event) => {
+      const alvo = e.target instanceof Element ? e.target.closest("[data-muda]") : null;
+      if (!alvo) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    document.addEventListener("click", parar, true);
+    return () => {
+      vigia.disconnect();
+      document.removeEventListener("click", parar, true);
+      for (const el of document.querySelectorAll("[data-tg-travado]")) {
+        el.removeAttribute("aria-disabled");
+        el.removeAttribute("data-tg-travado");
+      }
+    };
+  }, [travado]);
+}
+
 export type LugarPortal = "inicio" | "conversas" | "clientes" | "agenda" | "equipe" | "escritorio" | "ajuda" | "conta" | AreaPortal | null;
 
 const COMUNS: { chave: LugarPortal; nome: string; icone: NomeIcone; href: string }[] = [
@@ -315,6 +364,8 @@ export function MolduraPortal({
 }) {
   useNavegarSemRecarga();
   usePrioridadesDeColuna();
+  const travado = travadoSoPeloTeste(escritorio);
+  useTravarOQueMuda(travado);
   const [saindo, setSaindo] = useState(false);
   const mais = useRef<HTMLDialogElement>(null);
   const abrirMais = useRef<HTMLButtonElement>(null);
@@ -360,7 +411,7 @@ export function MolduraPortal({
       <span className={cls} aria-label={`, ${esperando} ${esperando === 1 ? "esperando" : "esperando"}`}>{esperando}</span>
     ) : null;
   return (
-    <div className={`co pt ${pagina}${soConsulta(escritorio) ? " pt-consulta" : ""}`}>
+    <div className={`co pt ${pagina}${travado ? " pt-travado" : soConsulta(escritorio) ? " pt-consulta" : ""}`}>
       <a className="pular" href="#conteudo">
         Pular para o conteúdo
       </a>
@@ -448,6 +499,7 @@ export function MolduraPortal({
             </nav>
             <BotaoSino cls="icone-botao" novos={novos} aberto={sinoAberto} aoClicar={clicarSino} />
           </header>
+          {escritorio && !escritorio.encerramento ? <FaixaTeste e={escritorio} /> : null}
           {barraArea ? <BarraArea {...barraArea} dono={!!escritorio?.dono} /> : barra ?? null}
           <main className="conteudo" id="conteudo" tabIndex={-1}>
             {children}
@@ -470,6 +522,7 @@ export function MolduraPortal({
         </nav>
       </div>
 
+      {escritorio ? <QueroAssinar e={escritorio} /> : null}
       <PainelSino sino={sino} aberto={sinoAberto} aoFechar={fecharSino} areas={escritorio?.areas} />
 
       <dialog ref={mais} className="janela pt-mais" id="folha-mais" aria-labelledby="folha-mais-t" onClose={() => abrirMais.current?.focus()}>
