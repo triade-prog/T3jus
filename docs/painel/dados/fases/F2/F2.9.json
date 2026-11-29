@@ -5,7 +5,7 @@
   "refs": [
     "SC-07"
   ],
-  "status": "pendente",
+  "status": "feito",
   "ordem": 90,
-  "proximo": "Receber da Carol a razão social, o CNPJ e o endereço completo."
+  "evidencia": "sistema/apps/site/src/components/Rodape.astro: linha da empresa no pé do rodapé de todas as páginas (CAROLINA SOARES SANTANA, CNPJ 60.814.144/0001-03, endereço de Caetité/BA, dados do cartão do CNPJ enviado pela Carol em 29/11/2026), como no desenho aprovado em docs/design/aprovadas/site-precos; conferido em 1280 e 390 px sem rolagem lateral."
 }
