@@ -1,0 +1,11 @@
+{
+  "data": "29/11/2026",
+  "inicio": "11:45",
+  "fim": "11:58",
+  "texto": "P38 feita: o Portal com o #238 está no ar (Vercel no main 74677f54), depois da api-portal v49 e das migrations 1144 e 1145. F3.204 no ar por completo.",
+  "refs": [
+    "P38",
+    "F3.204",
+    "PT-11"
+  ]
+}
