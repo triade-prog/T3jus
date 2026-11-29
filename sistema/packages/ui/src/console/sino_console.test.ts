@@ -38,3 +38,14 @@ describe("sino do Console: implantação", () => {
     expect(x.href).toBe(`/clientes/${ESC}/assinatura`);
   });
 });
+
+// O sino do teste grátis (F1.34) leva à aba Assinatura, com os ícones do desenho (F1.35, D42).
+describe("sino do Console: teste grátis", () => {
+  it("cada aviso do teste abre a aba Assinatura do escritório", () => {
+    for (const tipo of ["TESTE_COMECOU", "TESTE_ACABANDO", "TESTE_ACABOU", "TESTE_QUER_ASSINAR", "TESTE_REPETIDO"] as const) {
+      expect(descreverAvisoConsole(aviso(tipo, { escritorio: "Ribeiro & Matos", escritorioId: ESC, fim: "2026-12-03" })).href).toBe(`/clientes/${ESC}/assinatura`);
+    }
+    expect(descreverAvisoConsole(aviso("TESTE_QUER_ASSINAR", { escritorioId: ESC })).icone).toBe("assinar");
+    expect(descreverAvisoConsole(aviso("TESTE_REPETIDO", { escritorioId: ESC })).icone).toBe("repetido");
+  });
+});

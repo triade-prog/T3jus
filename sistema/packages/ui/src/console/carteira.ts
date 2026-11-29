@@ -1,7 +1,7 @@
 // Regras da carteira de escritórios (CO-01), separadas da tela para os testes: pendências de
 // cada cliente, o que pede a pessoa agora, contagens, busca e ordem.
 
-import { etapasImplantacao, type DatasContrato, type SocioCliente } from "@t3jus/domain";
+import { etapasImplantacao, type DatasContrato, type SocioCliente, type TesteCarteira } from "@t3jus/domain";
 import { esperando, haQuanto } from "./tempo.ts";
 
 /** Uma linha de GET /v1/clientes. */
@@ -21,6 +21,8 @@ export interface ClienteCarteira {
   encerramento?: DatasContrato | null;
   /** Fatura do T3jus em atraso (CO-06): dias do atraso mais antigo; null sem atraso. */
   cobranca?: { atrasoDias: number | null; soConsultaDesde: string | null } | null;
+  /** Teste grátis (CO-09, F1.33): a situação na coluna Pendências; null sem teste. */
+  teste?: TesteCarteira | null;
 }
 
 /** Dias da fatura em atraso mais antiga (0 sem atraso). Não entra em "Com pendência". */

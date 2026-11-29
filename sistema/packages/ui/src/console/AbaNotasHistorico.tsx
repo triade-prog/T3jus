@@ -16,7 +16,7 @@ import { dataHora, hora, iniciais } from "./tempo.ts";
 
 const MAX_NOTA = 2000;
 
-export function AbaNotas({ f, aoCarregar }: { f: FichaDoCliente; aoCarregar: (n: Nota[]) => void }) {
+export function AbaNotas({ f, aoCarregar, comTeste = false }: { f: FichaDoCliente; aoCarregar: (n: Nota[]) => void; comTeste?: boolean }) {
   const ids = useId();
   const id = f.escritorio.id;
   const pode = f.permissoes.includes("console.notas.escrever");
@@ -147,10 +147,17 @@ export function AbaNotas({ f, aoCarregar }: { f: FichaDoCliente; aoCarregar: (n:
               <Icone nome="cadeado" className="ico" />
               <span>Ninguém edita nem apaga uma nota. Para corrigir, escreva outra.</span>
             </li>
-            <li>
-              <Icone nome="pessoas" className="ico" />
-              <span>Todas as funções da equipe leem e escrevem notas.</span>
-            </li>
+            {comTeste ? (
+              <li>
+                <Icone nome="historico" className="ico" />
+                <span>O teste não escreve notas. O motivo de prorrogar, liberar, dispensar e confirmar a assinatura fica no Histórico, com o nome de quem fez.</span>
+              </li>
+            ) : (
+              <li>
+                <Icone nome="pessoas" className="ico" />
+                <span>Todas as funções da equipe leem e escrevem notas.</span>
+              </li>
+            )}
           </ul>
         </section>
       </aside>
@@ -219,7 +226,7 @@ export function ListaHistorico({ caminho, nomeDe, titulo, sub, vazio }: {
                   return (
                     <li key={e.id}>
                       <time dateTime={e.ocorridoEm}>{hora(e.ocorridoEm)}</time>
-                      <span className={e.interno ? "pto forte" : "pto"} aria-hidden="true" />
+                      <span className={frase.ponto === "sis" ? "pto fc-sis" : frase.ponto === "forte" || e.interno ? "pto forte" : "pto"} aria-hidden="true" />
                       <div>
                         <p>
                           {frase.quem ? <b>{frase.quem}</b> : "O sistema"} {frase.fez}
@@ -276,6 +283,9 @@ export function AbaHistorico({ f }: { f: FichaDoCliente }) {
             <li>Referência do contrato e estágio, com o motivo</li>
             <li>Convites de sócio</li>
             <li>Quem foi atribuído ou retirado</li>
+            <li>
+              <b>Novo:</b> o teste grátis (começo, avisos, pedido para assinar, prorrogação, liberação, dispensa e fim) e a confirmação da assinatura, sempre com o motivo
+            </li>
             <li>
               <span className="selo selo-neutro">Só equipe</span>
               <span className="ok">o escritório não vê este evento</span>

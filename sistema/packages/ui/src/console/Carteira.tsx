@@ -4,7 +4,7 @@
 // usando (o banco filtra): resumo por estágio, o que pede a pessoa agora e a lista.
 
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
-import { criarEscritorioSchema, diaBrasilia, ESTAGIOS, UFS } from "@t3jus/domain";
+import { criarEscritorioSchema, diaBrasilia, ESTAGIOS, filtrarPorTeste, noFiltroTeste, UFS, type FiltroTeste, type FiltrosTesteContagem } from "@t3jus/domain";
 import { textoDoErro, type ErroApi } from "../api.ts";
 import { Icone } from "../Icone.tsx";
 import {
@@ -29,6 +29,21 @@ import { CARTEIRA, chamarConsole, COBRANCA, MolduraConsole, useSessaoConsole } f
 import { Aviso, ErroCampo, faltaAcertar, focarPrimeiroErro, Janela } from "./pecas.tsx";
 import { dataBr } from "./FimContrato.tsx";
 import { haQuanto, iniciais } from "./tempo.ts";
+import { selosCarteira, tarefasDoTeste } from "./teste.ts";
+import { Selos } from "./TesteGratis.tsx";
+
+/** Os filtros do teste grátis ao lado de "Fatura em atraso" (CO-09, desenho teste-gratis, decisão 5). */
+const CHIPS_TESTE: { f: FiltroTeste; icone: "ampulheta" | "alerta" | "assinar"; nome: string }[] = [
+  { f: "EM_TESTE", icone: "ampulheta", nome: "Em teste" },
+  { f: "ACABOU", icone: "alerta", nome: "Teste acabou" },
+  { f: "QUER_ASSINAR", icone: "assinar", nome: "Quer assinar" },
+];
+const ORDEM_TESTE: Record<FiltroTeste, string> = { EM_TESTE: "Fim do teste primeiro", ACABOU: "Fim do teste primeiro", QUER_ASSINAR: "Pedido mais antigo primeiro" };
+const RODAPE_TESTE: Record<FiltroTeste, (n: number) => string> = {
+  EM_TESTE: (n) => `Mostrando ${n} ${n === 1 ? "escritório" : "escritórios"} em teste, do fim mais próximo para o mais distante`,
+  ACABOU: (n) => `Mostrando ${n} ${n === 1 ? "escritório" : "escritórios"} com o teste acabado sem assinatura`,
+  QUER_ASSINAR: (n) => `Mostrando ${n} ${n === 1 ? "escritório que pediu" : "escritórios que pediram"} para assinar pelo Portal`,
+};
 
 const POR_PAGINA = 20;
 
@@ -128,6 +143,20 @@ function SeloAtraso({ dias }: { dias: number }) {
 function Pendencias({ c }: { c: ClienteCarteira }) {
   const lista = pendencias(c);
   const atraso = atrasoDe(c);
+  const teste = selosCarteira(c.teste);
+  if (teste.length) {
+    return (
+      <div className="pend">
+        <Selos selos={teste} />
+        {lista.map((p) => (
+          <span key={p} className="selo selo-atencao">
+            {TEXTOS_PENDENCIA[p]}
+          </span>
+        ))}
+        {atraso > 0 ? <SeloAtraso dias={atraso} /> : null}
+      </div>
+    );
+  }
   if (lista.length === 0 && atraso > 0) return <SeloAtraso dias={atraso} />;
   if (lista.length === 0) {
     return (
@@ -255,8 +284,12 @@ export function Carteira() {
   const [filtro, setFiltro] = useState<Filtro>("TODOS");
   const [termo, setTermo] = useState("");
   const [ordem, setOrdem] = useState<Ordem>("PENDENCIAS");
-  const [soAtraso, setSoAtraso] = useState(false);
+  // Um filtro de situação por vez: a fatura em atraso ou um dos do teste grátis.
+  const [situacao, setSituacao] = useState<"ATRASO" | FiltroTeste | null>(null);
+  const soAtraso = situacao === "ATRASO";
+  const [filtrosTeste, setFiltrosTeste] = useState<FiltrosTesteContagem | null>(null);
   const verEncerrados = filtro === "ENCERRADOS";
+  const filtroTeste = situacao && situacao !== "ATRASO" && !verEncerrados ? situacao : null;
   const [pagina, setPagina] = useState(1);
   const [agora, setAgora] = useState(() => new Date());
   const [cadastrar, setCadastrar] = useState(false);
@@ -267,18 +300,32 @@ export function Carteira() {
   useEffect(() => {
     if (carregado.current) return;
     carregado.current = true;
-    void chamarConsole<{ clientes: ClienteCarteira[] }>("/v1/clientes").then((r) => {
+    void chamarConsole<{ clientes: ClienteCarteira[]; filtrosTeste?: FiltrosTesteContagem }>("/v1/clientes").then((r) => {
       setAgora(new Date());
-      if (r.ok) setLista(r.dados.clientes);
+      if (r.ok) {
+        setLista(r.dados.clientes);
+        setFiltrosTeste(r.dados.filtrosTeste ?? null);
+      }
       else if (r.status !== 401) setErro(r.erro);
     });
   }, []);
 
   const contagem = useMemo(() => contarCarteira(lista ?? []), [lista]);
-  const tarefas = useMemo(() => tarefasDaCarteira(lista ?? [], agora), [lista, agora]);
+  // O teste grátis pede primeiro (confirmar quem pediu para assinar, decidir o acabado e o repetido).
+  const tarefas = useMemo(() => {
+    const doTeste = tarefasDoTeste(lista ?? [], diaBrasilia(agora.toISOString())).map((t) => ({ ...t, aba: "assinatura" as const }));
+    return [...doTeste, ...tarefasDaCarteira(lista ?? [], agora)].slice(0, 3);
+  }, [lista, agora]);
   const filtrados = useMemo(() => filtrarCarteira(lista ?? [], { filtro, termo, ordem }), [lista, filtro, termo, ordem]);
   const emAtraso = useMemo(() => comAtraso(lista ?? []).filter((c) => !encerrado(c)).length, [lista]);
-  const visiveis = useMemo(() => (soAtraso ? comAtraso(filtrados) : filtrados), [soAtraso, filtrados]);
+  const visiveis = useMemo(() => {
+    if (soAtraso) return comAtraso(filtrados);
+    if (!filtroTeste) return filtrados;
+    // "Pendências primeiro" vira a ordem do teste (o fim mais próximo ou o pedido mais antigo).
+    return ordem === "PENDENCIAS" ? filtrarPorTeste(filtrados.map((c) => ({ ...c, teste: c.teste ?? null })), filtroTeste) : filtrados.filter((c) => noFiltroTeste(c.teste ?? null, filtroTeste));
+  }, [soAtraso, filtroTeste, filtrados, ordem]);
+  const contaTeste = filtrosTeste ?? { EM_TESTE: 0, ACABOU: 0, QUER_ASSINAR: 0 };
+  const temTeste = !!filtroTeste || Object.values(contaTeste).some((n) => n > 0);
   const verCobranca = sessao?.acoes.includes("console.cobranca.ver") ?? false;
   const paginas = Math.max(1, Math.ceil(visiveis.length / POR_PAGINA));
   const atual = Math.min(pagina, paginas);
@@ -331,7 +378,7 @@ export function Carteira() {
         </div>
       ) : null}
 
-      {lista && !verEncerrados ? (
+      {lista && !verEncerrados && !filtroTeste ? (
         <section className="pedem campo-vinho" aria-labelledby={`${ids}-pedem`}>
           <h2 id={`${ids}-pedem`}>
             <small>Hoje</small>Pedem você agora
@@ -377,16 +424,26 @@ export function Carteira() {
           <select id={`${ids}-ordem`} value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)}>
             {ORDENS_DA_LISTA[verEncerrados ? "ENCERRADOS" : "ABERTOS"].map((o) => (
               <option key={o} value={o}>
-                {ORDENS[o]}
+                {o === "PENDENCIAS" && filtroTeste ? ORDEM_TESTE[filtroTeste] : ORDENS[o]}
               </option>
             ))}
           </select>
-          {emAtraso > 0 || soAtraso ? (
-            <div className="chips" role="group" aria-label="Situação">
-              <button type="button" aria-pressed={soAtraso} onClick={() => { setSoAtraso(!soAtraso); setPagina(1); }}>
-                <Icone nome="fatura" className="ico" />
-                Fatura em atraso ({emAtraso})
-              </button>
+          {emAtraso > 0 || soAtraso || (temTeste && !verEncerrados) ? (
+            <div className={temTeste && !verEncerrados ? "chips tg-chips" : "chips"} role="group" aria-label="Situação">
+              {emAtraso > 0 || soAtraso ? (
+                <button type="button" aria-pressed={soAtraso} onClick={() => { setSituacao(soAtraso ? null : "ATRASO"); setPagina(1); }}>
+                  <Icone nome="fatura" className="ico" />
+                  Fatura em atraso ({emAtraso})
+                </button>
+              ) : null}
+              {temTeste && !verEncerrados
+                ? CHIPS_TESTE.map((x) => (
+                    <button key={x.f} type="button" aria-pressed={situacao === x.f} onClick={() => { setSituacao(situacao === x.f ? null : x.f); setPagina(1); }}>
+                      <Icone nome={x.icone} className="ico" />
+                      {x.nome} ({contaTeste[x.f]})
+                    </button>
+                  ))
+                : null}
             </div>
           ) : null}
         </div>
@@ -516,9 +573,10 @@ export function Carteira() {
                       ) : (
                         <span className="selo selo-implant">{ESTAGIOS.IMPLANTACAO}</span>
                       )}
+                      {encerrado(c) ? null : <Selos selos={selosCarteira(c.teste)} />}
                       {encerrado(c) ? (
                         atrasoDe(c) > 0 ? <SeloAtraso dias={atrasoDe(c)} /> : null
-                      ) : lista.length || atrasoDe(c) > 0 ? (
+                      ) : lista.length || atrasoDe(c) > 0 || selosCarteira(c.teste).length ? (
                         <>
                           {lista.map((p) => (
                             <span key={p} className="selo selo-atencao">
@@ -585,6 +643,12 @@ export function Carteira() {
             </span>
           </p>
         ) : null}
+        {lista && filtroTeste && visiveis.length > 0 ? (
+          <p className="fc-nota-lista">
+            <Icone nome="ajuda" className="ico" />
+            <span>Os dias do teste contam no horário de Brasília, o mesmo da Bahia. “Em teste” inclui os prorrogados.</span>
+          </p>
+        ) : null}
         {lista && soAtraso && visiveis.length > 0 ? (
           <p className="fc-nota-lista">
             <Icone nome="ajuda" className="ico" />
@@ -597,7 +661,9 @@ export function Carteira() {
         {lista && visiveis.length > 0 ? (
           <div className="rodape-tab">
             <span aria-live="polite">
-              {soAtraso
+              {filtroTeste
+                ? RODAPE_TESTE[filtroTeste](visiveis.length)
+                : soAtraso
                 ? `Mostrando ${visiveis.length} ${visiveis.length === 1 ? "escritório" : "escritórios"} com fatura em atraso, do atraso maior para o menor`
                 : `Mostrando ${daPagina.length} de ${visiveis.length} ${visiveis.length === 1 ? "escritório" : "escritórios"}${verEncerrados ? (visiveis.length === 1 ? " encerrado" : " encerrados") : ""}`}
             </span>

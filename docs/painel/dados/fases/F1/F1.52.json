@@ -1,0 +1,11 @@
+{
+  "id": "F1.52",
+  "texto": "Console: os eventos do histórico do teste que o desenho mostra e o servidor ainda não grava (preparou a assinatura, o Portal só para consulta à meia-noite, o aviso à Administração e à Implantação no sino) e o detalhe \"a assinatura já estava preparada\" no aviso do dia 5",
+  "peca": "C4",
+  "refs": [
+    "CO-09"
+  ],
+  "status": "pendente",
+  "ordem": 67.656,
+  "nota": "Sobra do F1.35: a tela já mostra os eventos teste.* que existem; estes pedem o servidor gravar o evento (função SQL nova ou envolvida), fora do escopo do F1.35, que não mexe em migrations."
+}

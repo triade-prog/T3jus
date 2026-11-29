@@ -369,6 +369,12 @@ const DESENHOS = {
   presencial: <><path d="M8 8.5a2.6 2.6 0 1 0 0-.1M16 8.5a2.6 2.6 0 1 0 0-.1" /><path d="M3.5 19.5c.4-3.2 2.2-5 4.5-5s4.1 1.8 4.5 5M11.5 19.5c.4-3.2 2.2-5 4.5-5s4.1 1.8 4.5 5" /></>,
   prazo: <><path d="M4 5.5h16v15H4Z" /><path d="M4 9.5h16M8.5 3v4M15.5 3v4" /><path d="m9 15 2 2 4-4" /></>,
   isencao: <><path d="M4 12.5 11.5 5H19v7.5L11.5 20Z" /><path d="M15 8.5h.01" /><path d="m7.5 16.5 9-9" /></>,
+  // Teste grátis de 7 dias (CO-09, desenho D42 aprovado em 27/11/2026).
+  ampulheta: <><path d="M6.5 3h11M6.5 21h11" /><path d="M7.5 3v3.5L12 12l4.5-5.5V3" /><path d="M7.5 21v-3.5L12 12l4.5 5.5V21" /></>,
+  "mais-dias": <><path d="M3.5 5h17v15.5h-17Z" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /><path d="M12 12v6M9 15h6" /></>,
+  repetido: <><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5" /><path d="M20 3.5v5h-5" /><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5" /><path d="M4 20.5v-5h5" /></>,
+  dispensar: <><path d="M4 4h16v16H4Z" /><path d="m8.5 8.5 7 7M15.5 8.5l-7 7" /></>,
+  assinar: <><path d="M3.5 19.5h17" /><path d="m6 15.5 9.5-9.5 2.5 2.5L8.5 18H6Z" /><path d="m13.5 8 2.5 2.5" /></>,
 } as const;
 
 export type NomeIcone = keyof typeof DESENHOS;

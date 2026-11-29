@@ -5,7 +5,7 @@
 // Implantação e Suporte veem o plano e a situação, sem valores nem faturas (o banco já esconde).
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { diaBrasilia, faixasDoCarne, FORMAS_ASSINATURA, mesPorExtenso, textoFaixas, UFS_BRASIL, type FormaAssinatura } from "@t3jus/domain";
+import { diaBrasilia, diaSeguinte, faixasDoCarne, FORMAS_ASSINATURA, mesPorExtenso, textoFaixas, UFS_BRASIL, type FormaAssinatura, type TesteConsole } from "@t3jus/domain";
 import { textoDoErro, type ErroApi } from "../api.ts";
 import { Icone } from "../Icone.tsx";
 import {
@@ -17,6 +17,10 @@ import { chamarConsole } from "./Moldura.tsx";
 import { Aviso, Carregando, descritoPor, ErroAoCarregar, ErroCampo, faltaAcertar, focarPrimeiroErro, Janela } from "./pecas.tsx";
 import { BotaoBaixarDoc, FaixasCarne, FolhaCarne, hrefFatura, SituacaoDoc, TabelaDoEscritorio, useBaixarDoc } from "./PecasCobranca.tsx";
 import { hora } from "./tempo.ts";
+import { diaLongo } from "./teste.ts";
+import {
+  avisoFeito, ComoFuncionaTeste, JanelaConfirmar, JanelaDispensar, JanelaLiberar, JanelaProrrogar, QuadroTeste, SituacaoTeste, type JanelaTeste,
+} from "./TesteGratis.tsx";
 
 const MOTIVO_MAX = 300;
 const DIAS = [5, 10, 15, 20, 25];
@@ -1313,7 +1317,59 @@ function MiniHistorico({ r }: { r: AssinaturaResposta }) {
   );
 }
 
+/** O teste que conta nas telas: com linha e com a chave ligada no cadastro (1160). */
+export function testeDe(r: AssinaturaResposta): TesteConsole | null {
+  return r.teste && r.teste.situacao !== "SEM_TESTE" ? r.teste : null;
+}
+
+const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** "Início da cobrança" e "Primeira fatura" com o teste grátis (desenho teste-gratis, tg-em-teste). */
+function InicioComTeste({ t, inicio }: { t: TesteConsole; inicio: string | null }) {
+  const cb = t.cobranca;
+  const depoisDoFim = !!t.fim && !!cb && cb.comecaEm === diaSeguinte(t.fim);
+  return (
+    <>
+      <div>
+        <dt>Início da cobrança</dt>
+        <dd>
+          {inicio ? (
+            <>
+              {dataBr(inicio)} <span className="cb-peq">{depoisDoFim ? "o dia seguinte ao fim do teste" : "na confirmação da assinatura"}</span>
+            </>
+          ) : cb ? (
+            <>
+              {diaLongo(cb.comecaEm)}{" "}
+              <span className="cb-peq">
+                {cb.confirmada
+                  ? depoisDoFim ? "o dia seguinte ao fim do teste" : "o dia da confirmação"
+                  : t.situacao === "EM_TESTE" ? "o dia seguinte ao fim do teste, se a assinatura for confirmada até lá" : "se a assinatura for confirmada hoje"}
+              </span>
+            </>
+          ) : (
+            "Quando a assinatura for confirmada"
+          )}
+        </dd>
+      </div>
+      {cb && !inicio ? (
+        <div>
+          <dt>Primeira fatura</dt>
+          <dd>
+            {maiuscula(mesPorExtenso(cb.primeiraCompetencia))}
+            {cb.primeiroVencimento ? `, vence em ${dataBr(cb.primeiroVencimento)}` : ""}
+            <span className="cb-peq">
+              emitida em {dataBr(cb.primeiraEmitidaEm)}
+              {t.situacao === "EM_TESTE" ? "; nenhuma fatura sai durante o teste" : ""}
+            </span>
+          </dd>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 function Dados({ r, socio, aoPreencher }: { r: AssinaturaResposta; socio: string | null; aoPreencher?: () => void }) {
+  const teste = testeDe(r);
   const a = r.assinatura!;
   const semEndereco = r.valores && !a.enderecoCobranca;
   const p = textoPessoas(r.pessoasAtivas, a.pessoasIncluidas);
@@ -1375,18 +1431,22 @@ function Dados({ r, socio, aoPreencher }: { r: AssinaturaResposta; socio: string
           </dd>
         </div>
       ) : null}
-      <div>
-        <dt>Início da cobrança</dt>
-        <dd>
-          {a.inicioCobranca ? (
-            <>
-              {dataBr(a.inicioCobranca)} <span className="cb-peq">quando passou para Ativo</span>
-            </>
-          ) : (
-            "Quando passar para Ativo"
-          )}
-        </dd>
-      </div>
+      {teste ? (
+        <InicioComTeste t={teste} inicio={a.inicioCobranca} />
+      ) : (
+        <div>
+          <dt>Início da cobrança</dt>
+          <dd>
+            {a.inicioCobranca ? (
+              <>
+                {dataBr(a.inicioCobranca)} <span className="cb-peq">quando passou para Ativo</span>
+              </>
+            ) : (
+              "Quando passar para Ativo"
+            )}
+          </dd>
+        </div>
+      )}
       {r.valores ? (
         <>
           <div className="inteira">
@@ -1455,10 +1515,14 @@ function Dados({ r, socio, aoPreencher }: { r: AssinaturaResposta; socio: string
 
 type JanelaAberta = "plano" | "consulta" | "devolver" | "carne" | null;
 
-export function AbaAssinatura({ id, nome, socio, consultaAoAbrir, aoMudarAcesso }: {
+export function AbaAssinatura({ id, nome, socio, consultaAoAbrir, aoMudarAcesso, permissoes = [], convite = null }: {
   id: string;
   nome: string;
   socio: string | null;
+  /** As ações de quem usa neste escritório (a ficha): a tela diz o motivo a quem não pode. */
+  permissoes?: string[];
+  /** O primeiro sócio convidado, para o teste previsto (CO-09). */
+  convite?: { nome: string; em: string } | null;
   /** Abrir já a janela de só consulta (atalho da fatura em atraso). */
   consultaAoAbrir?: boolean;
   /** O Portal passou para só consulta ou voltou: a ficha atualiza a faixa. */
@@ -1469,6 +1533,7 @@ export function AbaAssinatura({ id, nome, socio, consultaAoAbrir, aoMudarAcesso 
   const [erro, setErro] = useState<ErroApi | null>(null);
   const [editando, setEditando] = useState(false);
   const [janela, setJanela] = useState<JanelaAberta>(null);
+  const [janelaTeste, setJanelaTeste] = useState<JanelaTeste | null>(null);
   const [feito, setFeito] = useState<{ titulo: string; texto: string } | null>(null);
   const doc = useBaixarDoc((caminho) => chamarConsole<{ url: string }>(caminho));
   const abriuConsulta = useRef(false);
@@ -1509,22 +1574,57 @@ export function AbaAssinatura({ id, nome, socio, consultaAoAbrir, aoMudarAcesso 
     if (acesso) aoMudarAcesso?.();
   };
 
+  // O teste grátis (CO-09, F1.35): o quadro em cima da assinatura e a lateral do teste até a
+  // cobrança começar.
+  const t = testeDe(r);
   const lateral = (
     <aside className="col" aria-label="Situação da cobrança">
-      <Situacao r={r} />
-      <ComoFunciona carne={a?.forma === "CARNE"} desconto={!!a?.desconto} />
+      {t && !a?.inicioCobranca ? <SituacaoTeste t={t} r={r} /> : <Situacao r={r} />}
+      {t ? <ComoFuncionaTeste /> : <ComoFunciona carne={a?.forma === "CARNE"} desconto={!!a?.desconto} />}
     </aside>
   );
+  const prepararTeste = podeEditar && (r.planos?.length ?? 0) > 0 ? () => { setFeito(null); setEditando(true); } : undefined;
+  const quadro = t ? (
+    <QuadroTeste id={id} nome={nome} t={t} r={r} permissoes={permissoes} convite={convite} preparar={prepararTeste}
+      abrir={(j) => { setFeito(null); setJanelaTeste(j); }} />
+  ) : null;
+  const fecharTeste = () => setJanelaTeste(null);
+  const feitoTeste = (j: JanelaTeste) => async () => {
+    setJanelaTeste(null);
+    const res = await chamarConsole<AssinaturaResposta>(`/v1/clientes/${id}/assinatura`);
+    if (res.ok) setR(res.dados);
+    setFeito(avisoFeito(j, res.ok ? testeDe(res.dados) : t, nome));
+    aoMudarAcesso?.();
+  };
+  const janelasTeste = t && janelaTeste ? (
+    janelaTeste === "prorrogar" ? (
+      <JanelaProrrogar id={id} nome={nome} t={t} aoFechar={fecharTeste} aoFeito={() => void feitoTeste("prorrogar")()} />
+    ) : janelaTeste === "liberar" ? (
+      <JanelaLiberar id={id} nome={nome} t={t} aoFechar={fecharTeste} aoFeito={() => void feitoTeste("liberar")()} />
+    ) : janelaTeste === "dispensar" ? (
+      <JanelaDispensar id={id} nome={nome} t={t} convite={convite?.nome ?? null} aoFechar={fecharTeste} aoFeito={() => void feitoTeste("dispensar")()} />
+    ) : (
+      <JanelaConfirmar id={id} nome={nome} t={t} r={r} aoFechar={fecharTeste} aoFeito={() => void feitoTeste("confirmar")()} />
+    )
+  ) : null;
+  const toast = feito ? (
+    <Aviso tom="sucesso" className="toast" titulo={feito.titulo}>
+      {feito.texto}
+    </Aviso>
+  ) : null;
 
   if (!a && !editando) {
     return (
+      <>
+      {toast}
       <div className="grade">
         <div className="col">
+          {quadro}
           <section className="folha" aria-labelledby={`${ids}-t`} style={{ overflow: "hidden" }}>
             <div className="cb-ass-topo">
               <div>
                 <h2 id={`${ids}-t`}>Assinatura</h2>
-                <p className="sub">Ainda não começou.</p>
+                <p className="sub">{t ? "Ainda não preparada." : "Ainda não começou."}</p>
               </div>
             </div>
             <div className="estado sem-moldura" role="status" style={{ paddingTop: 12 }}>
@@ -1533,7 +1633,9 @@ export function AbaAssinatura({ id, nome, socio, consultaAoAbrir, aoMudarAcesso 
               </span>
               <h3>Sem assinatura ainda</h3>
               <p>
-                {r.estagio === "IMPLANTACAO"
+                {t && !encerrado
+                  ? `Dá para deixar o plano, o dia e a forma escolhidos agora. Nenhuma fatura sai durante o teste; a ${nome} só paga depois de confirmar a assinatura.`
+                  : r.estagio === "IMPLANTACAO"
                   ? `A cobrança começa quando a ${nome} passar para Ativo. Dá para deixar o plano, o dia e o desconto escolhidos agora; nenhuma fatura sai antes disso.`
                   : encerrado
                     ? "O contrato terminou sem assinatura. Nenhuma fatura foi emitida."
@@ -1562,6 +1664,8 @@ export function AbaAssinatura({ id, nome, socio, consultaAoAbrir, aoMudarAcesso 
         </div>
         {lateral}
       </div>
+      {janelasTeste}
+      </>
     );
   }
 
@@ -1685,13 +1789,10 @@ export function AbaAssinatura({ id, nome, socio, consultaAoAbrir, aoMudarAcesso 
           ) : null}
         </section>
       ) : null}
-      {feito ? (
-        <Aviso tom="sucesso" className="toast" titulo={feito.titulo}>
-          {feito.texto}
-        </Aviso>
-      ) : null}
+      {toast}
       <div className="grade">
         <div className="col">
+          {quadro}
           <section className="folha" aria-labelledby={`${ids}-t`} style={{ overflow: "hidden" }}>
             <div className="cb-ass-topo">
               <div>
@@ -1699,6 +1800,8 @@ export function AbaAssinatura({ id, nome, socio, consultaAoAbrir, aoMudarAcesso 
                 <p className="sub">
                   {encerrado
                     ? "Encerrada com o contrato."
+                    : t
+                      ? subComTeste(t, s)
                     : s.inicioCobranca
                       ? `Desde ${dataBr(s.inicioCobranca)}.${s.forma === "CARNE" ? " Paga por carnê." : " A cobrança começou quando o cliente passou para Ativo."}`
                       : "Preparada. A cobrança começa quando o cliente passar para Ativo."}
@@ -1837,8 +1940,18 @@ export function AbaAssinatura({ id, nome, socio, consultaAoAbrir, aoMudarAcesso 
           </ul>
         </JanelaMotivo>
       ) : null}
+      {janelasTeste}
     </>
   );
+}
+
+/** A linha de baixo de "Assinatura" com o teste: preparada, confirmada ou desde quando cobra. */
+function subComTeste(t: TesteConsole, a: AssinaturaCb): string {
+  if (a.inicioCobranca) return `Desde ${dataBr(a.inicioCobranca)}.`;
+  const c = t.confirmacao;
+  if (c) return `Confirmada em ${dataBr(c.em)}${c.por ? ` por ${c.por}` : ""}.`;
+  const p = [...(a.mudancas ?? [])].reverse().find((e) => e.acao === "assinatura.preparada");
+  return p ? `Preparada${p.autor ? ` por ${p.autor.nome}` : ""} em ${dataBr(p.em)}. Ainda não confirmada.` : "Preparada. Ainda não confirmada.";
 }
 
 function FaturasDoEscritorio({ faturas, hoje, nome, id, encerrado, proxima }: {
