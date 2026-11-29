@@ -8,7 +8,7 @@
 // dono (F1.20, CO-06).
 
 import { useEffect, useId, useRef, useState } from "react";
-import { CONTATO_T3JUS, diaBrasilia, type DadosEscritorioDocumentos } from "@t3jus/domain";
+import { CONTATO_T3JUS, diaBrasilia, travadoPeloTeste, type DadosEscritorioDocumentos } from "@t3jus/domain";
 import { textoDoErro, type ErroApi } from "../api.ts";
 import { Icone } from "../Icone.tsx";
 import { Aviso, Carregando, ErroAoCarregar, Janela } from "../console/pecas.tsx";
@@ -20,6 +20,7 @@ import { CabecalhoEscritorio, FolhaContatos, FolhaDadosEscritorio, FormEscritori
 import { PlanoEFaturas } from "./PlanoFaturas.tsx";
 import { FolhaImplantacao } from "./ImplantacaoPortal.tsx";
 import { BarraEscritorio } from "./WhatsApp.tsx";
+import { falarCom } from "./testeGratis.ts";
 
 const LEVA = [
   "Dados do escritório e equipe",
@@ -64,6 +65,25 @@ function RodapeConsulta({ e }: { e: EscritorioPortal }) {
         <p>
           Só consulta até {diaBr(e.encerramento.consultaAte)}. Os dados do escritório não mudam mais. Dúvidas? <a href={`mailto:${CONTATO_T3JUS}`}>Fale com o T3jus</a>.
         </p>
+      </div>
+    );
+  }
+  const t = e.cobranca?.teste;
+  if (!e.cobranca?.soConsultaDesde && travadoPeloTeste(t)) {
+    // O teste grátis (F1.36, CO-09): acabou sem assinatura, ou o repetido espera a liberação.
+    return (
+      <div className="pt-muda">
+        <Icone nome="cadeado" className="ico" />
+        {t?.situacao === "AGUARDANDO_LIBERACAO" ? (
+          <p>Só consulta enquanto a equipe do T3jus libera o seu acesso. Dúvidas? <a href={`mailto:${CONTATO_T3JUS}`}>Fale com o T3jus</a>.</p>
+        ) : e.dono ? (
+          <p>
+            Só consulta desde {t?.soConsultaDesde ? diaBr(t.soConsultaDesde, true) : "o fim do teste"}, porque o teste terminou sem assinatura. A exportação dos dados continua
+            liberada. Dúvidas? <a href={`mailto:${CONTATO_T3JUS}`}>Fale com o T3jus</a>.
+          </p>
+        ) : (
+          <p>O Portal está só para consulta. Para voltar ao normal, fale com {falarCom(t?.socioDono ?? null)}.</p>
+        )}
       </div>
     );
   }
@@ -439,6 +459,13 @@ export function EscritorioDoPortal() {
   const d = e ? documentosDe(e) : null;
   const pode = !!e?.dono && !soConsulta(e);
   const nomeDona = d?.dona?.nome ?? e?.socios[0] ?? "a sócia dona";
+  // "Baixar os dados" das faixas do só consulta (?exportar=1, F1.36): abre a janela de exportar, só o sócio dono.
+  const pediuExportar = useRef(typeof window !== "undefined" && new URLSearchParams(window.location.search).get("exportar") === "1");
+  useEffect(() => {
+    if (!e?.dono || !pediuExportar.current || !abrirExportar.current) return;
+    pediuExportar.current = false;
+    abrirExportar.current();
+  });
   const editar = () => {
     setFeito(null);
     setModo("editar");

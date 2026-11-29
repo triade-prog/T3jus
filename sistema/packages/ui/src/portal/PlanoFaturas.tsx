@@ -7,7 +7,7 @@
 // As faixas de atraso e de só consulta, que aparecem em todas as páginas, ficam na moldura.
 
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { CONTATO_T3JUS, mesPorExtenso, type ImplantacaoNaCobranca } from "@t3jus/domain";
+import { CONTATO_T3JUS, mesPorExtenso, type ImplantacaoNaCobranca, type TestePortal } from "@t3jus/domain";
 import { Icone } from "../Icone.tsx";
 import { Aviso, Carregando, Estado, Janela } from "../console/pecas.tsx";
 import { brl, competenciaCurta, dataBr, detalheFatura, etiquetaItem, type CarneCb, type FaturaCb } from "../console/cobranca.ts";
@@ -16,6 +16,8 @@ import {
   BotaoBaixarDoc, CodigosPagamento, FolhaCarne, SeloFatura, SituacaoDoc, useBaixarDoc, type BaixarDoc, type PagamentoCb,
 } from "../console/PecasCobranca.tsx";
 import { chamarPortal } from "./Moldura.tsx";
+import { PlanoNoTeste, TESTE_MUDOU } from "./TesteGratis.tsx";
+import { ladoDoPlano } from "./testeGratis.ts";
 
 /** O que a moldura recebe em GET /v1/escritorio, para as faixas (desenho, 25 e 26). */
 export interface CobrancaPortal {
@@ -34,6 +36,8 @@ export interface CobrancaPortal {
     abertas: number;
     abertasCentavos: number;
   } | null;
+  /** O teste grátis (F1.33 e F1.36, CO-09): a faixa, "Quero assinar" e o só consulta do dia 8. */
+  teste?: TestePortal | null;
 }
 
 export interface FaturaPortal extends FaturaCb {
@@ -71,6 +75,8 @@ export interface PlanoFaturasPortal {
    * ou por 60 dias da troca; depois, em "Carnês anteriores", fechado.
    */
   carnesAnteriores?: (CarneCb & { aVista: boolean; substituidoPor: string | null })[];
+  /** O teste grátis (F1.33 e F1.36, CO-09): Plano e faturas antes da assinatura. */
+  teste?: TestePortal | null;
 }
 
 /** Quem baixa o PDF da fatura e o recibo; null enquanto eles ainda não saem. */
@@ -498,6 +504,12 @@ export function PlanoEFaturas() {
     carregou.current = true;
     void carregar();
   }, [carregar]);
+  // Depois de "Quero assinar" (na faixa ou aqui), o lado do teste mostra o pedido.
+  useEffect(() => {
+    const mudou = () => void carregar();
+    window.addEventListener(TESTE_MUDOU, mudou);
+    return () => window.removeEventListener(TESTE_MUDOU, mudou);
+  }, [carregar]);
 
   if (erro) {
     return (
@@ -524,6 +536,16 @@ export function PlanoEFaturas() {
     );
   }
   const a = d.assinatura;
+  // Antes da assinatura, com o teste grátis (F1.36, CO-09): o plano preparado e o teste lado a lado.
+  const lado = ladoDoPlano(d.teste, d.faturas.length);
+  if (lado && d.teste && d.teste.situacao !== "AGUARDANDO_LIBERACAO") {
+    return (
+      <Folha>
+        <Cabeca />
+        <PlanoNoTeste lado={lado} t={d.teste} plano={a} implantacao={d.implantacao ? <LinhaImplantacao imp={d.implantacao} /> : null} />
+      </Folha>
+    );
+  }
   if (!a || !d.faturas.length) {
     return (
       <Folha>

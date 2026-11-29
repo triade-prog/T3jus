@@ -556,13 +556,13 @@ export function descreverAviso(a: AvisoSino, agora: Date = new Date(), areas?: r
     // sino tg-socio): os mesmos do e-mail, em uma linha. Todos levam ao plano, menos o do dia 1.
     case "TESTE_COMECOU":
       return {
-        icone: "relogio", titulo: <>Boas-vindas. Seu teste vai até {d.fim ? diaComSemana(d.fim) : "o fim do teste"}.</>,
+        icone: "ampulheta", titulo: <>Boas-vindas. Seu teste vai até {d.fim ? diaComSemana(d.fim) : "o fim do teste"}.</>,
         detalhe: d.origem === "LIBERADO" ? "O teste começou hoje." : "O teste começou no seu primeiro acesso.",
         onde: "Abrir o Início", href: ROTAS_PORTAL.inicio,
       };
     case "TESTE_ACABANDO":
       return {
-        icone: "relogio", titulo: <>Seu teste vai até {d.fim ? diaComSemana(d.fim) : "o fim do teste"}.</>,
+        icone: "ampulheta", titulo: <>Seu teste vai até {d.fim ? diaComSemana(d.fim) : "o fim do teste"}.</>,
         detalhe: "Para continuar, fale com a equipe ou aperte Quero assinar.",
         onde: "Ver o plano", href: `${ROTAS_PORTAL.escritorio}#plano`, selo: { tom: "atencao", texto: d.faltamDias ? `Faltam ${d.faltamDias} dias` : "Teste acabando" },
       };

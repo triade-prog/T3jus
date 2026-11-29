@@ -26,7 +26,9 @@ import {
   peDoLimite, rotuloAtraso, rotuloGrupo, saudacao, subtituloBloco, textoItem, type Cartao,
 } from "./inicio.ts";
 import { CartaoImplantacaoInicio } from "./ImplantacaoPortal.tsx";
-import { chamarPortal, MolduraPortal, ROTAS_PORTAL, useEscritorioPortal, type EscritorioPortal } from "./Moldura.tsx";
+import { chamarPortal, MolduraPortal, ROTAS_PORTAL, travadoSoPeloTeste, useEscritorioPortal, type EscritorioPortal } from "./Moldura.tsx";
+import { AreasVazias, AtalhosBoasVindas, AtalhosSoConsulta, BoasVindasTeste, DiaDoTeste, useBoasVindasFechadas } from "./TesteGratis.tsx";
+import { mostraBoasVindas } from "./testeGratis.ts";
 import { reais, AREAS_PORTAL } from "@t3jus/domain";
 
 type De = "MEUS" | "EQUIPE";
@@ -69,7 +71,11 @@ function useCarga<T>(url: string | null): [Carga<T>, () => void] {
 // ---------------------------------------------------------------------------------------
 // Hero
 
-function Hero({ nome, resumo, areas, carregando }: { nome: string | null; resumo?: ResumoInicio | null; areas: AreaPortal[]; carregando?: boolean }) {
+function Hero({ nome, resumo, areas, carregando, diaTeste, atalhosTeste }: {
+  nome: string | null; resumo?: ResumoInicio | null; areas: AreaPortal[]; carregando?: boolean;
+  /** Teste grátis (F1.36): os números das boas-vindas e os atalhos do só consulta, no lugar dos de sempre. */
+  diaTeste?: ReactNode; atalhosTeste?: ReactNode;
+}) {
   const dia = resumo ? diaDoInicio(resumo) : null;
   const tem = (a: AreaPortal) => areas.includes(a);
   const atalhos: ReactNode[] = [];
@@ -101,6 +107,8 @@ function Hero({ nome, resumo, areas, carregando }: { nome: string | null; resumo
               </li>
             ))}
           </ul>
+        ) : diaTeste ? (
+          diaTeste
         ) : dia?.length ? (
           <ul className="dia" aria-label="O seu dia">
             {dia.map((d, i) => (
@@ -119,10 +127,12 @@ function Hero({ nome, resumo, areas, carregando }: { nome: string | null; resumo
           </ul>
         ) : null}
       </div>
-      <div className="dir campo-ambar">
-        <p className="sobretitulo">Atalhos</p>
-        {atalhos.slice(0, 2)}
-      </div>
+      {atalhosTeste ?? (
+        <div className="dir campo-ambar">
+          <p className="sobretitulo">Atalhos</p>
+          {atalhos.slice(0, 2)}
+        </div>
+      )}
     </div>
   );
 }
@@ -833,6 +843,12 @@ function InicioDasAreas({ escritorio }: { escritorio: EscritorioPortal }) {
   }
 
   const r = resumo.estado === "ok" ? resumo.dados : null;
+  // Teste grátis (F1.36, CO-09): as boas-vindas até a sócia fechar ou o Início ter conteúdo (decisão 8)
+  // e, no só consulta, os atalhos do que ainda dá para fazer (decisão 3).
+  const teste = escritorio.cobranca?.teste;
+  const [boasFechadas, fecharBoas] = useBoasVindasFechadas(escritorio.id);
+  const boas = !!r && mostraBoasVindas(teste, { dono: escritorio.dono, fechado: boasFechadas, inicioVazio: r.total === 0 && r.compromissos === 0 });
+  const travado = travadoSoPeloTeste(escritorio);
   const pedidos = com.estado === "ok" ? com.dados.pedidosExclusao : null;
   const cargas: Record<AreaPortal, Carga<unknown>> = { COMERCIAL: com, CONTRATOS: ctr, FINANCEIRO: fin, JURIDICO: jur };
   const cartoes: Record<AreaPortal, Cartao | null> = {
@@ -866,9 +882,18 @@ function InicioDasAreas({ escritorio }: { escritorio: EscritorioPortal }) {
 
   return (
     <>
-      <Hero nome={escritorio.pessoa} resumo={r} areas={areas} carregando={resumo.estado === "carregando"} />
+      <Hero nome={escritorio.pessoa} resumo={r} areas={areas} carregando={resumo.estado === "carregando"}
+        diaTeste={boas && teste?.situacao === "EM_TESTE" && teste.inicio && teste.fim ? <DiaDoTeste t={{ ...teste, inicio: teste.inicio, fim: teste.fim }} compromissos={r?.compromissos ?? 0} /> : undefined}
+        atalhosTeste={boas ? <AtalhosBoasVindas /> : travado ? <AtalhosSoConsulta e={escritorio} /> : undefined} />
+      {boas ? (
+        <BoasVindasTeste e={escritorio} aoFechar={() => {
+          fecharBoas();
+          document.getElementById("conteudo")?.focus();
+        }} />
+      ) : null}
       {/* Implantação assistida (F1.48, CO-08): o cartão dos sócios ou "Seu treino" de cada pessoa. */}
       <CartaoImplantacaoInicio areas={areas} />
+      {boas ? <AreasVazias /> : <>
       {pedidos?.map((x, i, todos) => (
         <a key={x.id} className="pd-pedido-ini" href={`${ROTAS_PORTAL.clientes}/${x.clienteId}`}>
           <Icone nome="escudo" className="ico" />
@@ -935,6 +960,7 @@ function InicioDasAreas({ escritorio }: { escritorio: EscritorioPortal }) {
           </div>
         </>
       )}
+      </>}
       {feito ? <Toast feito={feito} aoFechar={() => setFeito(null)} /> : null}
       {registrar ? (
         <JanelaRegistrar
