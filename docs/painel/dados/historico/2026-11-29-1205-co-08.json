@@ -1,0 +1,10 @@
+{
+  "data": "29/11/2026",
+  "inicio": "12:05",
+  "fim": "12:15",
+  "texto": "Implantação assistida no ar: funções publicadas (api-console v21, api-portal v50), Portal e Console na Vercel e a 1185 aplicada, com a chave implantacao_na_fatura ligada (P35 feita)",
+  "refs": [
+    "CO-08",
+    "P35"
+  ]
+}
