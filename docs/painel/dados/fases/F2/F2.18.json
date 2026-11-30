@@ -6,5 +6,6 @@
     "SC-04"
   ],
   "status": "pendente",
-  "ordem": 180
+  "ordem": 180,
+  "nota": "O F2.14 deixou pronto: documentos_vigentes() com a vigência, aceite_registrar(..., 'VERSAO_NOVA', ...) (sem security definer: chamar de uma função da API que já entrou no escritório), o papel SOCIO_RESPONSAVEL, o índice da última versão aceita por escritório e a marca que deixa gravar com o Portal só para consulta (piloto com fatura atrasada). Pergunta do P5: não há aceite de Termos deste escritório com papel SOCIO_RESPONSAVEL, ou a última versão aceita por ele é menor que termos_versao e hoje é depois de termos_vigencia. Lacuna do convite (revisão do F2.14, mudança 8): quem já tem conta e ganha vínculo num escritório novo não passa pelo convite (contaNova: false) e nunca grava aceite nesse escritório, inclusive o primeiro sócio de um escritório criado para quem já era sócio de outro (PT-22); quem tem dois convites pendentes aceita só pelo mais novo. A pergunta acima cobre o sócio responsável; para as outras pessoas, o P5 decide se pede o aceite no primeiro acesso ao escritório. Ponto do site: com a vigência da v2 no futuro, /termos mostraria a v2 como em vigor e marcaria a v1 como antiga durante os 30 dias; e o \"valeu até\" da versão antiga passa a vir da vigencia da seguinte (ate: nunca entra num arquivo publicado, apps/site/LEIA-ME.md)."
 }

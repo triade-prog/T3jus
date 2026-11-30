@@ -1,5 +1,7 @@
 // Termos de uso e Política de privacidade (F2.4, SC-04): o texto publicado não tem ponto a
 // confirmar nem frase condicionada, as âncoras são fixas e as remissões levam a lugares que existem.
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { documentosVigencia } from "../config";
 import { documento, versaoAtual, versoes } from "./documentos";
@@ -53,5 +55,16 @@ describe("SC-04 documentos do T3jus", () => {
     expect(fixa).toContain('href="/privacidade/v1#compartilhamento"');
     const atual = documento("termos").secoes.map((s) => s.html).join("");
     expect(atual).toContain('href="/privacidade#compartilhamento"');
+  });
+
+  it("SC-04 o arquivo de cada versão tem fim de linha LF, sem CR, e termina em LF (protege o sha-256 do banco, F2.14)", () => {
+    for (const doc of ["termos", "privacidade"] as const) {
+      const pasta = join(import.meta.dirname, "../documentos", doc);
+      for (const nome of readdirSync(pasta).filter((n) => /^v\d+\.md$/.test(n))) {
+        const texto = readFileSync(join(pasta, nome), "utf8");
+        expect(texto.includes("\r"), `${doc}/${nome}`).toBe(false);
+        expect(texto.endsWith("\n"), `${doc}/${nome}`).toBe(true);
+      }
+    }
   });
 });

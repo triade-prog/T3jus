@@ -1,0 +1,16 @@
+{
+  "data": "30/11/2026",
+  "inicio": "08:55",
+  "fim": "09:53",
+  "texto": "Registro da versão aceita dos Termos de uso e da Política de privacidade no convite (F2.14, frente 1, do plano e da revisão): versão, vigência e sha-256 em configuracoes (1210), tabela aceites_documentos só de inserção no escritório do convite (nunca um fechado), com papel, versão, código do texto e frase, recusa TERMOS_DESATUALIZADOS antes de trocar a senha, a tela Criar senha com os links pela versão do servidor e o aviso de versão nova, a conferência do texto publicado no test-db.sh e a 1211 sem a função antiga; o Quero assinar foi para o F2.29 e o endereço de rede e o navegador para o F2.30. Nada aplicado nem publicado (P42).",
+  "refs": [
+    "F2.14",
+    "F2.29",
+    "F2.30",
+    "P42",
+    "SC-04",
+    "PT-11",
+    "CO-09",
+    "PT-20"
+  ]
+}

@@ -8,5 +8,5 @@
   ],
   "status": "pendente",
   "ordem": 210,
-  "nota": "Aprovadas pela Carol (DC17). Antes de ligar privacidadePronta no site, junto com a F2.12 (feita)."
+  "nota": "Aprovadas pela Carol (DC17). Antes de ligar privacidadePronta no site, junto com a F2.12 (feita). A frase nova do convite muda FRASE_ACEITE_CONVITE (packages/domain/src/aceite_termos.ts), que a tela mostra e o aceite guarda (F2.14): o aceite seguinte já grava a nova, e o e2e acesso.spec.ts confere que a caixa diz a mesma frase."
 }

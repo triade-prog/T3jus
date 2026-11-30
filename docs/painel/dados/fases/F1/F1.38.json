@@ -7,5 +7,5 @@
   ],
   "status": "pendente",
   "ordem": 67.68,
-  "nota": "Plano em project-files t3jus/co-09/plano-v2.md (revisado por especialista independente), decisões da Carol em DC12."
+  "nota": "Plano em project-files t3jus/co-09/plano-v2.md (revisado por especialista independente), decisões da Carol em DC12. O aceite da assinatura no Portal usa aceite_registrar(..., 'ASSINATURA', ...) do F2.14, com a caixa do F2.29."
 }

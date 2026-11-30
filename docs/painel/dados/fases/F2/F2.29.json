@@ -1,0 +1,12 @@
+{
+  "id": "F2.29",
+  "texto": "Caixa do aceite dos Termos e da Política na janela \"Quero assinar\" do Portal (desenho e aprovação antes), com as versões obrigatórias no pedido novo desde o primeiro dia: portal_quero_assinar com aceite_registrar(..., 'ASSINATURA', ...), queroAssinarSchema, FRASE_ACEITE_ASSINATURA, GET /v1/documentos e o e2e portal-teste-gratis",
+  "peca": "S7",
+  "refs": [
+    "SC-04",
+    "CO-09"
+  ],
+  "status": "pendente",
+  "ordem": 290,
+  "nota": "Saiu do F2.14 pela revisão (mudança 1): sem a caixa na tela, gravar aceite ASSINATURA seria registrar uma frase que a pessoa nunca viu. O servidor já tem documentos_vigentes, aceite_registrar e a marca que deixa gravar no dia 8 do teste. Recomendação da revisão (C3): caixa obrigatória, como no convite."
+}

@@ -9,8 +9,10 @@ import {
   abrirLinkSenhaSchema,
   codigoAutenticadorSchema,
   criarSenhaSchema,
+  type DocumentosVigentes,
   entrarSchema,
   ErroDominio,
+  FRASE_ACEITE_CONVITE,
   pedirLinkAcessoSchema,
   recuperarSenhaSchema,
   redefinirSenhaSchema,
@@ -377,7 +379,10 @@ export function criarSessao(cfg: ConfigSistema, deps: DepsSessao) {
       const dados = await deps.banco
         .rpc<Record<string, unknown>>("dados_convite", { p_pessoa: r.userId, p_sistema: cfg.sistema.toUpperCase() })
         .catch(() => ({}));
-      return c.json({ email: p.email, ...dados });
+      // As versões em vigor (F2.14): a tela monta os links por elas e as devolve no aceite. Fora do
+      // catch: se falhar, melhor um erro claro do que a tela cair na versão de reserva.
+      const documentos = await deps.banco.rpc<DocumentosVigentes>("documentos_vigentes", {});
+      return c.json({ email: p.email, ...dados, documentos });
     });
 
     // Convite aceito: a pessoa cria a própria senha, confirma o nome e aceita os Termos. Com
@@ -385,8 +390,22 @@ export function criarSessao(cfg: ConfigSistema, deps: DepsSessao) {
     app.post("/v1/auth/criar-senha", async (c) => {
       const d = await lerCorpo(c, criarSenhaSchema);
       const s = await sessaoDaTroca(c, d, "invite");
+      // No Portal, a versão dos Termos e da Política que a tela mostrou tem de ser a em vigor
+      // (F2.14, SC-04). Confere antes de trocar a senha; o banco confere de novo ao gravar o aceite.
+      if (cfg.sistema === "portal") {
+        const vigentes = await deps.banco.rpc<DocumentosVigentes>("documentos_vigentes", {});
+        if (d.versaoTermos !== vigentes.termos.versao || d.versaoPrivacidade !== vigentes.privacidade.versao) {
+          throw new ErroDominio("VALIDATION_ERROR", { motivo: "TERMOS_DESATUALIZADOS", termos: vigentes.termos, privacidade: vigentes.privacidade });
+        }
+      }
       await trocarSenha(s, d.novaSenha);
-      await deps.banco.rpc("aceitar_convite", { p_pessoa: s.userId, p_nome: d.nome, p_sistema: cfg.sistema.toUpperCase() });
+      // O Console não grava aceite (F2.26); o banco ignora as versões lá.
+      await deps.banco.rpc("aceitar_convite", {
+        p_pessoa: s.userId,
+        p_nome: d.nome,
+        p_sistema: cfg.sistema.toUpperCase(),
+        p_dados: { versaoTermos: d.versaoTermos ?? null, versaoPrivacidade: d.versaoPrivacidade ?? null, frase: FRASE_ACEITE_CONVITE },
+      });
       c.header("set-cookie", apagarCookie(cfg.cookieLink), { append: true });
       const temAcesso = s.refreshToken !== "" && (await deps.banco.rpc<boolean>(cfg.funcaoAcesso, { p_pessoa: s.userId }));
       if (!temAcesso) {

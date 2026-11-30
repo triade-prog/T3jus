@@ -1,0 +1,12 @@
+{
+  "id": "F2.30",
+  "texto": "Endereço de rede e navegador no aceite dos Termos: a próxima versão da Política de privacidade com a linha do registro do aceite (seções 4 e 10), a migration que acrescenta ip e navegador em aceites_documentos e atualiza o inventário, e o repasse do navegador pelos apps (x-cliente-navegador)",
+  "peca": "B2",
+  "refs": [
+    "SC-04",
+    "PT-11"
+  ],
+  "status": "pendente",
+  "ordem": 300,
+  "nota": "Saiu do F2.14 pela revisão (mudança 4), sem a chave aceites_guardam_rede: a Política v1 não diz que o aceite guarda o endereço de rede e o navegador. Vem com a versão revisada da Política (F2.4, F2.28), antes de ligar o teste (F1.53). Texto proposto no plano do F2.14, seção 9.2 (c)."
+}
