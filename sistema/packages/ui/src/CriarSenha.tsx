@@ -246,11 +246,11 @@ export function CriarSenha({ textos }: { textos: TextosConvite }) {
               aria-invalid={Boolean(semAceite) || undefined} aria-describedby={semAceite ? "aceite-erro" : undefined} />
             <span>
               Li e aceito os{" "}
-              <a href="https://t3jus.pro/termos" target="_blank" rel="noopener">
+              <a href="https://t3jus.pro/termos/v1?de=convite" target="_blank" rel="noopener">
                 Termos de uso<span className="ac-sr"> (abre em nova aba)</span>
               </a>{" "}
               e a{" "}
-              <a href="https://t3jus.pro/privacidade" target="_blank" rel="noopener">
+              <a href="https://t3jus.pro/privacidade/v1?de=convite" target="_blank" rel="noopener">
                 Política de privacidade<span className="ac-sr"> (abre em nova aba)</span>
               </a>
               .

@@ -1,0 +1,11 @@
+{
+  "id": "F2.26",
+  "texto": "Tirar a caixa dos Termos da tela Criar senha do Console (desenho e aprovação antes) (P15)",
+  "peca": "B1",
+  "refs": [
+    "SC-04",
+    "PT-24"
+  ],
+  "status": "pendente",
+  "ordem": 260
+}

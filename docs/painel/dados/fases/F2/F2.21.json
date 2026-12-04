@@ -1,0 +1,12 @@
+{
+  "id": "F2.21",
+  "texto": "Caixas de aceite novas: autorização do formulário do site na versão 2 (autorizacao_site_texto e autorizacao_site_versao, por migration) e \"Li e aceito os Termos de uso e li a Política de privacidade\" no convite (P8)",
+  "peca": "W1",
+  "refs": [
+    "SC-02",
+    "SC-04"
+  ],
+  "status": "pendente",
+  "ordem": 210,
+  "nota": "Aprovadas pela Carol (DC17). Antes de ligar privacidadePronta no site, junto com a F2.12 (feita)."
+}

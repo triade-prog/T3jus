@@ -1,6 +1,6 @@
 # Site comercial do T3jus (t3jus.pro)
 
-Site em Astro (F2.1; SC-01, SC-03, SC-06), programado a partir do desenho aprovado pela Carol em 21/11/2026 (`docs/design/aprovadas/site-comercial`). Quatro páginas estáticas. O Início foi refeito na v3, aprovada pela Carol em 22/11/2026 (`docs/design/aprovadas/site-abertura-v3`), com capturas reais do Portal e movimento guiado pela rolagem. Além disso, só há JavaScript no topo (a reserva do movimento) e no formulário de demonstração.
+Site em Astro (F2.1; SC-01, SC-03, SC-06), programado a partir do desenho aprovado pela Carol em 21/11/2026 (`docs/design/aprovadas/site-comercial`). Seis páginas estáticas, mais as versões fixas dos Termos e da Política. O Início foi refeito na v3, aprovada pela Carol em 22/11/2026 (`docs/design/aprovadas/site-abertura-v3`), com capturas reais do Portal e movimento guiado pela rolagem. Além disso, só há JavaScript no topo (a reserva do movimento), no formulário de demonstração e no índice dos Termos e da Política.
 
 | Rota | Arquivo | O que tem |
 |---|---|---|
@@ -8,10 +8,12 @@ Site em Astro (F2.1; SC-01, SC-03, SC-06), programado a partir do desenho aprova
 | `/como-funciona` | `src/pages/como-funciona.astro` | As seis etapas, cada uma com a situação de hoje, e os passos para começar |
 | `/para-quem-e` | `src/pages/para-quem-e.astro` | Perfil do escritório e perguntas frequentes (FAQPage) |
 | `/demonstracao` | `src/pages/demonstracao.astro` | Pedido de demonstração (F2.2) |
+| `/termos` e `/privacidade` | `src/pages/termos.astro`, `src/pages/privacidade.astro` | Termos de uso e Política de privacidade em vigor (F2.4) |
+| `/termos/v1` e `/privacidade/v1` | `src/pages/termos/v1.astro`, `src/pages/privacidade/v1.astro` | A versão 1, fixa: é o que o convite abre (`?de=convite`) e o que o aceite registra |
 
 - `src/layouts/Base.astro`: título, descrição, endereço canônico, prévia de compartilhamento (`og.png`) e dados estruturados de cada página; o medidor de visitas da Vercel (Web Analytics, sem cookies) é ligado no painel da Vercel.
 - `src/components/`: topo, rodapé, ícones e o formulário (`Pedido.astro`). O topo vale para todas as páginas: fica no alto ao rolar, encolhe e mostra uma barra âmbar de progresso da leitura, e o menu tem “O sistema” (`/#por-dentro`). As regras do formulário ficam em `src/lib/pedido.ts` e valem também no servidor.
-- `src/config.ts`: `privacidadePronta`. A Carol decidiu que o formulário só vai ao ar com a política de privacidade revisada (F2.4). Enquanto for `false`, a página Demonstração mostra o contato por e-mail no lugar do formulário e o rodapé mostra a política como "em preparação".
+- `src/config.ts`: `privacidadePronta` e `documentosVigencia`. A Carol decidiu que o formulário só vai ao ar com a política de privacidade revisada (F2.4). A política já está publicada, mas a chave espera a caixa de autorização na versão 2 (P8); enquanto for `false`, a página Demonstração mostra o contato por e-mail no lugar do formulário. O rodapé liga os Termos e a Política sempre. `documentosVigencia` é a data por extenso em que a versão 1 dos dois documentos passa a valer.
 - **Honestidade (SC-03):** os selos "No T3jus", "Em preparação" e "Planejado" saem do painel. Quando um item muda de situação no painel, mude o selo aqui.
 - `public/`: a marca (cópias sem alteração de `docs/marca/svg`, agora também `simbolo-vinho.svg` e `simbolo-sal.svg`), as fontes Alegreya e Poppins servidas pelo próprio site, `robots.txt` e `sitemap.xml`. Também `public/telas/` (17 capturas do Portal em WebP, com dados fictícios) e `public/fotos/` (as duas fotos fornecidas pela Carol em 22/11/2026, em dois tamanhos).
 - **Estilos:**
@@ -44,7 +46,16 @@ Site em Astro (F2.1; SC-01, SC-03, SC-06), programado a partir do desenho aprova
 
 Rodar: `pnpm --filter @t3jus/site dev` (porta 3002). Conferir: `pnpm --filter @t3jus/site build && node scripts/conferir-site.mjs` (axe no computador e no celular, rolagem lateral e erros; `PW_CHROMIUM_PATH` para outro Chromium).
 
-Na Vercel: projeto `site-t3jus`, diretório raiz `sistema/apps/site`; o `vercel.json` diz o framework (Astro), a instalação, o build e a pasta `dist`.
+Na Vercel: projeto `site-t3jus`, diretório raiz `sistema/apps/site`; o `vercel.json` diz o framework (Astro), a região das funções (`"regions": ["gru1"]`, São Paulo: a rota do formulário roda lá, P9), a instalação, o build e a pasta `dist`.
+
+## Termos de uso e Política de privacidade (F2.4)
+
+Programados do desenho aprovado pela Carol em 29/11/2026 (`docs/design/aprovadas/site-termos`, DC17).
+
+- **Texto:** um arquivo por versão, `src/documentos/<termos|privacidade>/v<N>.md`, com `documento` e `versao` no cabeçalho (e `vigencia` e `ate` nas versões novas; a v1 usa `documentosVigencia`). `## N. Título {#ancora}` abre uma seção, com a âncora fixa no arquivo; `N.M. texto` é um item com âncora própria (`/termos#5.3`); `[texto](@privacidade#ancora)` leva ao outro documento; "seção N" e "seção N.M" viram links. `src/lib/documentos.ts` monta o HTML e **falha a build** se sobrar `[A CONFIRMAR` ou `[CONDICIONADO` em qualquer versão.
+- **Versão nova:** crie `v2.md` (nunca edite a v1 além de ajuste de redação, com a linha no registro de mudanças), as páginas `src/pages/<documento>/v2.astro`, ponha a linha nova no registro de mudanças e a data em `vigencia`. `/termos` passa a mostrar a v2 e `/termos/v1` ganha sozinho o aviso de versão antiga. Atualize também a versão e o código do texto em `configuracoes` (P1, quando existir) e os links da tela Criar senha.
+- **Página:** `src/components/Documento.astro` e `src/styles/termos.css` (copiado do desenho, sem a faixa e as etiquetas). `src/scripts/documento.ts` marca a seção lida no índice, fecha o índice do celular, copia o link da seção, chama a impressão e mostra o aviso do convite. Sem script, o índice continua sendo uma lista de links.
+- **Teste:** `src/lib/documentos.test.ts` (Vitest) e as quatro rotas no `scripts/conferir-site.mjs`.
 
 ## Pedido de demonstração (F2.2)
 

@@ -1,0 +1,12 @@
+{
+  "id": "F2.27",
+  "texto": "Procedimento manual do reajuste anual com aviso por e-mail 30 dias antes, enquanto a CO-11 não existe no sistema (P18)",
+  "peca": "C1",
+  "refs": [
+    "CO-11",
+    "SC-04"
+  ],
+  "status": "pendente",
+  "ordem": 270,
+  "nota": "O item do reajuste saiu dos Termos na v1 (4.9 do plano), e 15.2 diz só que mudança nos Termos não muda o preço."
+}

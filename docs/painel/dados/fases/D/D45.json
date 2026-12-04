@@ -1,0 +1,11 @@
+{
+  "id": "D45",
+  "texto": "Desenho das páginas Termos de uso e Política de privacidade do site (t3jus.pro/termos, /privacidade e as versões fixas /v1): índice lateral e recolhível, âncoras por seção e item, aviso do convite, impressão própria, tabelas em cartões no celular, linha do tempo do teste e registro de mudanças",
+  "peca": "W1",
+  "refs": [
+    "SC-04"
+  ],
+  "status": "feito",
+  "ordem": 95,
+  "evidencia": "docs/design/aprovadas/site-termos/ (NOTAS.md com 6 perguntas, PLANO.md e REVISAO.md, axe-core sem violação em 10 estados, computador e celular); aprovado pela Carol em 29/11/2026 19h32 com todas as recomendações (DC17)."
+}

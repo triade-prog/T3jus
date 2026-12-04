@@ -1,0 +1,12 @@
+{
+  "id": "F2.23",
+  "texto": "Procedimento de encerrar o teste não assinado em até 30 dias depois do 7º dia (o sino TESTE_ACABOU já propõe) (P12)",
+  "peca": "C1",
+  "refs": [
+    "CO-09",
+    "SC-04"
+  ],
+  "status": "pendente",
+  "ordem": 230,
+  "nota": "O item 5.4 dos Termos (encerramento do teste) e o passo dele na linha do tempo saíram da v1 e voltam numa versão nova. Condição do F1.53."
+}

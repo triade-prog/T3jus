@@ -1,0 +1,13 @@
+{
+  "id": "F2.12",
+  "texto": "Rota do formulário de demonstração do site em São Paulo: \"regions\": [\"gru1\"] no vercel.json do site (P9)",
+  "peca": "W1",
+  "refs": [
+    "SC-02",
+    "PT-16",
+    "SC-04"
+  ],
+  "status": "feito",
+  "ordem": 120,
+  "evidencia": "sistema/apps/site/vercel.json com \"regions\": [\"gru1\"] (região padrão das funções do projeto na Vercel; o adaptador do Astro não fixa região no .vc-config.json, conferido na build). Vale a partir da próxima publicação do site. A Política (seção 6) diz que o formulário roda em São Paulo."
+}

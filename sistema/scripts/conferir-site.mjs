@@ -14,6 +14,7 @@ const DIST = existsSync(join(RAIZ, "client")) ? join(RAIZ, "client") : RAIZ;
 const TIPOS = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".xml": "application/xml", ".txt": "text/plain" };
 const servidor = createServer(async (req, res) => {
   let caminho = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  if (caminho.endsWith("/") && caminho !== "/") caminho = caminho.slice(0, -1);
   if (caminho === "/") caminho = "/index.html";
   else if (!extname(caminho)) caminho = existsSync(join(DIST, caminho, "index.html")) ? join(caminho, "index.html") : caminho + ".html";
   try {
@@ -26,7 +27,7 @@ const servidor = createServer(async (req, res) => {
 }).listen(0);
 const base = `http://localhost:${servidor.address().port}`;
 const capturas = process.argv[2];
-const paginas = ["/", "/como-funciona", "/para-quem-e", "/demonstracao"];
+const paginas = ["/", "/como-funciona", "/para-quem-e", "/demonstracao", "/termos", "/privacidade", "/termos/v1", "/privacidade/v1", "/termos/v1?de=convite"];
 const telas = { computador: { width: 1440, height: 900 }, celular: { width: 390, height: 844 } };
 
 const navegador = await chromium.launch(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {});
@@ -49,7 +50,7 @@ for (const [nome, viewport] of Object.entries(telas)) {
     if (!ok) falhas++;
     console.log(`${ok ? "ok   " : "FALHA"} ${nome} ${rota} status=${r?.status()} lateral=${lateral} axe=${axe.violations.map((v) => v.id).join(",") || 0} erros=${ruins.join(" | ") || 0}`);
     erros.length = 0;
-    if (capturas) await pagina.screenshot({ path: `${capturas}/${(rota.slice(1) || "inicio")}-${nome}.png`, fullPage: true });
+    if (capturas) await pagina.screenshot({ path: `${capturas}/${(rota.slice(1).replace(/[/?=]/g, "-") || "inicio")}-${nome}.png`, fullPage: true });
   }
   await contexto.close();
 }

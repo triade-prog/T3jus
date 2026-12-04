@@ -1,0 +1,13 @@
+{
+  "id": "F2.16",
+  "texto": "Cópia dos dados a pedido durante a guarda, com os arquivos, sem reabrir o contrato, conferindo que o pedido vem de um sócio; até lá, procedimento manual escrito (P3)",
+  "peca": "C1",
+  "refs": [
+    "SC-04",
+    "PT-15",
+    "PT-11"
+  ],
+  "status": "pendente",
+  "ordem": 160,
+  "nota": "A cópia saiu dos Termos 5.4 e 13.5 na v1 (fica só a reabertura). Volta numa versão nova."
+}

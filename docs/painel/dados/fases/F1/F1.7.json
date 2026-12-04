@@ -7,5 +7,6 @@
   ],
   "status": "feito",
   "ordem": 50,
-  "evidencia": "Tela aprovada pela Carol em 18/11/2026 (docs/design/aprovadas/portal-v1/escritorio.html) e programada em packages/ui/src/portal/Escritorio.tsx: dados do escritório só para leitura, Seus escritórios, exportação com confirmação, gerando, sucesso com Salvar de novo (sem nova exportação) e erro; quem não é o dono vê Quem cuida. Rota /meu-escritorio; última exportação vem de GET /v1/escritorio. e2e em tests/e2e/portal-v1.spec.ts. A API de integração fica na F1.11."
+  "evidencia": "Tela aprovada pela Carol em 18/11/2026 (docs/design/aprovadas/portal-v1/escritorio.html) e programada em packages/ui/src/portal/Escritorio.tsx: dados do escritório só para leitura, Seus escritórios, exportação com confirmação, gerando, sucesso com Salvar de novo (sem nova exportação) e erro; quem não é o dono vê Quem cuida. Rota /meu-escritorio; última exportação vem de GET /v1/escritorio. e2e em tests/e2e/portal-v1.spec.ts. A API de integração fica na F1.11.",
+  "nota": "A exportação ainda não leva os arquivos do escritório: o que falta da PT-15 está em F2.15 (P2)."
 }

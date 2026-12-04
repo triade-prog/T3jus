@@ -316,7 +316,7 @@ ${botao ? `<tr><td style="padding:20px 32px 0 32px;"><a href="${escapar(link)}" 
 // Fim do contrato do escritório (F0.16, PT-11). Desenho aprovado em
 // docs/design/aprovadas/console-fim-contrato: a sócia dona recebe um e-mail no dia do fim, com
 // o prazo para baixar os dados, e outro 3 dias antes de o acesso fechar. O contato é o
-// CONTATO_T3JUS, ainda provisório: quem chama passa o endereço.
+// CONTATO_T3JUS (contato@t3jus.pro): quem chama passa o endereço.
 
 export interface AvisoFimContrato {
   tipo: "FIM" | "FECHA_EM_3";

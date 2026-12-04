@@ -21,7 +21,7 @@ Estes saem pela API do Resend, com o segredo `RESEND_API_KEY` nas Edge Functions
 
 A chave pode ser a mesma do SMTP ou uma nova (**API Keys > Create API Key**, nome `supabase-funcoes`, **Sending access**, domínio `t3jus.pro`). Só a Carol cola.
 
-O contato que os e-mails da cobrança e do fim do contrato citam é o `CONTATO_T3JUS` (`sistema/packages/domain/src/contrato.ts`), ainda provisório. Para trocar, mude a constante e publique a api-console.
+O contato que os e-mails da cobrança, do teste grátis e do fim do contrato citam é o `CONTATO_T3JUS` (`sistema/packages/domain/src/contrato.ts`): `contato@t3jus.pro`, o mesmo dos Termos de uso (P10). Para trocar, mude a constante e publique a api-console.
 
 ## Remetente
 
