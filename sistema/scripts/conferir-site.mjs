@@ -1,6 +1,6 @@
 // Confere o site construído (dist): serve como a Vercel (cleanUrls), roda o axe
 // em cada página no computador (1440) e no celular (390), procura rolagem lateral
-// e erros no console. Uso: pnpm --filter @t3jus/site build && node scripts/conferir-site.mjs [pasta-das-capturas]
+// e erros no console, e se o rodapé tem o link do Grupo Tríade. Uso: pnpm --filter @t3jus/site build && node scripts/conferir-site.mjs [pasta-das-capturas]
 import { createServer } from "node:http";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
@@ -45,10 +45,12 @@ for (const [nome, viewport] of Object.entries(telas)) {
     const r = await pagina.goto(base + rota, { waitUntil: "networkidle" });
     const lateral = await pagina.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     const axe = await new AxeBuilder({ page: pagina }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    // Toda página tem, no rodapé, o link do Grupo Tríade (D48, SC-08).
+    const grupo = await pagina.locator('footer.rodape a[href="https://www.grouptriade.com.br/"]').count();
     const ruins = erros.filter((e) => !e.includes("_vercel"));
-    const ok = r?.status() === 200 && !lateral && axe.violations.length === 0 && ruins.length === 0;
+    const ok = r?.status() === 200 && !lateral && grupo === 1 && axe.violations.length === 0 && ruins.length === 0;
     if (!ok) falhas++;
-    console.log(`${ok ? "ok   " : "FALHA"} ${nome} ${rota} status=${r?.status()} lateral=${lateral} axe=${axe.violations.map((v) => v.id).join(",") || 0} erros=${ruins.join(" | ") || 0}`);
+    console.log(`${ok ? "ok   " : "FALHA"} ${nome} ${rota} status=${r?.status()} lateral=${lateral} grupo=${grupo} axe=${axe.violations.map((v) => v.id).join(",") || 0} erros=${ruins.join(" | ") || 0}`);
     erros.length = 0;
     if (capturas) await pagina.screenshot({ path: `${capturas}/${(rota.slice(1).replace(/[/?=]/g, "-") || "inicio")}-${nome}.png`, fullPage: true });
   }

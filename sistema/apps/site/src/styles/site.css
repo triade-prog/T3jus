@@ -81,6 +81,10 @@ img{max-width:100%;height:auto}
 .rodape .grade-r li>.depois{display:block;min-height:0;font-size:13px;color:var(--ambar-2);margin-top:-6px}
 .rodape .pe{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:48px;padding-top:24px;border-top:1px solid rgba(172,120,141,.35);font-size:14px;color:var(--ambar-3)}
 .rodape .empresa{flex-basis:100%}
+/* Linha do Grupo Tríade na faixa .pe (D48, SC-08): só "Grupo Tríade" é link, sublinhado sempre (mesma cor do texto, WCAG 1.4.1); o preenchimento com margem negativa aumenta a área de toque sem mexer na altura da faixa. */
+.rodape .pe .grupo{display:inline-block;padding:10px 0;margin:-10px 0;color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.rodape .pe .grupo:hover{color:var(--sal);text-decoration-thickness:2px}
+.rodape .pe .grupo:focus-visible{outline-offset:0}
 .rodape .grade-r a[aria-current="page"]{color:var(--papel);text-decoration:underline;text-decoration-color:var(--ambar);text-underline-offset:5px}
 
 @media (max-width:1020px){
