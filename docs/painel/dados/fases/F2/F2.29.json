@@ -1,0 +1,11 @@
+{
+  "id": "F2.29",
+  "texto": "Rodapé do site com \"Uma empresa do Grupo Tríade\" e link para grouptriade.com.br em todas as páginas (D46)",
+  "peca": "W1",
+  "refs": [
+    "SC-08"
+  ],
+  "status": "feito",
+  "ordem": 290,
+  "evidencia": "sistema/apps/site/src/components/Rodape.astro e src/styles/site.css (.rodape .pe .grupo); sistema/scripts/conferir-site.mjs passa a exigir o link no rodapé de cada página: 18 de 18 ok (9 páginas, 1440 e 390 px), axe sem violação e sem rolagem lateral."
+}

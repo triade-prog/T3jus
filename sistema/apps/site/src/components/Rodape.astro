@@ -2,6 +2,8 @@
 // Rodapé com a fita das nove cores, os links e o contato. Os Termos de uso e a Política de
 // privacidade ficam na coluna Contato, com o documento aberto marcado (desenho aprovado em
 // docs/design/aprovadas/site-termos).
+// Na faixa de baixo, "Uma empresa do Grupo Tríade", só texto, sem a marca do grupo (DC6;
+// desenho aprovado em docs/design/aprovadas/site-grupo-triade).
 interface Props { atual?: string }
 const { atual = "" } = Astro.props;
 const marcar = (rota: string) => (rota === atual ? "page" : undefined);
@@ -15,5 +17,5 @@ const ano = new Date().getFullYear();
     <div><h2>Já é cliente</h2><ul><li><a href="https://app.t3jus.pro"><svg class="ico" aria-hidden="true"><use href="#i-sair"/></svg>Entrar no T3jus</a></li></ul></div>
     <div><h2>Contato</h2><ul><li><a href="mailto:contato@t3jus.pro"><svg class="ico" aria-hidden="true"><use href="#i-envelope"/></svg>contato@t3jus.pro</a></li><li><a href="/termos" aria-current={marcar("/termos")}>Termos de uso</a></li><li><a href="/privacidade" aria-current={marcar("/privacidade")}>Política de privacidade</a></li></ul></div>
   </div>
-  <div class="pe"><span>© {ano} T3jus</span><span>Servidores no Brasil · São Paulo</span><span class="empresa">CAROLINA SOARES SANTANA · CNPJ 60.814.144/0001-03 · 2ª Travessa Palestina, s/n, Centro, Caetité (BA), <span style="white-space:nowrap">CEP 46400-153</span></span></div>
+  <div class="pe"><span>© {ano} T3jus · Uma empresa do <a class="grupo" href="https://www.grouptriade.com.br/">Grupo Tríade</a></span><span>Servidores no Brasil · São Paulo</span><span class="empresa">CAROLINA SOARES SANTANA · CNPJ 60.814.144/0001-03 · 2ª Travessa Palestina, s/n, Centro, Caetité (BA), <span style="white-space:nowrap">CEP 46400-153</span></span></div>
 </div></footer>

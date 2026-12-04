@@ -1,0 +1,11 @@
+{
+  "id": "F2.30",
+  "texto": "Política de privacidade: conferir com o profissional se cita o Grupo Tríade e se há ou haverá compartilhamento de dados com outras empresas do grupo (LGPD, art. 9º, V); se não houver, dizer isso na próxima versão",
+  "peca": "W1",
+  "refs": [
+    "SC-04"
+  ],
+  "status": "pendente",
+  "ordem": 300,
+  "nota": "Veio da revisão do plano do D46 (docs/design/aprovadas/site-grupo-triade/REVISAO.md). O JSON-LD do Início (parentOrganization) só entra se a Carol confirmar que o vínculo com o grupo é formal."
+}
