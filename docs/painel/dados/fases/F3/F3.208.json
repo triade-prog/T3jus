@@ -1,0 +1,10 @@
+{
+  "id": "F3.208",
+  "texto": "Dados da calculadora no servidor: cenário do escritório, classificação dos fornecedores, leitura do Financeiro (receita sem juros e multa), chave reforma_ligada, permissão só da sócia dona e rotas da api-portal (1222-1223)",
+  "peca": "S4",
+  "refs": [
+    "FI-26"
+  ],
+  "status": "pendente",
+  "ordem": 1620
+}

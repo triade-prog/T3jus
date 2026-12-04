@@ -1,0 +1,11 @@
+{
+  "id": "E9",
+  "texto": "Revisão técnica da calculadora da reforma por um contador ou tributarista de um piloto, com os casos de teste e um PDF de exemplo, antes de ligar",
+  "quem": "Carol",
+  "precisa_em": "F3",
+  "refs": [
+    "FI-26"
+  ],
+  "status": "pendente",
+  "ordem": 90
+}
