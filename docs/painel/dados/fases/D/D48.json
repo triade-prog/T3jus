@@ -1,0 +1,11 @@
+{
+  "id": "D48",
+  "texto": "Desenho da linha \"Uma empresa do Grupo Tríade\" no rodapé do site, só texto e com link para o site do grupo",
+  "peca": "W1",
+  "refs": [
+    "SC-08"
+  ],
+  "status": "feito",
+  "ordem": 98,
+  "evidencia": "docs/design/aprovadas/site-grupo-triade/ (PLANO.md, REVISAO.md com veredito aprovar com ajustes, NOTAS.md com contraste 9,08:1 e área de toque 91×43 px, capturas no computador, no celular e com foco); aprovado pela Carol em 04/12/2026 19h24 com \"Grupo Tríade\"."
+}

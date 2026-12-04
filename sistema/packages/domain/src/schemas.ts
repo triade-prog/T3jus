@@ -53,6 +53,12 @@ export const criarSenhaSchema = z
     novaSenha: z.string().min(12).max(200),
     nome: z.string().trim().min(1).max(120),
     aceiteTermos: z.literal(true),
+    /**
+     * A versão dos Termos e da Política que a tela mostrou (F2.14). Opcionais aqui porque o Console
+     * usa o mesmo esquema; o Portal exige na rota e o banco confere com a versão em vigor.
+     */
+    versaoTermos: z.number().int().min(1).max(999).optional(),
+    versaoPrivacidade: z.number().int().min(1).max(999).optional(),
   })
   .refine((d) => !(d.tokenHash && d.accessToken), { message: "Link duplicado", path: ["tokenHash"] });
 

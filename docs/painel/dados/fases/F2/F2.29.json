@@ -1,11 +1,12 @@
 {
   "id": "F2.29",
-  "texto": "Rodapé do site com \"Uma empresa do Grupo Tríade\" e link para grouptriade.com.br em todas as páginas (D46)",
-  "peca": "W1",
+  "texto": "Caixa do aceite dos Termos e da Política na janela \"Quero assinar\" do Portal (desenho e aprovação antes), com as versões obrigatórias no pedido novo desde o primeiro dia: portal_quero_assinar com aceite_registrar(..., 'ASSINATURA', ...), queroAssinarSchema, FRASE_ACEITE_ASSINATURA, GET /v1/documentos e o e2e portal-teste-gratis",
+  "peca": "S7",
   "refs": [
-    "SC-08"
+    "SC-04",
+    "CO-09"
   ],
-  "status": "feito",
+  "status": "pendente",
   "ordem": 290,
-  "evidencia": "sistema/apps/site/src/components/Rodape.astro e src/styles/site.css (.rodape .pe .grupo); sistema/scripts/conferir-site.mjs passa a exigir o link no rodapé de cada página: 18 de 18 ok (9 páginas, 1440 e 390 px), axe sem violação e sem rolagem lateral."
+  "nota": "Saiu do F2.14 pela revisão (mudança 1): sem a caixa na tela, gravar aceite ASSINATURA seria registrar uma frase que a pessoa nunca viu. O servidor já tem documentos_vigentes, aceite_registrar e a marca que deixa gravar no dia 8 do teste. Recomendação da revisão (C3): caixa obrigatória, como no convite."
 }

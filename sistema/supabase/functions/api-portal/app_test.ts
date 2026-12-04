@@ -71,8 +71,14 @@ const RECIBO_TESTE = {
   reembolsos: [{ descricao: "Custas", valor: 12000, forma: "PIX", adiantadoEm: "2026-10-01", caso: null }],
 };
 
+/** As versões em vigor dos Termos e da Política (F2.14), como documentos_vigentes() devolve. */
+const VIGENTES = (termos: number) => ({
+  termos: { versao: termos, vigencia: "2026-12-01", sha256: "2581897a45f69885776dbe840463b4cdfae3c160a2794f4610bbc4e25e449c37" },
+  privacidade: { versao: 1, vigencia: "2026-12-01", sha256: "f3b067ce07a78aee752349cba1fcfb57c29308625b9a8f5467e6ef09b00e9305" },
+});
+
 function montar(opcoes: { comAutenticador?: boolean; vazadas?: string[]; naoDono?: boolean; semComercial?: boolean; soConsulta?: boolean; ia?: Cerebro | null;
-  emails?: Emails; comprovantes?: boolean; recibos?: boolean; logo?: boolean } = {}) {
+  emails?: Emails; comprovantes?: boolean; recibos?: boolean; logo?: boolean; termosVersao?: number; bancoRecusaTermos?: boolean } = {}) {
   const { admin, enviados, contas } = adminFalso({ "lara@aurora.adv.br": LARA });
   const vinculos = new Set([AURORA]);
   const sessoes = new Map<string, string>();
@@ -141,7 +147,11 @@ function montar(opcoes: { comAutenticador?: boolean; vazadas?: string[]; naoDono
       { escritorio_id: AURORA, nome: "Aurora Advocacia", cidade: null, uf: null, ultima_entrada: null },
     ],
     dados_convite: () => ({ nome: "Ana", escritorio: "Aurora Advocacia", quem: "Ricardo Almeida", papel: "ESCRITORIO" }),
-    aceitar_convite: () => null,
+    aceitar_convite: () => {
+      if (opcoes.bancoRecusaTermos) erroBanco("TC422", { motivo: "TERMOS_DESATUALIZADOS", ...VIGENTES(2) });
+      return null;
+    },
+    documentos_vigentes: () => VIGENTES(opcoes.termosVersao ?? 1),
     portal_implantacao: (a) => {
       if (!vinculos.has(String(a.p_escritorio))) erroBanco("TC401");
       return opcoes.naoDono
@@ -847,19 +857,47 @@ Deno.test("senha que aparece em lista de senhas vazadas é recusada antes do Aut
 Deno.test("PT-20: convite mostra quem convidou, pede nome e Termos, e já entra no Portal", async () => {
   const m = montar();
   const aberto = await m.pedir("/v1/auth/criar-senha/abrir", { corpo: { tokenHash: TOKEN_CONVITE } });
-  assertEquals(await aberto.json(), { email: ENTRAR.email, nome: "Ana", escritorio: "Aurora Advocacia", quem: "Ricardo Almeida", papel: "ESCRITORIO" });
+  assertEquals(await aberto.json(), { email: ENTRAR.email, nome: "Ana", escritorio: "Aurora Advocacia", quem: "Ricardo Almeida", papel: "ESCRITORIO", documentos: VIGENTES(1) });
   assertEquals(m.chamadas.find((c) => c.funcao === "dados_convite")?.args, { p_pessoa: ANA, p_sistema: "PORTAL" });
   const link = cookieChamado(aberto, "__Host-portal-link")!;
 
   const semAceite = await m.pedir("/v1/auth/criar-senha", { cookie: link, corpo: { novaSenha: "marfim-ponte-42", nome: "Ana Lima", aceiteTermos: false } });
   assertEquals(await erro(semAceite), { codigo: "VALIDATION_ERROR", detalhes: { campos: ["aceiteTermos"] } });
 
-  const r = await m.pedir("/v1/auth/criar-senha", { cookie: link, corpo: { novaSenha: "marfim-ponte-42", nome: " Ana Lima ", aceiteTermos: true } });
+  const r = await m.pedir("/v1/auth/criar-senha", { cookie: link, corpo: { novaSenha: "marfim-ponte-42", nome: " Ana Lima ", aceiteTermos: true, versaoTermos: 1, versaoPrivacidade: 1 } });
   assertEquals(await r.json(), { etapa: "PRONTO" });
-  assertEquals(m.chamadas.find((c) => c.funcao === "aceitar_convite")?.args, { p_pessoa: ANA, p_nome: "Ana Lima", p_sistema: "PORTAL" });
+  assertEquals(m.chamadas.find((c) => c.funcao === "aceitar_convite")?.args, {
+    p_pessoa: ANA, p_nome: "Ana Lima", p_sistema: "PORTAL",
+    p_dados: { versaoTermos: 1, versaoPrivacidade: 1, frase: "Li e aceito os Termos de uso e a Política de privacidade." },
+  });
   assertEquals(cookieChamado(r, "__Host-portal-link"), "__Host-portal-link=");
   const sessao = cookieChamado(r, "__Host-portal")!;
   assertEquals((await m.pedir("/v1/sessao", { cookie: sessao })).status, 200);
+});
+
+Deno.test("SC-04: convite com a versão velha, ou sem versão, é recusado antes de trocar a senha, com as versões em vigor", async () => {
+  const m = montar({ termosVersao: 2 });
+  const link = cookieChamado(await m.pedir("/v1/auth/criar-senha/abrir", { corpo: { tokenHash: TOKEN_CONVITE } }), "__Host-portal-link")!;
+  const base = { novaSenha: "marfim-ponte-42", nome: "Ana Lima", aceiteTermos: true };
+  for (const corpo of [{ ...base, versaoTermos: 1, versaoPrivacidade: 1 }, base, { ...base, versaoTermos: 2 }]) {
+    const r = await m.pedir("/v1/auth/criar-senha", { cookie: link, corpo });
+    assertEquals(r.status, 400);
+    assertEquals(await erro(r), { codigo: "VALIDATION_ERROR", detalhes: { motivo: "TERMOS_DESATUALIZADOS", ...VIGENTES(2) } });
+  }
+  assertEquals(m.senhasTrocadas, []);
+  assertEquals(m.chamadas.filter((c) => c.funcao === "aceitar_convite"), []);
+  // Com a versão nova, segue.
+  const ok = await m.pedir("/v1/auth/criar-senha", { cookie: link, corpo: { ...base, versaoTermos: 2, versaoPrivacidade: 1 } });
+  assertEquals(await ok.json(), { etapa: "PRONTO" });
+  assertEquals((m.chamadas.find((c) => c.funcao === "aceitar_convite")?.args.p_dados as { versaoTermos: number }).versaoTermos, 2);
+});
+
+Deno.test("SC-04: a recusa do banco (versão trocada no meio) chega à tela com as versões em vigor", async () => {
+  const m = montar({ bancoRecusaTermos: true });
+  const link = cookieChamado(await m.pedir("/v1/auth/criar-senha/abrir", { corpo: { tokenHash: TOKEN_CONVITE } }), "__Host-portal-link")!;
+  const r = await m.pedir("/v1/auth/criar-senha", { cookie: link, corpo: { novaSenha: "marfim-ponte-42", nome: "Ana Lima", aceiteTermos: true, versaoTermos: 1, versaoPrivacidade: 1 } });
+  assertEquals(r.status, 400);
+  assertEquals(await erro(r), { codigo: "VALIDATION_ERROR", detalhes: { motivo: "TERMOS_DESATUALIZADOS", ...VIGENTES(2) } });
 });
 
 Deno.test("escolha do escritório: a lista vem do banco, do último usado ao mais antigo, com o e-mail de quem entrou", async () => {

@@ -45,7 +45,7 @@ for (const [nome, viewport] of Object.entries(telas)) {
     const r = await pagina.goto(base + rota, { waitUntil: "networkidle" });
     const lateral = await pagina.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     const axe = await new AxeBuilder({ page: pagina }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
-    // Toda página tem, no rodapé, o link do Grupo Tríade (D46, SC-08).
+    // Toda página tem, no rodapé, o link do Grupo Tríade (D48, SC-08).
     const grupo = await pagina.locator('footer.rodape a[href="https://www.grouptriade.com.br/"]').count();
     const ruins = erros.filter((e) => !e.includes("_vercel"));
     const ok = r?.status() === 200 && !lateral && grupo === 1 && axe.violations.length === 0 && ruins.length === 0;

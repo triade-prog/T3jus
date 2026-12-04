@@ -33,7 +33,7 @@ select ok((select (socios -> 0 ->> 'conviteEnviadoEm')::timestamptz >= (socios -
   'o convite reenviado conta a partir do reenvio');
 
 -- Senha criada: a carteira mostra que entrou e o reenvio para.
-select lives_ok($$ select aceitar_convite(renata, 'Renata Lima', 'PORTAL') from conta $$, 'Renata cria a senha');
+select lives_ok($$ select aceitar_convite(renata, 'Renata Lima', 'PORTAL', '{"versaoTermos": 1, "versaoPrivacidade": 1, "frase": "Li e aceito os Termos de uso e a Política de privacidade."}') from conta $$, 'Renata cria a senha');
 select ok((select socios -> 0 ->> 'senhaCriadaEm' from ids, console_carteira(adm)) is not null,
   'PT-20: a carteira mostra que o sócio entrou');
 select throws_ok($$ select console_reenviar_convite(adm, cedro, socio) from ids, c, v $$, 'TC422', null,

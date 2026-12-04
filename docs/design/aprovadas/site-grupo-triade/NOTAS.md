@@ -33,4 +33,4 @@ Não havia `node_modules` para o build do Astro. Por isso o rodapé foi renderiz
 
 Aprovado pela Carol em 04/12/2026, 19h24 (Brasília), com "Grupo Tríade". Só texto, nada na tela de Entrar do Portal e do Console. O `parentOrganization` no JSON-LD fica de fora até a Carol confirmar o vínculo formal.
 
-No painel, o desenho é o D46 e a entrega o F2.29 (a revisão citava D45 e F2.12, que já estavam em uso).
+No painel, o desenho é o D48, a entrega o F2.31 e a pendência da Política o F2.32 (a revisão citava D45 e F2.12, que já estavam em uso).

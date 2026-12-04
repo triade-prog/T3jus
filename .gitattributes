@@ -1,0 +1,2 @@
+# Os Termos e a Política publicados: o sha-256 de cada arquivo fica no banco (F2.14, SC-04), então os bytes não mudam com o sistema de quem clona.
+sistema/apps/site/src/documentos/** text eol=lf

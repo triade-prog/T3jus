@@ -5,6 +5,7 @@
 // cadastro do autenticador, que é obrigatório para a equipe.
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { linkDocumento, type DocumentosVigentes } from "@t3jus/domain";
 import { chamarApi, textoDoErro, type ErroApi } from "./api.ts";
 import { imagemQr } from "./Entrar.tsx";
 import { Icone } from "./Icone.tsx";
@@ -18,6 +19,20 @@ interface Convite {
   escritorio?: string;
   quem?: string | null;
   papel?: "EQUIPE" | "ESCRITORIO";
+  /** As versões em vigor dos Termos e da Política (F2.14). */
+  documentos?: DocumentosVigentes;
+}
+
+interface Versoes {
+  termos: number;
+  privacidade: number;
+}
+
+/** As versões que a tela mostra e manda no aceite: as do servidor; sem elas, a v1. */
+function versoesDe(d: unknown, antes: Versoes = { termos: 1, privacidade: 1 }): Versoes {
+  const v = (x: unknown) => (typeof x === "object" && x !== null && Number.isInteger((x as { versao?: unknown }).versao) ? (x as { versao: number }).versao : null);
+  const o = (typeof d === "object" && d !== null ? d : {}) as { termos?: unknown; privacidade?: unknown };
+  return { termos: v(o.termos) ?? antes.termos, privacidade: v(o.privacidade) ?? antes.privacidade };
 }
 
 export interface TextosConvite {
@@ -63,6 +78,7 @@ export function CriarSenha({ textos }: { textos: TextosConvite }) {
   const [senha, setSenha] = useState("");
   const [repetir, setRepetir] = useState("");
   const [aceite, setAceite] = useState(false);
+  const [versoes, setVersoes] = useState<Versoes>({ termos: 1, privacidade: 1 });
   const [tentou, setTentou] = useState(false);
   const [vazada, setVazada] = useState<{ estado: EstadoRegra; info: string }>({ estado: "falta", info: "" });
     const [erro, setErro] = useState<ErroApi | null>(null);
@@ -86,6 +102,7 @@ export function CriarSenha({ textos }: { textos: TextosConvite }) {
       const r = await chamarApi<Convite>("/v1/auth/criar-senha/abrir", { corpo: { tokenHash } });
       if (!r.ok) return setEtapa("VENCIDO");
       setConvite(r.dados);
+      setVersoes(versoesDe(r.dados.documentos));
       setNome(r.dados.nome ?? "");
       setEtapa("FORMULARIO");
     })();
@@ -107,7 +124,7 @@ export function CriarSenha({ textos }: { textos: TextosConvite }) {
     setEnviando(true);
     setVazada({ estado: "conferindo", info: "" });
     const r = await chamarApi<{ etapa: "PRONTO" | "CODIGO" | "CADASTRAR_AUTENTICADOR" | "ENTRAR" }>("/v1/auth/criar-senha", {
-      corpo: { novaSenha: senha, nome, aceiteTermos: true },
+      corpo: { novaSenha: senha, nome, aceiteTermos: true, versaoTermos: versoes.termos, versaoPrivacidade: versoes.privacidade },
     });
     if (!r.ok) {
       setEnviando(false);
@@ -116,6 +133,12 @@ export function CriarSenha({ textos }: { textos: TextosConvite }) {
       }
       setVazada({ estado: "falta", info: "" });
       if (r.erro.codigo === "TOKEN_INVALID") return setEtapa("VENCIDO");
+      // A versão mudou com a tela aberta (F2.14): links novos e a caixa desmarcada para ler e marcar de novo.
+      if (r.erro.detalhes?.motivo === "TERMOS_DESATUALIZADOS") {
+        setVersoes((v) => versoesDe(r.erro.detalhes, v));
+        setAceite(false);
+        setTentou(false);
+      }
       return setErro(r.erro);
     }
     setVazada({ estado: "ok", info: "" });
@@ -246,11 +269,11 @@ export function CriarSenha({ textos }: { textos: TextosConvite }) {
               aria-invalid={Boolean(semAceite) || undefined} aria-describedby={semAceite ? "aceite-erro" : undefined} />
             <span>
               Li e aceito os{" "}
-              <a href="https://t3jus.pro/termos/v1?de=convite" target="_blank" rel="noopener">
+              <a href={linkDocumento("termos", versoes.termos)} target="_blank" rel="noopener">
                 Termos de uso<span className="ac-sr"> (abre em nova aba)</span>
               </a>{" "}
               e a{" "}
-              <a href="https://t3jus.pro/privacidade/v1?de=convite" target="_blank" rel="noopener">
+              <a href={linkDocumento("privacidade", versoes.privacidade)} target="_blank" rel="noopener">
                 Política de privacidade<span className="ac-sr"> (abre em nova aba)</span>
               </a>
               .

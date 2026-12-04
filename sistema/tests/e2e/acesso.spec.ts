@@ -4,6 +4,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { agora, fixarRelogio } from "./console-dados.ts";
+import { FRASE_ACEITE_CONVITE } from "../../packages/domain/src/aceite_termos.ts";
+import { TEXTOS_MOTIVO } from "../../packages/domain/src/textos.ts";
 
 const APPS = [
   { nome: "Portal do advogado", url: "http://localhost:3000", trocada: "A partir de agora, entre com a senha nova." },
@@ -11,6 +13,11 @@ const APPS = [
 ];
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const TOKEN = "token-de-teste-0000000001";
+/** As versões em vigor dos Termos e da Política, como o abrir do convite devolve (F2.14). */
+const DOCUMENTOS = (termos: number, privacidade = 1) => ({
+  termos: { versao: termos, vigencia: "2026-12-01", sha256: "a".repeat(64) },
+  privacidade: { versao: privacidade, vigencia: "2026-12-01", sha256: "b".repeat(64) },
+});
 
 async function simular(page: Page, caminho: string, respostas: { status: number; corpo: unknown }[], pedidos?: unknown[]) {
   let i = 0;
@@ -107,7 +114,8 @@ test.beforeEach(async ({ page }) => { await fixarRelogio(page); });
 test("Portal: convite mostra quem convidou, pede nome e Termos, e entra", async ({ page }) => {
   const pedidos: unknown[] = [];
   await simular(page, "/v1/auth/criar-senha/abrir", [{
-    status: 200, corpo: { email: "marina@exemplo.invalid", nome: "Marina", escritorio: "Almeida & Prado Advogados", quem: "Ricardo Almeida", papel: "ESCRITORIO" },
+    status: 200, corpo: { email: "marina@exemplo.invalid", nome: "Marina", escritorio: "Almeida & Prado Advogados", quem: "Ricardo Almeida", papel: "ESCRITORIO",
+      documentos: DOCUMENTOS(1) },
   }]);
   await simular(page, "/v1/auth/criar-senha", [{ status: 200, corpo: { etapa: "PRONTO" } }], pedidos);
   await simular(page, "/v1/sessao/escolha", [{ status: 200, corpo: { email: "marina@exemplo.invalid", escritorios: [] } }]);
@@ -118,6 +126,14 @@ test("Portal: convite mostra quem convidou, pede nome e Termos, e entra", async 
   await expect(painel).toContainText("Almeida & Prado Advogados");
   await expect(painel).toContainText("para marina@exemplo.invalid");
   await expect(page.getByLabel("Seu nome")).toHaveValue("Marina");
+  // SC-04: os links abrem a versão em vigor, e a frase da caixa é a que o servidor guarda.
+  await expect(page.getByRole("link", { name: /Termos de uso/ })).toHaveAttribute("href", "https://t3jus.pro/termos/v1?de=convite");
+  await expect(page.getByRole("link", { name: /Política de privacidade/ })).toHaveAttribute("href", "https://t3jus.pro/privacidade/v1?de=convite");
+  expect(await page.locator(".ac-aceite > span").evaluate((el) => {
+    const c = el.cloneNode(true) as HTMLElement;
+    c.querySelectorAll(".ac-sr").forEach((x) => x.remove());
+    return c.textContent?.replace(/\s+/g, " ").trim();
+  })).toBe(FRASE_ACEITE_CONVITE);
   await semViolacoes(page);
 
   await page.getByLabel("Seu nome").fill("Marina Souza Lima");
@@ -132,7 +148,43 @@ test("Portal: convite mostra quem convidou, pede nome e Termos, e entra", async 
   await page.getByRole("checkbox", { name: /Li e aceito os Termos de uso/ }).check();
   await page.getByRole("button", { name: "Criar senha e entrar" }).click();
   await expect(page).toHaveURL("http://localhost:3000/escritorio");
-  expect(pedidos).toEqual([{ novaSenha: "marfim-ponte-42", nome: "Marina Souza Lima", aceiteTermos: true }]);
+  expect(pedidos).toEqual([{ novaSenha: "marfim-ponte-42", nome: "Marina Souza Lima", aceiteTermos: true, versaoTermos: 1, versaoPrivacidade: 1 }]);
+});
+
+test("SC-04: convite com a versão nova dos Termos, e a versão que muda com a página aberta", async ({ page }) => {
+  const pedidos: unknown[] = [];
+  await simular(page, "/v1/auth/criar-senha/abrir", [{
+    status: 200, corpo: { email: "marina@exemplo.invalid", nome: "Marina", escritorio: "Almeida & Prado Advogados", quem: "Ricardo Almeida", papel: "ESCRITORIO",
+      documentos: DOCUMENTOS(2) },
+  }]);
+  await simular(page, "/v1/auth/criar-senha", [
+    { status: 400, corpo: { erro: { codigo: "VALIDATION_ERROR", detalhes: { motivo: "TERMOS_DESATUALIZADOS", ...DOCUMENTOS(3, 2) } } } },
+    { status: 200, corpo: { etapa: "PRONTO" } },
+  ], pedidos);
+  await simular(page, "/v1/sessao/escolha", [{ status: 200, corpo: { email: "marina@exemplo.invalid", escritorios: [] } }]);
+  await page.goto(`http://localhost:3000/criar-senha?token_hash=${TOKEN}`);
+  await expect(page.getByRole("link", { name: /Termos de uso/ })).toHaveAttribute("href", "https://t3jus.pro/termos/v2?de=convite");
+  await expect(page.getByRole("link", { name: /Política de privacidade/ })).toHaveAttribute("href", "https://t3jus.pro/privacidade/v1?de=convite");
+
+  await page.getByLabel("Senha", { exact: true }).fill("marfim-ponte-42");
+  await page.getByLabel("Repita a senha").fill("marfim-ponte-42");
+  const caixa = page.getByRole("checkbox", { name: /Li e aceito os Termos de uso/ });
+  await caixa.check();
+  await page.getByRole("button", { name: "Criar senha e entrar" }).click();
+  // A versão mudou enquanto a página estava aberta: o aviso, os links novos e a caixa desmarcada.
+  await expect(page.locator(".ac-aviso-erro")).toHaveText(TEXTOS_MOTIVO.TERMOS_DESATUALIZADOS!);
+  await expect(page.getByRole("link", { name: /Termos de uso/ })).toHaveAttribute("href", "https://t3jus.pro/termos/v3?de=convite");
+  await expect(page.getByRole("link", { name: /Política de privacidade/ })).toHaveAttribute("href", "https://t3jus.pro/privacidade/v2?de=convite");
+  await expect(caixa).not.toBeChecked();
+  await semViolacoes(page);
+
+  await caixa.check();
+  await page.getByRole("button", { name: "Criar senha e entrar" }).click();
+  await expect(page).toHaveURL("http://localhost:3000/escritorio");
+  expect(pedidos).toEqual([
+    { novaSenha: "marfim-ponte-42", nome: "Marina", aceiteTermos: true, versaoTermos: 2, versaoPrivacidade: 1 },
+    { novaSenha: "marfim-ponte-42", nome: "Marina", aceiteTermos: true, versaoTermos: 3, versaoPrivacidade: 2 },
+  ]);
 });
 
 test("Console: convite da equipe segue para o autenticador, com as etapas", async ({ page }) => {

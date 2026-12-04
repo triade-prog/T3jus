@@ -37,6 +37,10 @@ function montar(opcoes: { permissoes?: string[]; contas?: Record<string, string>
     console_cadastrar_membro: () => null,
     dados_convite: () => ({ nome: "Inês" }),
     aceitar_convite: () => null,
+    documentos_vigentes: () => ({
+      termos: { versao: 1, vigencia: "2026-12-01", sha256: "a".repeat(64) },
+      privacidade: { versao: 1, vigencia: "2026-12-01", sha256: "b".repeat(64) },
+    }),
     ...opcoes.handlers,
   });
   const app = criarApiConsole("segredo-de-repasse-de-teste", {
@@ -307,11 +311,19 @@ Deno.test("PT-24: equipe nova recebe o convite para o Console, depois de o banco
 Deno.test("PT-20: quem foi convidado cria a senha pelo link de uso único e segue para o autenticador", async () => {
   const m = montar();
   const aberto = await m.pedir("/v1/auth/criar-senha/abrir", { corpo: { tokenHash: TOKEN_CONVITE } });
-  assertEquals(await aberto.json(), { email: "convidada@exemplo.invalid", nome: "Inês" });
+  assertEquals(await aberto.json(), { email: "convidada@exemplo.invalid", nome: "Inês", documentos: {
+    termos: { versao: 1, vigencia: "2026-12-01", sha256: "a".repeat(64) },
+    privacidade: { versao: 1, vigencia: "2026-12-01", sha256: "b".repeat(64) },
+  } });
   const link = cookieChamado(aberto, "__Host-console-link")!;
   const r = await m.pedir("/v1/auth/criar-senha", { cookie: link, corpo: { novaSenha: "senha-nova-bem-forte", nome: "Inês", aceiteTermos: true } });
   assertEquals(await r.json(), { etapa: "CADASTRAR_AUTENTICADOR" });
-  assertEquals(m.chamadas.find((c) => c.funcao === "aceitar_convite")?.args.p_sistema, "CONSOLE");
+  // Sem as versões, o Console segue como antes: o banco não grava aceite lá (F2.26).
+  assertEquals(m.chamadas.find((c) => c.funcao === "aceitar_convite")?.args, {
+    p_pessoa: m.chamadas.find((c) => c.funcao === "aceitar_convite")?.args.p_pessoa, p_nome: "Inês", p_sistema: "CONSOLE",
+    p_dados: { versaoTermos: null, versaoPrivacidade: null, frase: "Li e aceito os Termos de uso e a Política de privacidade." },
+  });
+  assertEquals(m.chamadas.filter((c) => c.funcao === "documentos_vigentes").length, 1);
   // Sem o autenticador, a sessão ainda não abre o Console.
   assertEquals((await erro(await m.pedir("/v1/sessao", { cookie: cookieChamado(r, "__Host-console")! }))).codigo, "MFA_REQUIRED");
   const deNovo = await m.pedir("/v1/auth/criar-senha/abrir", { corpo: { tokenHash: TOKEN_CONVITE } });

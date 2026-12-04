@@ -32,6 +32,9 @@ export const TEXTO_LINK_ENVIADO =
 
 /** Motivo de uma recusa do banco (detalhes.motivo), dito para quem usa o Console. */
 export const TEXTOS_MOTIVO: Record<string, string> = {
+  // F2.14 (SC-04): a versão mudou com a tela do convite aberta; a caixa volta desmarcada.
+  TERMOS_DESATUALIZADOS:
+    "Os Termos de uso ou a Política de privacidade mudaram enquanto esta página estava aberta. Leia a versão nova nos links abaixo e marque a caixa de novo.",
   SO_SOCIO_DONO: "Só a sócia dona faz isso.",
   SEM_CONTADOR: "O escritório ainda não tem contador cadastrado. Cadastre em Escritório › Ajustes do financeiro.",
   SEM_AREA_FINANCEIRO: "Esta pessoa não tem a área Financeiro. Escolha outra pessoa.",

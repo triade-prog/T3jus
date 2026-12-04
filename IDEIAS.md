@@ -2,7 +2,7 @@
 
 Fonte única do que vale construir (DC9). Cada ideia tem um código por seção. Cada entrega do painel de execução cita em `refs` os códigos que atende, e cada regra vira teste automático com o código no nome (ex.: `PT-01: usuário do escritório A não vê nada do B`).
 
-As ideias das seções 1 a 6 saíram do `docs/01-ideias-e-direcionamento.md` (primeira versão, 06/11/2026). As da seção 7 são hipóteses da análise crítica (`docs/03-analise-critica.md`, 10/11/2026) que precisam dos pilotos antes de virar construção. As da seção 8 são os princípios técnicos que vieram da fundação do TRÍADE Condo (17/11/2026). As da seção 9 são do site comercial e da entrada de clientes (Carol, 17/11/2026). As da seção 10 são do Console T3jus, o sistema interno da equipe, e vieram do passo 1 do TRÍADE Condo (18/11/2026). As da seção 11 são do Portal do advogado e saíram das decisões da Carol sobre os três sistemas (17/11/2026); PA-03 veio de uma referência de editor de fluxos que a Carol enviou (19/11/2026); PA-04 (ligar o WhatsApp do escritório e configurar a IA) a Carol aprovou desenhar em 19/11/2026. FI-22 (DRE) a Carol pediu para registrar em 19/11/2026, a partir de um post sobre o CPC 51/IFRS 18. IN-15 (quanto rendeu cada cliente) a Carol aprovou com o desenho dos relatórios do sócio (20/11/2026). FI-23 (carnê dos honorários no Portal) a Carol pediu em 20/11/2026. PA-06 (gatilhos cliente novo e documento pendente) a Carol pediu em 21/11/2026. PA-07 (dados do escritório para os documentos) a Carol pediu em 22/11/2026. CO-07 a CO-10 (plano anual, implantação assistida, teste de 7 dias e desconto de entrada) a Carol pediu em 26/11/2026, e CO-11 e CO-12 (reajuste anual e troca de plano no meio do mês) em 27/11/2026, assim como SC-07 (página de planos e preços), junto com a proposta de preços (`t3jus/precos/` nos arquivos do projeto). SC-08 (o T3jus como empresa do Grupo Tríade) a Carol pediu em 04/12/2026. As ideias CH-06 a CH-09, FI-07 a FI-21, EX-06 a EX-14, IN-07 a IN-14, VA-08, PT-25 e PT-26 vieram da análise de dois TCCs (Carol aprovou em 18/11/2026; ver `docs/04-analise-tccs.md`).
+As ideias das seções 1 a 6 saíram do `docs/01-ideias-e-direcionamento.md` (primeira versão, 06/11/2026). As da seção 7 são hipóteses da análise crítica (`docs/03-analise-critica.md`, 10/11/2026) que precisam dos pilotos antes de virar construção. As da seção 8 são os princípios técnicos que vieram da fundação do TRÍADE Condo (17/11/2026). As da seção 9 são do site comercial e da entrada de clientes (Carol, 17/11/2026). As da seção 10 são do Console T3jus, o sistema interno da equipe, e vieram do passo 1 do TRÍADE Condo (18/11/2026). As da seção 11 são do Portal do advogado e saíram das decisões da Carol sobre os três sistemas (17/11/2026); PA-03 veio de uma referência de editor de fluxos que a Carol enviou (19/11/2026); PA-04 (ligar o WhatsApp do escritório e configurar a IA) a Carol aprovou desenhar em 19/11/2026. FI-22 (DRE) a Carol pediu para registrar em 19/11/2026, a partir de um post sobre o CPC 51/IFRS 18. IN-15 (quanto rendeu cada cliente) a Carol aprovou com o desenho dos relatórios do sócio (20/11/2026). FI-23 (carnê dos honorários no Portal) a Carol pediu em 20/11/2026. PA-06 (gatilhos cliente novo e documento pendente) a Carol pediu em 21/11/2026. PA-07 (dados do escritório para os documentos) a Carol pediu em 22/11/2026. CO-07 a CO-10 (plano anual, implantação assistida, teste de 7 dias e desconto de entrada) a Carol pediu em 26/11/2026, e CO-11 e CO-12 (reajuste anual e troca de plano no meio do mês) em 27/11/2026, assim como SC-07 (página de planos e preços), junto com a proposta de preços (`t3jus/precos/` nos arquivos do projeto). FI-26 a FI-28 e CO-13 (calculadora da reforma tributária) a Carol decidiu em 03/12/2026 (DC18), a partir do mapeamento da calculadora da OAB/RS. SC-08 (o T3jus como empresa do Grupo Tríade) a Carol pediu em 04/12/2026. As ideias CH-06 a CH-09, FI-07 a FI-21, EX-06 a EX-14, IN-07 a IN-14, VA-08, PT-25 e PT-26 vieram da análise de dois TCCs (Carol aprovou em 18/11/2026; ver `docs/04-analise-tccs.md`).
 
 Etiquetas: [V1] primeira versão proposta; [VAL] hipótese a validar; [BASE] princípio técnico que vale para tudo.
 
@@ -79,6 +79,9 @@ Etiquetas: [V1] primeira versão proposta; [VAL] hipótese a validar; [BASE] pri
 | FI-23 | Carnê de pagamento dos honorários parcelados, num modelo do T3jus: o escritório gera no Portal, a partir das parcelas do contrato, um PDF em A4 com várias parcelas destacáveis (canhoto do escritório e via do cliente), com o Pix do próprio escritório, para imprimir ou mandar ao cliente pelo WhatsApp, sem depender de boleto registrado nem de provedor de pagamento | [V1] |
 | FI-24 | Baixa de parcela vencida sem receber, com motivo (perdoada, inadimplência ou renegociada), só para quem tem `financeiro.editar`: a parcela sai de "Em atraso", fica no histórico e deixa de segurar o fechamento do caso, que passa a valer com tudo recebido ou baixado com motivo (Carol aprovou em 22/11/2026) | [V1] |
 | FI-25 | Na mesma baixa sem receber da parcela, dar baixa também no reembolso das custas que o escritório adiantou e que iam com ela, quando ficariam sem parcela para ir junto: caixa desmarcada na janela, com o mesmo motivo e a mesma explicação, para que o caso perdido possa fechar no financeiro (Carol aprovou em 24/11/2026) | [V1] |
+| FI-26 | Calculadora da Reforma Tributária no Financeiro, só para a sócia dona. Compara Simples unificado, Simples híbrido (por semestre), Lucro Presumido e Lucro Real de 2027 a 2033, com 2026 como base. Usa a receita recebida, as despesas, a folha e a parcela de clientes PJ do próprio Financeiro, mais o que o escritório informa (regime, município e ISS, profissionais e as condições do art. 127 da LC 214/2025). Mostra a memória de cálculo, avisa que é estimativa da sociedade, sem os lucros distribuídos, e gera o relatório em PDF guardado com a versão dos parâmetros (Carol decidiu em 03/12/2026, DC18) | [V1] |
+| FI-27 | Análises da calculadora: virada do melhor regime por faturamento ou pró-labore, reajuste que preserva o resultado de 2026, faixa do IBS (sensibilidade), honorários por serviço com IBS/CBS e o crédito do cliente PJ, e crescimento projetado (depois da FI-26, DC18) | [V1] |
+| FI-28 | Planilha XLSX e cenário em JSON da calculadora, e diagnóstico guiado em perguntas para quem não sabe o próprio regime (depois da FI-26, DC18) | [V1] |
 
 ## 5. Execução jurídica
 
@@ -132,7 +135,7 @@ Etiquetas: [V1] primeira versão proposta; [VAL] hipótese a validar; [BASE] pri
 | VA-03 | IA para eliminar cadastro: conversa de WhatsApp ou contrato em PDF viram cliente, parcelas e tarefas | [VAL] |
 | VA-04 | Substituir o sistema atual ou integrar de verdade, em vez de entrar ao lado dele | [VAL] |
 | VA-05 | Importação de dados para facilitar a entrada (planilhas e outros sistemas) | [VAL] |
-| VA-06 | Nota fiscal de serviço e reforma tributária | [VAL] |
+| VA-06 | Nota fiscal de serviço (a calculadora da reforma tributária virou FI-26 a FI-28) | [VAL] |
 | VA-07 | Regras da OAB sobre publicidade (Provimento 205/2021) no atendimento e no funil | [VAL] |
 | VA-08 | Modelo de preço: por módulo, por volume de processos acompanhados ou por usuário, com ou sem período grátis | [VAL] |
 
@@ -197,6 +200,7 @@ Etiquetas: [V1] primeira versão proposta; [VAL] hipótese a validar; [BASE] pri
 | CO-10 | Desconto de entrada nos 3 primeiros meses, depois volta o valor normal do plano: 20% para escritório novo e 30% para quem vem de outro sistema, lançado na assinatura com o motivo e contado a partir da primeira fatura, mesmo se a implantação atrasar; no carnê, o desconto vale só nas 3 primeiras parcelas, sem se repetir nas 12 (Carol pediu em 26/11/2026; contagem da primeira fatura em 27/11/2026) | [V1] |
 | CO-11 | Reajuste anual das assinaturas, como fazem os SaaS brasileiros: no aniversário da assinatura, o preço do plano e o da pessoa a mais sobem pelo IPCA acumulado de 12 meses (sem reajuste quando o índice for negativo); o sócio dono recebe aviso por e-mail e no Portal 30 dias antes, com o valor de hoje, o novo e o índice, e pode cancelar sem multa antes de o novo valor valer; a Administração adia ou dispensa um reajuste com motivo; o preço garantido por prazo (como o do Fundador) só reajusta depois do prazo; o carnê seguinte já sai com o valor novo; tudo fica no histórico da assinatura (Carol pediu em 27/11/2026) | [V1] |
 | CO-12 | Troca de plano no meio do mês, como fazem os grandes SaaS: subir de plano vale na hora, e a próxima fatura traz a diferença proporcional aos dias que faltavam no mês (com o desconto que estiver valendo); descer de plano vale só na competência seguinte, sem crédito nem devolução, e pode ser desfeito até lá; uma troca nova antes da competência substitui a agendada; quem paga em carnê recebe um carnê novo a partir da competência seguinte; o sócio dono vê antes de confirmar o que muda e quanto vai pagar, e tudo fica no histórico da assinatura (Carol pediu em 27/11/2026) | [V1] |
+| CO-13 | Parâmetros tributários com vigência por data (início e fim), mantidos pela Equipe T3jus no Console. Cada valor tem fonte na norma e situação (premissa, lei ou oficial). Só a Administração publica, e uma versão nova vale para os cálculos seguintes sem mudar os relatórios já emitidos | [V1] |
 
 ## 11. Portal do advogado
 
@@ -217,12 +221,12 @@ Etiquetas: [V1] primeira versão proposta; [VAL] hipótese a validar; [BASE] pri
 | 1. Painel do dia | 7 |
 | 2. Atendimento e propostas | 8 |
 | 3. Contratos e honorários | 14 |
-| 4. Financeiro e repasses | 25 |
+| 4. Financeiro e repasses | 28 |
 | 5. Execução jurídica | 18 |
 | 6. Indicadores | 15 |
 | 7. A validar com os pilotos | 8 |
 | 8. Princípios técnicos e de qualidade | 27 |
 | 9. Site comercial e entrada de clientes | 8 |
-| 10. Console T3jus | 12 |
+| 10. Console T3jus | 13 |
 | 11. Portal do advogado | 7 |
-| **Total** | **149** |
+| **Total** | **153** |
