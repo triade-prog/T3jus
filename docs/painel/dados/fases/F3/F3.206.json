@@ -5,7 +5,8 @@
   "refs": [
     "FI-26"
   ],
-  "status": "pendente",
+  "status": "feito",
   "ordem": 1600,
-  "proximo": "Programar o motor puro (PR 1 do plano em docs/design/aprovadas/portal-reforma-tributaria/PLANO.md), com o cenário de referência nos 4 regimes"
+  "evidencia": "Motor em sistema/packages/domain/src/reforma.ts (calcular e calcularSerie, 2026 a 2033) e reforma_tipos.ts, reforma_regras.ts, reforma_base.ts, reforma_simples.ts, reforma_presumido.ts, reforma_real.ts e reforma_memoria.ts: centavos em BigInt, taxas em inteiros de 10⁻⁸, meio para cima uma vez por linha, parâmetros com vigência por data lidos mês a mês (a CSLL de 01/03/2027 parte o ano), Simples unificado e híbrido por semestre com a opção mista, Presumido e Real, art. 127 só com as cinco condições e nunca no DAS, memória por linha com chave, vigência e fonte. Testes: reforma.test.ts (49 testes FI-26: os cards de 2027 e 2033 do cenário de referência nos 4 regimes, as linhas internas da memória e os casos da seção 5.2 do plano), com o conjunto de teste em reforma_teste_parametros.ts (premissa; não é a carga 1221). Padrão BigInt e o motor documentados no sistema/README.md.",
+  "nota": "Paridade ainda não garantida fica na F3.211 (Lucro Real de 2026: o motor dá R$ 390.452,61 e a referência R$ 395.852; partilha do DAS de 2029 a 2033 e nas outras faixas; acréscimo acima de R$ 5 mi por trimestre; sublimite cruzado no ano; ISS fixo no Simples acima do sublimite; arredondamento interno da referência). Os testes pgTAP e ponta a ponta da seção 5.2 entram com o banco e as telas (F3.207 a F3.209)."
 }
