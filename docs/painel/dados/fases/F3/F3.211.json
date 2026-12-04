@@ -1,0 +1,11 @@
+{
+  "id": "F3.211",
+  "texto": "Paridade fina com a calculadora da OAB/RS: crédito do fornecedor Simples, ISS no DAS do híbrido, Lucro Real de 2026, acréscimo de presunção acima de R$ 5 mi e arredondamento",
+  "peca": "S4",
+  "refs": [
+    "FI-26"
+  ],
+  "status": "pendente",
+  "ordem": 1650,
+  "nota": "Fora da v1 (DC18). A lista completa está na seção 5.3 do PLANO.md."
+}

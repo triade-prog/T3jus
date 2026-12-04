@@ -1,0 +1,11 @@
+{
+  "id": "F3.206",
+  "texto": "Motor de cálculo puro da calculadora em packages/domain, com BigInt, vigência por data, Simples híbrido por semestre, memória de cálculo e o cenário de referência nos 4 regimes",
+  "peca": "S4",
+  "refs": [
+    "FI-26"
+  ],
+  "status": "pendente",
+  "ordem": 1600,
+  "proximo": "Programar o motor puro (PR 1 do plano em docs/design/aprovadas/portal-reforma-tributaria/PLANO.md), com o cenário de referência nos 4 regimes"
+}

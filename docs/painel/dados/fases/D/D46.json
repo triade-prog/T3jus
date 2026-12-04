@@ -1,0 +1,11 @@
+{
+  "id": "D46",
+  "texto": "Desenho da calculadora da Reforma Tributária no Portal (Financeiro › Reforma tributária): dados do Financeiro para confirmar, o que o escritório informa, comparação dos 4 regimes, transição de 2026 a 2033, memória de cálculo e relatório em PDF",
+  "peca": "S4",
+  "refs": [
+    "FI-26"
+  ],
+  "status": "feito",
+  "ordem": 96,
+  "evidencia": "docs/design/aprovadas/portal-reforma-tributaria/ (computador e celular; plano em PLANO.md com revisão independente em REVISAO-PLANO.md; desenho revisado por outra especialista em REVISAO-DESENHO.md); aprovado pela Carol em 04/12/2026 com os padrões da DC20."
+}

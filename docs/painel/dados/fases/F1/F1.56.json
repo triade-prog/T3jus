@@ -1,0 +1,11 @@
+{
+  "id": "F1.56",
+  "texto": "Tela de parâmetros tributários no Console: rascunho, comparação, publicação com motivo e ISS por município",
+  "peca": "C1",
+  "refs": [
+    "CO-13"
+  ],
+  "status": "pendente",
+  "ordem": 200,
+  "nota": "Na v1 da calculadora os parâmetros entram por migration (F3.207)."
+}

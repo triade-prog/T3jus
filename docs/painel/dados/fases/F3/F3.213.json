@@ -1,0 +1,10 @@
+{
+  "id": "F3.213",
+  "texto": "Planilha XLSX, cenário em JSON e diagnóstico guiado da calculadora",
+  "peca": "S4",
+  "refs": [
+    "FI-28"
+  ],
+  "status": "pendente",
+  "ordem": 1670
+}
