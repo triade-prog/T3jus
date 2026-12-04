@@ -18,6 +18,16 @@ describe("contratos de entrada", () => {
     expect(criarSenhaSchema.safeParse({ ...base, nome: "   ", aceiteTermos: true }).success).toBe(false);
   });
 
+  it("SC-04 o convite leva as versões dos Termos e da Política que a tela mostrou: inteiras e positivas, opcionais no esquema", () => {
+    const base = { novaSenha: "uma-senha-longa", nome: "Marina", aceiteTermos: true as const };
+    expect(criarSenhaSchema.safeParse({ ...base, versaoTermos: 1, versaoPrivacidade: 2 }).data).toMatchObject({ versaoTermos: 1, versaoPrivacidade: 2 });
+    expect(criarSenhaSchema.safeParse(base).success).toBe(true);
+    for (const v of [0, -1, 1.5, "1", 1000]) {
+      expect(criarSenhaSchema.safeParse({ ...base, versaoTermos: v }).success).toBe(false);
+      expect(criarSenhaSchema.safeParse({ ...base, versaoPrivacidade: v }).success).toBe(false);
+    }
+  });
+
   it("escritório escolhido é um identificador, nunca um nome", () => {
     expect(escolherEscritorioSchema.safeParse({ escritorioId: "Residencial Sol" }).success).toBe(false);
   });

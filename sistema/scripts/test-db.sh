@@ -27,6 +27,10 @@ for f in "$RAIZ"/supabase/migrations/*.sql; do
 done
 "${PSQL[@]}" -f "$RAIZ/supabase/tests/ajudantes.sql"
 
+# A versão em vigor dos Termos e da Política no banco é a do site: versão, vigência e sha-256 do
+# arquivo (F2.14, SC-04). Texto mudado sem migration, ou migration sem o texto, não passa.
+node "$RAIZ/scripts/conferir-documentos.mjs" "$("${PSQL[@]}" -At -c 'select documentos_vigentes()')"
+
 pg_prove --ext .sql -r "$RAIZ/supabase/tests/pgtap"
 
 # Edição simultânea do mesmo registro com duas conexões (T4, PT-19).

@@ -7,5 +7,6 @@
     "PT-24"
   ],
   "status": "pendente",
-  "ordem": 260
+  "ordem": 260,
+  "nota": "A api-console usa o mesmo sessao.ts do F2.14: o abrir devolve as versões e o criar-senha manda versões e frase em p_dados, mas o banco não grava aceite no Console. Ao tirar a caixa, tirar também o envio das versões da tela do Console."
 }
