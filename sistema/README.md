@@ -43,6 +43,7 @@ scripts/            banco de teste e Deno
   - No conflito, a resposta traz a versão nova sem perder o que foi escrito.
 - **Relógio da aplicação.** Toda hora vem de `app_now()`. Os testes adiantam o relógio para conferir prazos.
 - **Dinheiro (PT-09).** Os valores ficam em centavos inteiros (`centavos`) com a moeda (`moeda`). No TypeScript, use `packages/domain/src/dinheiro.ts`.
+  - **Contas tributárias (calculadora da reforma, FI-26).** Dentro do motor (`packages/domain/src/reforma*.ts`), os centavos são `BigInt` e as taxas são inteiros de 10⁻⁸ (iguais ao `numeric(12,8)`), lidas de texto sem passar por ponto flutuante (`lerTaxa`). Cada linha da memória arredonda uma vez, meio para cima em centavos, e as linhas seguintes usam o valor arredondado. Na saída, tudo volta ao tipo `Dinheiro` e as taxas saem como texto com 8 casas.
 - **Login (PT-08).**
   - O login usa o Supabase Auth, com e-mail verificado.
   - O autenticador é obrigatório para a equipe no Console e opcional para o sócio.
@@ -967,3 +968,13 @@ Desenho aprovado em `docs/design/aprovadas/razao-social-sobras` (Carol, 23/11/20
 - **Telas:** a prévia de Dados do escritório com as 4 linhas (`EscritorioDados.tsx`); as prévias do carnê e do recibo em Marca e timbrado com a linha da identificação (`MarcaTimbrado.tsx`, CSS sob `.rz-`); o aviso de razão social em branco (`razaoSocialEmBranco`, `LinhaRazaoSocial`) só ao gerar carnê (`Carne.tsx`) ou recibo (`Financeiro.tsx`) e em Marca e timbrado, com o link para Dados do escritório em edição (`?editar=1`), sem botão de pedir e nunca para quem é sem sociedade.
 - **Testes:** pgTAP 134, `api-portal/timbrado_docx_test.ts` (6 escritórios, com e sem logo, a medida do cabeçalho no PDF), `app_test.ts`, Vitest (`timbrado.test.ts`, `docx_pdf.test.ts`) e `tests/e2e/portal-razao-social-sobras.spec.ts`.
 - **Publicar (P9):** aplicar a 1000 depois da 0990 e então publicar a api-portal e o Portal, com o ok da Carol.
+
+### Calculadora da Reforma Tributária, o motor (F3.206; FI-26)
+
+Plano aprovado em `docs/design/aprovadas/portal-reforma-tributaria/PLANO.md` (seções 3 a 5). Sem migration e sem tela: o motor é puro (sem banco, relógio ou rede) e roda também no Deno, pela api-portal, que monta as entradas.
+
+- **Arquivos** (`packages/domain/src/`): `reforma.ts` (`calcular(cenario, parametros, ano)` e `calcularSerie`, de 2026 a 2033), `reforma_tipos.ts` (entradas, saídas e as chaves em `CHAVES_REFORMA`), `reforma_regras.ts` (BigInt, taxas de 10⁻⁸ e leitura por data), `reforma_base.ts` (despesas, ISS, base do serviço, débito e créditos), `reforma_simples.ts`, `reforma_presumido.ts`, `reforma_real.ts` e `reforma_memoria.ts`.
+- **Parâmetros com vigência por data.** Cada item tem `chave`, `valeDe` (dia 1) e `valeAte` (último dia do mês, inclusivo, ou nulo), valor, fonte e situação. O ano é lido mês a mês: a mudança no meio do ano (a CSLL de 01/03/2027) parte o ano em períodos, com a base proporcional aos meses e uma linha da memória por período. Vigência sobreposta, fora do mês inteiro ou chave desconhecida é recusada; parâmetro faltando dá `PARAMETRO_FALTANDO` com a chave e o mês. **Para a carga (F3.207):** os nomes das chaves são os de `CHAVES_REFORMA`; a CBS e o IBS de teste de 2026 não entram como `cbs`/`ibs` (sem `cbs` no mês, vale a regra de antes, com `pis_cofins_*`).
+- **Regimes.** Simples unificado e híbrido por semestre (cada semestre com metade da receita, da folha e das compras; o RBT12 é o do ano), com a opção mista quando o escritório já escolheu um semestre (`simplesSemestres`); Presumido e Real. A redução do art. 127 só vale com as cinco condições declaradas e nunca no DAS.
+- **Saída.** Por regime: elegibilidade com motivo, bases, débitos e créditos, tributos, despesas, resultado, carga, margem, crédito PJ por R$ 100 (meio para cima), variação frente a 2026 e a memória (rótulo, fórmula, valores, resultado, período e parâmetros com vigência e fonte). Por ano: o melhor regime, as alíquotas, o sem classificação (emissão travada acima de 5%, com o efeito máximo), as premissas e os avisos.
+- **Testes:** `reforma.test.ts`, com o conjunto de teste `reforma_teste_parametros.ts` (o cenário de referência; não é a carga 1221).

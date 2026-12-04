@@ -1,0 +1,10 @@
+{
+  "data": "04/12/2026",
+  "inicio": "19:14",
+  "fim": "19:29",
+  "texto": "Calculadora da Reforma Tributária: motor de cálculo puro em packages/domain (BigInt, vigência por data, Simples por semestre, 4 regimes de 2026 a 2033 e memória por linha), com o cenário de referência e os casos do plano em 49 testes.",
+  "refs": [
+    "F3.206",
+    "FI-26"
+  ]
+}
