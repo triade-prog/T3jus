@@ -81,8 +81,16 @@ export const prorrogarTesteSchema = z.object({ versao, fim: dataIso, motivo });
 export const motivoTesteSchema = z.object({ versao, motivo });
 /** POST /v1/clientes/:id/assinatura/confirmar: `versao` é a da assinatura. O banco confere "como" e o detalhe. */
 export const confirmarAssinaturaSchema = z.object({ versao, como: z.string().max(30), detalhe: z.string().max(2000) });
-/** POST /v1/escritorio/assinatura/quero-assinar: o recado é opcional; o banco confere o tamanho. */
-export const queroAssinarSchema = z.object({ recado: z.string().max(2000).nullable().optional() });
+/**
+ * POST /v1/escritorio/assinatura/quero-assinar: o recado é opcional (o banco confere o tamanho); as
+ * versões dos Termos e da Política que a janela mostrou são obrigatórias desde o primeiro dia (F2.29,
+ * SC-04). A frase não vem do navegador: o servidor manda FRASE_ACEITE_ASSINATURA.
+ */
+export const queroAssinarSchema = z.object({
+  recado: z.string().max(2000).nullable().optional(),
+  versaoTermos: z.number().int().min(1).max(999),
+  versaoPrivacidade: z.number().int().min(1).max(999),
+});
 
 export type ProrrogarTesteEntrada = z.infer<typeof prorrogarTesteSchema>;
 export type ConfirmarAssinaturaEntrada = z.infer<typeof confirmarAssinaturaSchema>;
@@ -93,6 +101,29 @@ export type ConfirmarAssinaturaEntrada = z.infer<typeof confirmarAssinaturaSchem
 export type PassoAvisoTeste = "TESTE_COMECOU" | "TESTE_ACABANDO" | "TESTE_ULTIMO_DIA" | "TESTE_ACABOU";
 /** Os avisos do teste no sino do Console. */
 export type AvisoTesteConsole = "TESTE_COMECOU" | "TESTE_ACABANDO" | "TESTE_ACABOU" | "TESTE_QUER_ASSINAR" | "TESTE_REPETIDO";
+
+/** Situações em que o escritório encerrado é teste grátis não assinado, com a guarda curta (F1.57,
+ *  1213): o teste previsto, em andamento, repetido ou acabado, sempre sem a assinatura confirmada.
+ *  Dispensado, assinado, sem teste ou sem linha têm a guarda de 5 anos. O servidor decide; a tela
+ *  só mostra. */
+export const SITUACOES_TESTE_NAO_ASSINADO = ["PREVISTO", "EM_TESTE", "REPETIDO", "ACABOU"] as const;
+export function encerraComoTesteNaoAssinado(situacao: string | null | undefined): boolean {
+  return (SITUACOES_TESTE_NAO_ASSINADO as readonly string[]).includes(situacao ?? "");
+}
+
+/** Dias depois do último dia do teste para a Administração encerrar o teste não assinado (Termos v2,
+ *  5.4; F2.23). O prazo só aparece na tela: a guarda curta vale mesmo se o encerramento atrasar (1213). */
+export const PRAZO_ENCERRAR_TESTE_DIAS = 30;
+
+/** O prazo dos Termos para encerrar o teste que acabou sem assinatura e quantos dias ele já passou
+ *  (0 no prazo). `fim` é o último dia do teste e `hoje` é a data de Brasília, as duas "aaaa-mm-dd". */
+export function prazoEncerrarTeste(fim: string, hoje: string): { prazo: string; vencido: boolean; diasVencido: number } {
+  const [a, m, d] = fim.slice(0, 10).split("-").map(Number);
+  const prazo = new Date(Date.UTC(a!, m! - 1, d! + PRAZO_ENCERRAR_TESTE_DIAS)).toISOString().slice(0, 10);
+  const [ha, hm, hd] = hoje.slice(0, 10).split("-").map(Number);
+  const dias = Math.round((Date.UTC(ha!, hm! - 1, hd!) - Date.parse(`${prazo}T00:00:00Z`)) / 86_400_000);
+  return { prazo, vencido: dias > 0, diasVencido: Math.max(dias, 0) };
+}
 
 const SEMANA = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"] as const;
 

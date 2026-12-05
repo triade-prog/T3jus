@@ -1,0 +1,12 @@
+{
+  "id": "P45",
+  "texto": "Termos e Política v2 com endereço de rede e navegador (F2.30) e o aceite do Quero assinar no banco (F2.29): merge do PR-E, conferir o site, colar a 1215, publicar a api-portal, colar a 1212 e provar no Ensaio, cada passo com o ok da Carol",
+  "refs": [
+    "SC-04",
+    "CO-09",
+    "PT-11"
+  ],
+  "status": "pendente",
+  "ordem": 450,
+  "nota": "Ordem da revisão do teste-ligar (\"Ordem de publicação revisada\"): 1) consulta de antes (contagem-antes-1215.sql) e project-files t3jus/teste-ligar/contagem-antes-1212.sql (só leitura; guarda o corpo de hoje de portal_quero_assinar, que serve para desfazer, e confere com_teste = 0); 2) merge do PR-E (site, Portal e Console juntos), no dia da vigência do v2.md; 3) abrir /termos/v2 e /privacidade/v2 e conferir o sha-256 do arquivo publicado; 4) colar a 1215 (nunca antes do merge); 5) publicar a api-portal (F2.29 e F2.30; a api-console não precisa); 6) colar project-files t3jus/migrations-para-colar/1212_quero_assinar_aceite_COLAR_NO_SQL_EDITOR.sql e conferir select pg_get_functiondef('portal_quero_assinar(uuid,uuid,jsonb)'::regprocedure) like '%aceite_registrar%'; 7) prova no Ensaio: um convite e um Quero assinar, com as linhas CONVITE e ASSINATURA na versão 2, com endereço e navegador; 8) e-mail aos sócios responsáveis no mesmo dia (Termos 15.1). Entre os passos 4 e 6, os aceites saem com a v2 e o pedido sem aceite: não pega ninguém, porque com_teste = 0. Desfazer a 1212: recolar o corpo guardado no passo 1."
+}

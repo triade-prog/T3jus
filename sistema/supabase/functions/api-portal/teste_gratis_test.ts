@@ -9,6 +9,12 @@ const MARINA = "2d9e5b2a-7f3c-4e4d-9a0b-3c4d5e6f7a8b";
 const RIBEIRO = "3e0f6c3b-8a4d-4f5e-8b1c-4d5e6f7a8b9c";
 const IPE = "4f1a7d4c-9b5e-4a6f-9c2d-5e6f7a8b9c0d";
 const ENTRAR = { email: "marina@exemplo.invalid", senha: "senha-da-socia" };
+const V = { versaoTermos: 1, versaoPrivacidade: 1 };
+const FRASE = "Li e aceito os Termos de uso em nome do escritório e li a Política de privacidade.";
+const VIGENTES = {
+  termos: { versao: 1, vigencia: "2026-12-01", sha256: "a".repeat(64) },
+  privacidade: { versao: 1, vigencia: "2026-12-01", sha256: "b".repeat(64) },
+};
 const TESTE = { situacao: "EM_TESTE", fim: "2026-12-03", diaAtual: 6, totalDias: 7, faltamDias: 2, souSocio: true, podePedir: true, pedido: null };
 
 function montar(opcoes: { socio?: boolean } = {}) {
@@ -30,8 +36,13 @@ function montar(opcoes: { socio?: boolean } = {}) {
     portal_cobranca: () => ({ soConsultaDesde: null, socioDono: "Marina Ribeiro", veFaturas: true, atraso: null }),
     portal_teste: () => ({ ...TESTE, pedido: pedido_, podePedir: pedido_ === null }),
     portal_plano_faturas: () => ({ hoje: "2026-12-02", assinatura: { plano: { nome: "Escritório" } }, faturas: [] }),
+    documentos_vigentes: () => VIGENTES,
     portal_quero_assinar: (a) => {
       if (opcoes.socio === false) erroBanco("TC401");
+      const dados = a.p_dados as { versaoTermos: number; versaoPrivacidade: number };
+      if (dados.versaoTermos !== 1 || dados.versaoPrivacidade !== 1) {
+        erroBanco("TC422", { motivo: "TERMOS_DESATUALIZADOS", termos: VIGENTES.termos, privacidade: VIGENTES.privacidade });
+      }
       const recado = (a.p_dados as { recado: string | null }).recado;
       if (recado && recado.length > 300) erroBanco("TC422", { campos: ["recado"] });
       const novo = pedido_ === null;
@@ -71,25 +82,49 @@ Deno.test("CO-09: Plano e faturas traz o teste antes da assinatura", async () =>
 Deno.test("CO-09: Quero assinar usa a pessoa e o escritório da sessão e é idempotente", async () => {
   const m = montar();
   const cookie = await noEscritorio(m);
-  const corpo = { recado: "Prefiro falar depois das 18h", escritorioId: IPE, p_pessoa: "outra" };
+  const corpo = { recado: "Prefiro falar depois das 18h", ...V, escritorioId: IPE, p_pessoa: "outra", frase: "Outra frase qualquer" };
   const r1 = await m.pedir("/v1/escritorio/assinatura/quero-assinar", { metodo: "POST", corpo, cookie });
   assertEquals(r1.status, 200);
   assertEquals((await r1.json()).novo, true);
   assertEquals(m.chamadas.find((c) => c.funcao === "portal_quero_assinar")?.args,
-    { p_pessoa: MARINA, p_escritorio: RIBEIRO, p_dados: { recado: "Prefiro falar depois das 18h" } });
-  const r2 = await (await m.pedir("/v1/escritorio/assinatura/quero-assinar", { metodo: "POST", corpo: {}, cookie })).json();
+    { p_pessoa: MARINA, p_escritorio: RIBEIRO, p_dados: { recado: "Prefiro falar depois das 18h", ...V, frase: FRASE } });
+  const r2 = await (await m.pedir("/v1/escritorio/assinatura/quero-assinar", { metodo: "POST", corpo: V, cookie })).json();
   assertEquals([r2.novo, r2.teste.pedido.em], [false, "2026-12-01T19:20:00Z"]);
-  assertEquals(m.chamadas.filter((c) => c.funcao === "portal_quero_assinar").at(-1)?.args.p_dados, { recado: null });
+  assertEquals(m.chamadas.filter((c) => c.funcao === "portal_quero_assinar").at(-1)?.args.p_dados, { recado: null, ...V, frase: FRASE });
 });
 
 Deno.test("CO-09: Quero assinar sem sessão, fora do formato, longo demais ou de quem não é sócio", async () => {
   const m = montar({ socio: false });
   assertEquals((await erro(await m.pedir("/v1/escritorio/assinatura/quero-assinar", { metodo: "POST", corpo: {} }))).codigo, "UNAUTHORIZED");
   const cookie = await noEscritorio(m);
-  assertEquals((await m.pedir("/v1/escritorio/assinatura/quero-assinar", { metodo: "POST", corpo: { recado: 12 }, cookie })).status, 400);
-  assertEquals((await m.pedir("/v1/escritorio/assinatura/quero-assinar", { metodo: "POST", corpo: {}, cookie })).status, 403);
+  assertEquals((await m.pedir("/v1/escritorio/assinatura/quero-assinar", { metodo: "POST", corpo: { recado: 12, ...V }, cookie })).status, 400);
+  assertEquals((await m.pedir("/v1/escritorio/assinatura/quero-assinar", { metodo: "POST", corpo: V, cookie })).status, 403);
   const m2 = montar();
   const c2 = await noEscritorio(m2);
-  const longo = await m2.pedir("/v1/escritorio/assinatura/quero-assinar", { metodo: "POST", corpo: { recado: "x".repeat(301) }, cookie: c2 });
+  const longo = await m2.pedir("/v1/escritorio/assinatura/quero-assinar", { metodo: "POST", corpo: { recado: "x".repeat(301), ...V }, cookie: c2 });
   assertEquals((await erro(longo)).detalhes, { campos: ["recado"] });
+});
+
+Deno.test("SC-04: GET /v1/sessao/documentos exige sessão e devolve as versões em vigor", async () => {
+  const m = montar();
+  const sem = await m.pedir("/v1/sessao/documentos");
+  assertEquals(sem.status, 401);
+  assertEquals((await erro(sem)).codigo, "UNAUTHORIZED");
+  assertEquals(m.chamadas.filter((c) => c.funcao === "documentos_vigentes").length, 0);
+  // Com sessão e ainda sem escritório escolhido: as versões não dependem dele.
+  const cookie = cookieDe(await m.pedir("/v1/auth/entrar", { corpo: ENTRAR }));
+  const r = await m.pedir("/v1/sessao/documentos", { cookie });
+  assertEquals(r.status, 200);
+  assertEquals(await r.json(), VIGENTES);
+});
+
+Deno.test("SC-04: Quero assinar sem as versões não chega ao banco; versão velha volta com as em vigor", async () => {
+  const m = montar();
+  const cookie = await noEscritorio(m);
+  for (const corpo of [{}, { recado: "Depois das 18h" }, { versaoTermos: 1 }, { ...V, versaoTermos: 0 }, { ...V, versaoPrivacidade: "1" }]) {
+    assertEquals((await m.pedir("/v1/escritorio/assinatura/quero-assinar", { metodo: "POST", corpo, cookie })).status, 400);
+  }
+  assertEquals(m.chamadas.filter((c) => c.funcao === "portal_quero_assinar").length, 0);
+  const velha = await erro(await m.pedir("/v1/escritorio/assinatura/quero-assinar", { metodo: "POST", corpo: { ...V, versaoTermos: 2 }, cookie }));
+  assertEquals(velha.detalhes, { motivo: "TERMOS_DESATUALIZADOS", termos: VIGENTES.termos, privacidade: VIGENTES.privacidade });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   COMO_CONFIRMOU, diaComSemana, diaMesTeste, diaSeguinte, confirmarAssinaturaSchema, contarFiltrosTeste, filtrarPorTeste, filtroTesteSchema, FILTROS_TESTE, motivoTesteSchema,
-  noFiltroTeste, prorrogarTesteSchema, queroAssinarSchema, querAssinar, SITUACOES_TESTE, type TesteCarteira,
+  noFiltroTeste, encerraComoTesteNaoAssinado, PRAZO_ENCERRAR_TESTE_DIAS, prazoEncerrarTeste, prorrogarTesteSchema, queroAssinarSchema, querAssinar, SITUACOES_TESTE, type TesteCarteira,
 } from "./teste_gratis.ts";
 import { TEXTOS_MOTIVO } from "./textos.ts";
 
@@ -44,9 +44,17 @@ describe("teste grátis (CO-09)", () => {
   it("CO-09: confirmar e Quero assinar só conferem o formato; o tamanho do detalhe e do recado é do banco", () => {
     expect(confirmarAssinaturaSchema.safeParse({ versao: 2, como: "PORTAL", detalhe: "x".repeat(301) }).success).toBe(true);
     expect(confirmarAssinaturaSchema.safeParse({ como: "PORTAL", detalhe: "Ligação" }).success).toBe(false);
-    expect(queroAssinarSchema.safeParse({}).success).toBe(true);
-    expect(queroAssinarSchema.safeParse({ recado: null }).success).toBe(true);
-    expect(queroAssinarSchema.safeParse({ recado: 12 }).success).toBe(false);
+    const v = { versaoTermos: 1, versaoPrivacidade: 1 };
+    expect(queroAssinarSchema.safeParse(v).success).toBe(true);
+    expect(queroAssinarSchema.safeParse({ ...v, recado: null }).success).toBe(true);
+    expect(queroAssinarSchema.safeParse({ ...v, recado: 12 }).success).toBe(false);
+    // SC-04 (F2.29): as versões são obrigatórias desde o primeiro dia, inteiras e positivas.
+    expect(queroAssinarSchema.safeParse({}).success).toBe(false);
+    expect(queroAssinarSchema.safeParse({ recado: "Depois das 18h" }).success).toBe(false);
+    expect(queroAssinarSchema.safeParse({ versaoTermos: 1 }).success).toBe(false);
+    expect(queroAssinarSchema.safeParse({ ...v, versaoTermos: 0 }).success).toBe(false);
+    expect(queroAssinarSchema.safeParse({ ...v, versaoPrivacidade: 1.5 }).success).toBe(false);
+    expect(queroAssinarSchema.safeParse({ ...v, versaoTermos: "1" }).success).toBe(false);
   });
   it("CO-09: os nomes da tela e os motivos novos têm texto", () => {
     expect(Object.keys(COMO_CONFIRMOU)).toEqual(["PORTAL", "EMAIL", "WHATSAPP", "REUNIAO_OU_LIGACAO", "OUTRO"]);
@@ -60,5 +68,23 @@ describe("teste grátis (CO-09)", () => {
     expect(diaMesTeste("2026-12-04")).toBe("04/12");
     expect(diaSeguinte("2026-12-31")).toBe("2027-01-01");
     expect(diaSeguinte("2028-02-28")).toBe("2028-02-29");
+  });
+});
+
+describe("F2.23: o prazo dos Termos para encerrar o teste não assinado (CO-09)", () => {
+  it("é o último dia do teste mais 30 dias, e vence no dia seguinte (D50.7)", () => {
+    expect(prazoEncerrarTeste("2026-11-29", "2026-12-02")).toEqual({ prazo: "2026-12-29", vencido: false, diasVencido: 0 });
+    expect(prazoEncerrarTeste("2026-11-29", "2026-12-29")).toEqual({ prazo: "2026-12-29", vencido: false, diasVencido: 0 });
+    expect(prazoEncerrarTeste("2026-11-29", "2026-12-30")).toEqual({ prazo: "2026-12-29", vencido: true, diasVencido: 1 });
+    expect(prazoEncerrarTeste("2026-12-03", "2027-01-03")).toEqual({ prazo: "2027-01-02", vencido: true, diasVencido: 1 });
+    expect(PRAZO_ENCERRAR_TESTE_DIAS).toBe(30);
+  });
+  it("F1.57: só o teste sem assinatura encerra com a guarda curta (as situações da pgTAP 211)", () => {
+    for (const s of ["PREVISTO", "EM_TESTE", "REPETIDO", "ACABOU"]) expect(encerraComoTesteNaoAssinado(s)).toBe(true);
+    for (const s of ["ASSINADO", "DISPENSADO", "SEM_TESTE", null, undefined]) expect(encerraComoTesteNaoAssinado(s)).toBe(false);
+  });
+  it("F1.57: as recusas novas têm texto", () => {
+    expect(TEXTOS_MOTIVO.TESTE_NAO_ACABOU).toMatch(/mudou enquanto a janela estava aberta/);
+    expect(TEXTOS_MOTIVO.ENCERRAMENTO_TESTE_MARCADO).toMatch(/Desmarque o encerramento/);
   });
 });

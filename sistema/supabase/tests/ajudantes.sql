@@ -125,3 +125,14 @@ begin
   insert into public.equipe_funcoes (pessoa_id, funcao) select v_id, unnest(p_funcoes);
   return v_id;
 end $$;
+
+-- O corpo do "Quero assinar" (F2.29, 1212) com as versões em vigor lidas de documentos_vigentes() e a
+-- frase da caixa (FRASE_ACEITE_ASSINATURA), para os testes não fixarem a versão (revisão, mudança 7).
+create function teste.quero_assinar_dados(p_recado text default null) returns jsonb
+language sql
+as $$
+  select jsonb_strip_nulls(jsonb_build_object('recado', p_recado,
+    'versaoTermos', public.documentos_vigentes() -> 'termos' -> 'versao',
+    'versaoPrivacidade', public.documentos_vigentes() -> 'privacidade' -> 'versao',
+    'frase', 'Li e aceito os Termos de uso em nome do escritório e li a Política de privacidade.'))
+$$;

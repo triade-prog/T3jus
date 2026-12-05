@@ -1,12 +1,13 @@
 {
   "id": "F2.29",
-  "texto": "Caixa do aceite dos Termos e da Política na janela \"Quero assinar\" do Portal (desenho e aprovação antes), com as versões obrigatórias no pedido novo desde o primeiro dia: portal_quero_assinar com aceite_registrar(..., 'ASSINATURA', ...), queroAssinarSchema, FRASE_ACEITE_ASSINATURA, GET /v1/documentos e o e2e portal-teste-gratis",
+  "texto": "Caixa do aceite dos Termos e da Política na janela \"Quero assinar\" do Portal (desenho D49), com as versões obrigatórias no pedido novo desde o primeiro dia: portal_quero_assinar com aceite_registrar(..., 'ASSINATURA', ...), queroAssinarSchema, FRASE_ACEITE_ASSINATURA, GET /v1/sessao/documentos e o e2e portal-teste-gratis",
   "peca": "S7",
   "refs": [
     "SC-04",
     "CO-09"
   ],
-  "status": "pendente",
+  "status": "feito",
   "ordem": 290,
-  "nota": "Saiu do F2.14 pela revisão (mudança 1): sem a caixa na tela, gravar aceite ASSINATURA seria registrar uma frase que a pessoa nunca viu. O servidor já tem documentos_vigentes, aceite_registrar e a marca que deixa gravar no dia 8 do teste. Recomendação da revisão (C3): caixa obrigatória, como no convite."
+  "nota": "Do plano e da revisão em project-files t3jus/teste-ligar (mudanças 1, 2, 7, 8 e 11 seguidas). Migration 1212: portal_quero_assinar (corpo da 1162) chama aceite_registrar(p_escritorio, p_pessoa, 'ASSINATURA', p_dados - 'recado') depois de todas as recusas e antes de gravar o pedido; versão ausente ou velha recusa com TERMOS_DESATUALIZADOS e as versões em vigor, sem pedido, evento nem aceite; a repetição chama o aceite de novo (o índice único não duplica; versão nova fica em linha nova). O p_dados vai inteiro menos o recado, então a 1215 (F2.30) passa endereço e navegador sem refazer a função. Servidor: GET /v1/sessao/documentos (com sessão, sem escritório) devolve documentos_vigentes(); a rota quero-assinar exige as versões e manda a frase do servidor (FRASE_ACEITE_ASSINATURA, DC22), nunca a do corpo. Tela: a caixa conforme o D49 (carregando, sem marcar com o erro preso e o foco, enviando com tudo travado, versão nova com os links trocados, a caixa desmarcada e o selo, falha com Tentar de novo, recusa com a caixa marcada), a linha \"Em vigor\" embaixo e os links sem ?de (linkDocumento aceita null). Nada aplicado no Supabase nem publicado: a 1212 e a api-portal vão no P45, depois da 1215.",
+  "evidencia": "pgTAP 210_sc04_aceite_assinatura_test.sql (27; versões lidas de documentos_vigentes()), 186 e 195 ajustados com teste.quero_assinar_dados (ajudantes.sql); Deno api-portal/teste_gratis_test.ts (GET /v1/sessao/documentos 401 sem sessão e as versões com sessão; quero-assinar sem versões 400 sem chamar o banco; p_dados com as versões e a frase do servidor; TERMOS_DESATUALIZADOS com as versões); Vitest packages/domain aceite_termos.test.ts e teste_gratis.test.ts (versões obrigatórias), packages/ui portal/testeGratis.test.ts (a frase da caixa é FRASE_ACEITE_ASSINATURA; versoesVigentes); Playwright tests/e2e/portal-teste-gratis.spec.ts (caixa, links, linha Em vigor, sem marcar, versão nova, falha ao carregar, JA_ASSINADO com a caixa marcada; axe no celular e no computador)."
 }

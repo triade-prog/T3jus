@@ -1,0 +1,13 @@
+{
+  "data": "04/12/2026",
+  "inicio": "22:26",
+  "fim": "22:35",
+  "texto": "Desenho para ligar o teste grátis aprovado pela Carol (D49 a D51, DC22): a caixa do aceite no \"Quero assinar\", o teste não assinado no Console e no Portal e os Termos v2 no site, em docs/design/aprovadas/teste-ligar.",
+  "refs": [
+    "D49",
+    "D50",
+    "D51",
+    "CO-09",
+    "SC-04"
+  ]
+}

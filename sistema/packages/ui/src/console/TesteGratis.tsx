@@ -3,11 +3,13 @@
 // docs/design/aprovadas/teste-gratis (ficha.html?aba=assinatura, estados tg-*; D42, Carol, 27/11/2026):
 // o quadro do teste na aba Assinatura, a situação da cobrança e o "Como funciona" do teste, e as
 // janelas de prorrogar, liberar, dispensar e confirmar a assinatura. O banco decide quem pode cada
-// ação (`acoes` do bloco) e confere de novo; a tela só mostra o motivo a quem não pode.
+// ação (`acoes` do bloco) e confere de novo; a tela só mostra o motivo a quem não pode. Depois do
+// 7º dia, a faixa mostra o prazo dos Termos para encerrar (último dia + 30, F2.23; desenho D50.7,
+// Carol, 04/12/2026), só na tela: a guarda curta vale mesmo se o encerramento atrasar (1213).
 
 import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
-  COMO_CONFIRMOU, dataDigitada, diaBrasilia, diaComSemana, diaMesTeste, mesPorExtenso, somarDias, type ComoConfirmou, type TesteConsole,
+  COMO_CONFIRMOU, dataDigitada, diaBrasilia, diaComSemana, diaMesTeste, mesPorExtenso, prazoEncerrarTeste, somarDias, type ComoConfirmou, type TesteConsole,
 } from "@t3jus/domain";
 import { textoDoErro, type ErroApi } from "../api.ts";
 import { Icone, type NomeIcone } from "../Icone.tsx";
@@ -53,12 +55,15 @@ function Disco({ classe = "", grande, pequeno, icone }: { classe?: string; grand
   );
 }
 
-function Faixa({ classe = "", icone, titulo, children, acoes }: { classe?: string; icone: NomeIcone; titulo: ReactNode; children: ReactNode; acoes?: ReactNode }) {
+function Faixa({ classe = "", icone, titulo, children, acoes, prazo }: {
+  classe?: string; icone: NomeIcone; titulo: ReactNode; children: ReactNode; acoes?: ReactNode; prazo?: ReactNode;
+}) {
   return (
     <div className={`tg-faixa${classe ? ` ${classe}` : ""}`} role="note">
       <Icone nome={icone} className="ico ico-g" />
       <div>
         <h3>{titulo}</h3>
+        {prazo ? <div className="tg-prazo">{prazo}</div> : null}
         <p>{children}</p>
       </div>
       {acoes ? <div className="acoes">{acoes}</div> : null}
@@ -251,14 +256,34 @@ export function QuadroTeste({ id, nome, t, r, permissoes, convite, abrir, prepar
 
   const acoes = (...itens: ReactNode[]) => (itens.some(Boolean) ? <div className="tg-acoes">{itens}</div> : null);
 
-  // A faixa do pedido "Quero assinar" (tg-quer-assinar).
+  // O prazo dos Termos para encerrar o teste que acabou sem assinatura (F2.23, D50.7).
+  const pz = s === "ACABOU" && t.fim ? prazoEncerrarTeste(t.fim, t.hoje) : null;
+  const diasVencido = pz ? `${pz.diasVencido} ${pz.diasVencido === 1 ? "dia" : "dias"}` : "";
+
+  // A faixa do pedido "Quero assinar" (tg-quer-assinar), com o prazo depois do 7º dia (D50.7, c e d).
   const pedido = t.pedido && (s === "EM_TESTE" || s === "ACABOU") ? t.pedido : null;
+  const quemPediu = primeiroNome(pedido?.por) ?? "o sócio";
   const faixaPedido = pedido ? (
     <Faixa icone="assinar" titulo={`${pedido.por ?? "O sócio"} pediu para assinar · ${quandoPedido(pedido.em, t.hoje)}, às ${hora(pedido.em)}, pelo Portal`}
-      acoes={t.acoes.confirmar ? bConfirmar : undefined}>
-      {preparada
-        ? `A assinatura já está preparada${r.assinatura ? ` (plano ${r.assinatura.plano.nome})` : ""}. Confirme com ${primeiroNome(pedido.por) ?? "o sócio"} a forma de pagamento e o e-mail de cobrança, e depois confirme aqui.`
-        : `A assinatura ainda não foi preparada. Prepare o plano, o dia e a forma com ${primeiroNome(pedido.por) ?? "o sócio"}, e depois confirme aqui.`}
+      acoes={t.acoes.confirmar ? bConfirmar : undefined}
+      prazo={pz ? (
+        pz.vencido ? (
+          <span className="selo selo-urgente">
+            <Icone nome="alerta" className="ico" />
+            Prazo dos Termos vencido em {dataBr(pz.prazo)}
+          </span>
+        ) : (
+          <span className="selo selo-atencao">
+            <Icone nome="relogio" className="ico" />
+            Confirmar ou encerrar até {dataBr(pz.prazo)} · prazo dos Termos
+          </span>
+        )
+      ) : undefined}>
+      {pz?.vencido
+        ? `A assinatura ainda não foi confirmada. Confirme hoje com ${pedido.por ?? quemPediu} ou encerre como fim de contrato: a guarda fica certa nos dois casos.`
+        : `${preparada
+          ? `A assinatura já está preparada${r.assinatura ? ` (plano ${r.assinatura.plano.nome})` : ""}. Confirme com ${quemPediu} a forma de pagamento e o e-mail de cobrança, e depois confirme aqui.`
+          : `A assinatura ainda não foi preparada. Prepare o plano, o dia e a forma com ${quemPediu}, e depois confirme aqui.`}${pz ? " Se não houver assinatura até o prazo, encerre como fim de contrato." : ""}`}
     </Faixa>
   ) : null;
 
@@ -368,15 +393,40 @@ export function QuadroTeste({ id, nome, t, r, permissoes, convite, abrir, prepar
       ]} />
     );
     faixa = faixaPedido ?? (
-      <Faixa classe="tg-f-urg" icone="alerta" titulo={`O teste acabou em ${diaMesTeste(t.fim!)} sem assinatura. Proposta: encerrar como fim de contrato.`}
+      <Faixa classe="tg-f-urg" icone="alerta"
+        titulo={pz?.vencido
+          ? `O prazo dos Termos para encerrar passou em ${dataBr(pz.prazo)}. Encerre como fim de contrato.`
+          : `O teste acabou em ${diaMesTeste(t.fim!)} sem assinatura. Proposta: encerrar como fim de contrato.`}
+        prazo={pz ? (
+          pz.vencido ? (
+            <span className="selo selo-urgente">
+              <Icone nome="alerta" className="ico" />
+              Prazo vencido há {diasVencido}
+            </span>
+          ) : (
+            <span className="selo selo-atencao">
+              <Icone nome="relogio" className="ico" />
+              Encerrar até {dataBr(pz.prazo)} · prazo dos Termos
+            </span>
+          )
+        ) : undefined}
         acoes={pode("console.contrato.encerrar") ? (
-          <a className="btn btn-pri" href={`/clientes/${id}/contrato`}>
+          <a className="btn btn-pri" href={`/clientes/${id}/contrato?encerrar=1`}>
             <Icone nome="fim" className="ico" />
             Encerrar o contrato
           </a>
         ) : undefined}>
-        Ao encerrar, com o motivo “teste não assinado”, o escritório tem 30 dias para consultar e baixar os dados, com os e-mails do fim, e depois o acesso fecha.
-        Os dados ficam guardados 12 meses depois disso. Se o escritório ainda quiser assinar, prorrogue: a escrita volta na hora.
+        {pz?.vencido ? (
+          <>
+            O teste acabou em {diaMesTeste(t.fim!)} sem assinatura, e os Termos (5.4) pedem o encerramento em até 30 dias. A guarda continua certa: ao encerrar, os
+            dados ficam guardados 12 meses depois de o acesso fechar. Se o escritório ainda quiser assinar, prorrogue: a escrita volta na hora.
+          </>
+        ) : (
+          <>
+            Ao encerrar, com o motivo “teste não assinado”, o escritório tem 30 dias para consultar e baixar os dados, com os e-mails do fim, e depois o acesso fecha.
+            Os dados ficam guardados 12 meses depois disso. Se o escritório ainda quiser assinar, prorrogue: a escrita volta na hora.
+          </>
+        )}
       </Faixa>
     );
     barra = acoes(

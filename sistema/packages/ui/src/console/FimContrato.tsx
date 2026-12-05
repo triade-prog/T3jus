@@ -3,10 +3,14 @@
 // docs/design/aprovadas/console-fim-contrato (ficha.html): a ação de encerrar no pé da folha
 // Estágio, a janela com o que acontece e quando, a faixa de só leitura, a linha do tempo e
 // reabrir. Decisões da Carol de 19/11/2026: 30 dias só de consulta, guarda de 5 anos, reabrir
-// com motivo até o fim da guarda e só a Administração.
+// com motivo até o fim da guarda e só a Administração. O teste grátis não assinado (F1.51 e
+// F1.57; CO-09, desenho D50 aprovado pela Carol em 04/12/2026): a guarda curta, 12 meses depois de
+// o acesso fechar, decidida pelo servidor (1213); as telas dizem a guarda sempre pela data.
 
-import { useId, useState } from "react";
-import { dataDigitada, datasDoFim, diaBrasilia, nomeConfere, type EncerramentoConsole } from "@t3jus/domain";
+import { useCallback, useEffect, useId, useState } from "react";
+import {
+  dataDigitada, datasDoFim, diaBrasilia, diaComSemana, diaMesTeste, encerraComoTesteNaoAssinado, nomeConfere, type EncerramentoConsole, type TesteConsole,
+} from "@t3jus/domain";
 import { textoDoErro, type ErroApi } from "../api.ts";
 import { Icone, type NomeIcone } from "../Icone.tsx";
 import type { FichaDoCliente } from "./ficha.ts";
@@ -53,12 +57,13 @@ export function LadoEncerramento({ e }: { e: EncerramentoConsole }) {
           "Até lá, tudo segue normal no Portal. Depois, 30 dias só para consulta e para baixar os dados."
         ) : e.situacao === "CONSULTA" ? (
           <>
-            Até <b>{dataBr(e.consultaAte)}</b> o escritório só consulta e baixa os dados. Em <b>{dataBr(e.acessoFechaEm, true)}</b> o acesso fecha; os dados
-            ficam guardados até <b>{dataBr(e.guardaAte)}</b>.
+            Até <b>{dataBr(e.consultaAte)}</b> o escritório só consulta e baixa os dados. Em <b>{dataBr(e.acessoFechaEm)}</b> o acesso fecha; os dados
+            ficam guardados até <b>{dataBr(e.guardaAte)}</b>{e.testeNaoAssinado ? ", 12 meses depois, porque o teste não foi assinado" : ""}.
           </>
         ) : (
           <>
-            Acesso fechado em <b>{dataBr(e.acessoFechaEm)}</b>. Os dados do escritório e dos clientes dele ficam guardados até <b>{dataBr(e.guardaAte)}</b>.
+            Acesso fechado em <b>{dataBr(e.acessoFechaEm)}</b>. Os dados do escritório e dos clientes dele ficam guardados até <b>{dataBr(e.guardaAte)}</b>
+            {e.testeNaoAssinado ? ", 12 meses depois, porque o teste não foi assinado" : ""}.
           </>
         )}
       </p>
@@ -82,7 +87,8 @@ export function FaixaContrato({ f }: { f: FichaDoCliente }) {
           </>
         ) : e.situacao === "CONSULTA" ? (
           <>
-            <b>Só leitura.</b> Contrato encerrado em {dataBr(e.fimEm)} por {por}. Ficha, contrato e equipe não mudam mais; notas e documentos continuam.
+            <b>Só leitura.</b> Contrato encerrado em {dataBr(e.fimEm)} por {por}
+            {e.testeNaoAssinado ? ", como teste grátis não assinado" : ""}. Ficha, contrato e equipe não mudam mais; notas e documentos continuam.
           </>
         ) : (
           <>
@@ -143,7 +149,7 @@ export function AcaoEncerrar({ f, aoAbrir }: { f: FichaDoCliente; aoAbrir: () =>
       </span>
       <div>
         <strong>Encerrar o contrato</strong>
-        <p>Quando o escritório deixa de ser cliente. Nada é apagado: ele tem 30 dias para consultar e baixar os dados, e o T3jus guarda tudo por 5 anos.</p>
+        <p>Quando o escritório deixa de ser cliente. Nada é apagado: ele tem 30 dias para consultar e baixar os dados, e o T3jus guarda tudo até o fim da guarda, com a data na janela.</p>
       </div>
       {pode ? (
         <button className="btn btn-perigo" type="button" onClick={aoAbrir}>
@@ -161,9 +167,8 @@ export function AcaoEncerrar({ f, aoAbrir }: { f: FichaDoCliente; aoAbrir: () =>
 }
 
 /** O quadro "O que acontece e quando", com as datas calculadas da data digitada. */
-function QuadroDatas({ fimEm }: { fimEm: string }) {
-  const d = datasDoFim(fimEm);
-  const [, , anoGuarda] = dataBr(d.guardaAte).split("/");
+function QuadroDatas({ fimEm, curta }: { fimEm: string; curta: boolean | null }) {
+  const d = datasDoFim(fimEm, { testeNaoAssinado: !!curta });
   return (
     <ol className="fc-mini" aria-label="O que acontece e quando">
       <li>
@@ -204,8 +209,8 @@ function QuadroDatas({ fimEm }: { fimEm: string }) {
       </li>
       <li className="fc-guarda">
         <span className="d">
-          até {anoGuarda}
-          <small>5 anos · {dataBr(d.guardaAte, true)}</small>
+          {curta === null ? "até …" : `até ${dataBr(d.guardaAte)}`}
+          <small>{curta === null ? "conferindo o teste grátis" : curta ? "12 meses depois de o acesso fechar" : "5 anos depois do fim"}</small>
         </span>
         <span>
           <b>Fica guardado, só para a equipe T3jus:</b> clientes, atendimentos e pedidos de exclusão do escritório, o cadastro, as notas internas, os
@@ -217,6 +222,63 @@ function QuadroDatas({ fimEm }: { fimEm: string }) {
 }
 
 type ErrosEncerrar = { data?: boolean; motivo?: boolean; nome?: boolean };
+
+/** A linha fixa do teste grátis (D50.1 a D50.3): não é caixa de marcar, porque quem decide é o
+ *  servidor pela situação do teste (1213). Sem teste ou sem linha, não aparece. */
+function LinhaTeste({ t }: { t: TesteConsole }) {
+  const s = t.situacao;
+  if (encerraComoTesteNaoAssinado(s)) {
+    const selo =
+      s === "ACABOU" ? (
+        <span className="selo selo-urgente">
+          <Icone nome="alerta" className="ico" />
+          Acabou em {t.fim ? diaMesTeste(t.fim) : "—"} · sem assinar
+        </span>
+      ) : (
+        <span className="selo selo-atencao">
+          <Icone nome="ampulheta" className="ico" />
+          {s === "EM_TESTE" ? `Em teste · dia ${t.diaAtual ?? 1} de ${t.totalDias ?? 7}` : s === "REPETIDO" ? "Teste repetido" : "Teste previsto"}
+        </span>
+      );
+    const texto =
+      s === "ACABOU"
+        ? `O teste acabou ${t.fim ? `em ${diaComSemana(t.fim)}, ` : ""}sem assinatura. Pelos Termos (5.4), os dados ficam guardados 12 meses depois de o acesso fechar.`
+        : s === "EM_TESTE"
+          ? `O escritório está em teste (dia ${t.diaAtual ?? 1} de ${t.totalDias ?? 7}${t.fim ? `, até ${diaMesTeste(t.fim)}` : ""}) e desiste antes de assinar. Pelos Termos (5.4), sem assinatura os dados ficam guardados 12 meses depois de o acesso fechar.`
+          : `O teste ${s === "REPETIDO" ? "repetido não foi liberado" : "ainda não começou"} e o escritório sai sem assinar. Pelos Termos (5.4), sem assinatura os dados ficam guardados 12 meses depois de o acesso fechar.`;
+    return (
+      <div className="fc-linha-fixa">
+        <span className="fc-disco" aria-hidden="true">
+          <Icone nome="ampulheta" className="ico" />
+        </span>
+        <div>
+          <p className="t">
+            Teste grátis não assinado {selo}
+          </p>
+          <p>{texto}</p>
+          <span className="quem">
+            <Icone nome="cadeado" className="ico" />
+            Vem da situação do teste. Não é uma escolha desta janela.
+          </span>
+        </div>
+      </div>
+    );
+  }
+  if (s !== "DISPENSADO" && s !== "ASSINADO") return null;
+  return (
+    <div className="fc-linha-fixa fc-longa">
+      <span className="fc-disco" aria-hidden="true">
+        <Icone nome="check" className="ico" />
+      </span>
+      <div>
+        <p className="t">{s === "DISPENSADO" ? "Piloto · teste grátis dispensado" : "Teste grátis assinado"}</p>
+        <p>
+          {s === "DISPENSADO" ? "Sem teste a terminar" : "Assinatura confirmada"}: vale a guarda de 5 anos depois do fim do contrato (Termos, seção 13).
+        </p>
+      </div>
+    </div>
+  );
+}
 
 /** Janela de encerrar (alertdialog): data, motivo e o nome do escritório para confirmar. */
 export function JanelaEncerrar({ f, aberta, aoFechar, aoFeito }: {
@@ -230,12 +292,31 @@ export function JanelaEncerrar({ f, aberta, aoFechar, aoFeito }: {
   const [erros, setErros] = useState<ErrosEncerrar>({});
   const [erro, setErro] = useState<ErroApi | null>(null);
   const [enviando, setEnviando] = useState(false);
+  // O teste grátis do escritório (undefined enquanto carrega; null sem teste ou se não deu para ler).
+  const [teste, setTeste] = useState<TesteConsole | null | undefined>(undefined);
+  const carregarTeste = useCallback(async () => {
+    setTeste(undefined);
+    const r = await chamarConsole<TesteConsole | null>(`/v1/clientes/${f.escritorio.id}/teste`);
+    setTeste(r.ok ? r.dados : null);
+  }, [f.escritorio.id]);
+  useEffect(() => {
+    // Depois da montagem: a busca começa fora do efeito.
+    if (aberta) void Promise.resolve().then(() => carregarTeste());
+  }, [aberta, carregarTeste]);
+  const curta = teste === undefined ? null : encerraComoTesteNaoAssinado(teste?.situacao);
+  const mudouTeste = erro?.detalhes?.motivo === "TESTE_NAO_ACABOU";
   const fimEm = dataDigitada(data);
   const confere = nomeConfere(nome, f.escritorio.nome);
   const qtdErros = Object.values(erros).filter(Boolean).length;
   const conflito = erro?.codigo === "VERSION_CONFLICT";
 
   async function encerrar() {
+    if (mudouTeste) {
+      // D50.4: tentar de novo daria a mesma recusa; a janela recarrega a situação do teste.
+      setErro(null);
+      await carregarTeste();
+      return;
+    }
     setErro(null);
     const novos: ErrosEncerrar = { data: !fimEm || fimEm < hoje, motivo: !motivo.trim(), nome: !confere };
     setErros(novos);
@@ -246,7 +327,8 @@ export function JanelaEncerrar({ f, aberta, aoFechar, aoFeito }: {
     }
     setEnviando(true);
     const r = await chamarConsole(`/v1/clientes/${f.escritorio.id}/encerrar`, {
-      metodo: "POST", corpo: { versao: f.cliente.versao, fimEm, motivo: motivo.trim(), nomeConfirmado: nome.trim() },
+      metodo: "POST",
+      corpo: { versao: f.cliente.versao, fimEm, motivo: motivo.trim(), nomeConfirmado: nome.trim(), ...(curta ? { testeNaoAssinado: true } : {}) },
     });
     setEnviando(false);
     if (!r.ok) return setErro(r.erro);
@@ -263,13 +345,20 @@ export function JanelaEncerrar({ f, aberta, aoFechar, aoFeito }: {
           <button className="btn btn-fantasma" type="button" onClick={aoFechar} disabled={enviando} data-foco={!qtdErros || undefined}>
             {conflito ? "Fechar e conferir" : "Cancelar"}
           </button>
-          <button className="btn fc-perigo-cheio" type="submit" aria-busy={enviando || undefined} aria-disabled={enviando || undefined}>
+          <button className={mudouTeste ? "btn btn-pri" : "btn fc-perigo-cheio"} type="submit" aria-busy={enviando || undefined} aria-disabled={enviando || undefined}>
             {enviando ? <span className="fc-giro" aria-hidden="true" /> : <Icone nome={erro && !conflito ? "reenviar" : "fim"} className="ico" />}
-            {enviando ? "Encerrando…" : conflito ? "Encerrar mesmo assim" : erro ? "Tentar de novo" : "Encerrar o contrato"}
+            {enviando ? "Encerrando…" : conflito ? "Encerrar mesmo assim" : mudouTeste ? "Recarregar a janela" : erro ? "Tentar de novo" : "Encerrar o contrato"}
           </button>
         </>
       }>
-      <p id={`${ids}-d`}>O escritório deixa de ser cliente. Nada é apagado: são 30 dias só para consulta; depois o acesso fecha e o T3jus guarda os dados por 5 anos.</p>
+      <p id={`${ids}-d`}>
+        O escritório deixa de ser cliente. Nada é apagado: são 30 dias só para consulta; depois o acesso fecha e o T3jus guarda os dados
+        {curta === null ? "." : (
+          <>
+            {" "}até <b>{dataBr(datasDoFim(fimEm && fimEm >= hoje ? fimEm : hoje, { testeNaoAssinado: curta }).guardaAte)}</b>.
+          </>
+        )}
+      </p>
       {enviando ? (
         <p className="sr" role="status">
           Encerrando o contrato…
@@ -280,6 +369,11 @@ export function JanelaEncerrar({ f, aberta, aoFechar, aoFeito }: {
         <Aviso tom="urgencia" titulo="Alguém mudou este cliente enquanto a janela estava aberta.">
           Nada foi encerrado e o que você escreveu continua aqui. Feche para conferir o que mudou ou encerre mesmo assim.
         </Aviso>
+      ) : mudouTeste ? (
+        <Aviso tom="urgencia" titulo="Não deu para encerrar agora.">
+          A situação do teste mudou enquanto a janela estava aberta. Nada foi encerrado e o que você escreveu continua aqui. Recarregue a janela para ver a situação
+          nova e os prazos certos antes de encerrar.
+        </Aviso>
       ) : erro ? (
         <Aviso tom="urgencia" titulo="Não deu para encerrar agora.">
           {`${textoDoErro(erro)} Nada mudou: o contrato continua ativo e o que você escreveu está aqui.`}
@@ -288,14 +382,15 @@ export function JanelaEncerrar({ f, aberta, aoFechar, aoFeito }: {
       <div className="fc-duas">
         <div className="fc-col">
           <h3>O que acontece e quando</h3>
-          <QuadroDatas fimEm={fimEm && fimEm >= hoje ? fimEm : hoje} />
+          <QuadroDatas fimEm={fimEm && fimEm >= hoje ? fimEm : hoje} curta={curta} />
           <p className="fc-nota">
             <Icone nome="ajuda" className="ico" />
-            <span>São os prazos do inventário de dados. Os dados dos clientes ficam guardados com o resto, pelos 5 anos, e saem todos juntos no fim da guarda.</span>
+            <span>São os prazos do inventário de dados. Os dados dos clientes ficam guardados com o resto e saem todos juntos no fim da guarda.</span>
           </p>
         </div>
         <div className="fc-col">
           <h3>O fim do contrato</h3>
+          {teste ? <LinhaTeste t={teste} /> : null}
           <div className="campo fc-campo-data">
             <label htmlFor={`${ids}-data`}>Último dia do contrato</label>
             <input className="entrada" id={`${ids}-data`} type="text" inputMode="numeric" autoComplete="off" placeholder="dd/mm/aaaa" value={data}
@@ -364,7 +459,7 @@ type Passo = {
 const ROTULOS = { feito: ["e-feito", "Feito"], agora: ["e-agora", "Agora"], previsto: ["e-previsto", "Previsto"] } as const;
 
 function passosDoFim(f: FichaDoCliente, e: EncerramentoConsole, hoje: string): Passo[] {
-  const d = datasDoFim(e.fimEm);
+  const d = datasDoFim(e.fimEm, { testeNaoAssinado: e.testeNaoAssinado });
   const marcado = e.situacao === "MARCADO";
   const fechado = e.situacao === "FECHADO";
   const entradasForam = hoje >= d.entradasAte;
@@ -407,8 +502,10 @@ function passosDoFim(f: FichaDoCliente, e: EncerramentoConsole, hoje: string): P
       sai: ["Registros de entrada"], estado: est(hoje >= d.registrosAte, false),
     },
     {
-      quando: dataBr(e.guardaAte), sub: "5 anos depois", icone: "guardar", titulo: "Fim da guarda",
-      texto: "Tudo o que o T3jus guardou do escritório e dos clientes dele sai 5 anos depois do fim do contrato. Daí em diante, não dá mais para reabrir.",
+      quando: dataBr(e.guardaAte), sub: e.testeNaoAssinado ? "12 meses depois de o acesso fechar" : "5 anos depois do fim", icone: "guardar", titulo: "Fim da guarda",
+      texto: e.testeNaoAssinado
+        ? "Tudo o que o T3jus guardou do escritório e dos clientes dele sai 12 meses depois de o acesso fechar, como dizem os Termos (5.4) para o teste não assinado. Daí em diante, não dá mais para reabrir."
+        : "Tudo o que o T3jus guardou do escritório e dos clientes dele sai 5 anos depois do fim do contrato. Daí em diante, não dá mais para reabrir.",
       sai: ["Clientes", "Atendimentos", "Pedidos de exclusão", "Contatos, endereço e CNPJ", "Notas internas", "Documentos e arquivos", "Histórico do escritório"],
       fica: ["O nome do escritório, no registro de que a guarda terminou"],
       estado: "previsto",
@@ -436,7 +533,10 @@ export function FolhaFim({ f, recarregar }: { f: FichaDoCliente; recarregar: () 
             <h2 id={`${ids}-t`} tabIndex={-1}>
               Fim do contrato
             </h2>
-            <p className="sub">{marcado ? `Nada mudou ainda. As datas abaixo contam a partir de ${dataBr(e.fimEm)}.` : "O que já aconteceu e o que vem, com as datas."}</p>
+            <p className="sub">
+              {marcado ? `Nada mudou ainda. As datas abaixo contam a partir de ${dataBr(e.fimEm)}.` : "O que já aconteceu e o que vem, com as datas."}
+              {e.testeNaoAssinado ? " Esta guarda é a do teste grátis não assinado." : ""}
+            </p>
           </div>
         </div>
         <ol className="fc-linha">

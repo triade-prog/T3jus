@@ -5,6 +5,12 @@
 /** A frase da caixa do convite, guardada em cada aceite (aceites_documentos.frase). */
 export const FRASE_ACEITE_CONVITE = "Li e aceito os Termos de uso e a Política de privacidade.";
 
+/**
+ * A frase da caixa do "Quero assinar" (F2.29, desenho D49, DC22), guardada com o aceite ASSINATURA.
+ * "Em nome do escritório": quem contrata é o escritório. Os Termos se aceitam; a Política se lê.
+ */
+export const FRASE_ACEITE_ASSINATURA = "Li e aceito os Termos de uso em nome do escritório e li a Política de privacidade.";
+
 export type DocumentoAceite = "termos" | "privacidade";
 
 export interface VersaoVigente {
@@ -17,7 +23,11 @@ export interface VersaoVigente {
 /** O que documentos_vigentes() devolve e o abrir do convite repassa. */
 export type DocumentosVigentes = Record<DocumentoAceite, VersaoVigente>;
 
-/** A página fixa de uma versão no site, com a marca de quem abriu (o site mostra o aviso do convite). */
-export function linkDocumento(doc: DocumentoAceite, versao: number, de = "convite"): string {
-  return `https://t3jus.pro/${doc}/v${versao}?de=${de}`;
+/**
+ * A página fixa de uma versão no site, com a marca de quem abriu (o site mostra o aviso do convite).
+ * Com `de = null`, o link vai sem marca: o "Quero assinar" abre o documento numa aba nova, com a
+ * janela aberta na de trás, e o aviso do convite não cabe (revisão do F2.29, mudança 8).
+ */
+export function linkDocumento(doc: DocumentoAceite, versao: number, de: string | null = "convite"): string {
+  return `https://t3jus.pro/${doc}/v${versao}${de ? `?de=${de}` : ""}`;
 }

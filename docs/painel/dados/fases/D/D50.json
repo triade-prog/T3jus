@@ -1,0 +1,12 @@
+{
+  "id": "D50",
+  "texto": "Desenho do teste não assinado (F1.51, F1.57): janela Encerrar com a linha fixa \"Teste grátis não assinado\" e a guarda pela data, a recusa com \"Recarregar a janela\", a ficha, a Carteira › Encerrados, o prazo dos Termos na faixa do Console (também com pedido pendente) e o Portal com \"até {data}\"",
+  "peca": "C1",
+  "refs": [
+    "CO-09",
+    "PT-11"
+  ],
+  "status": "feito",
+  "ordem": 100,
+  "evidencia": "docs/design/aprovadas/teste-ligar/ (index.html, NOTAS.md e capturas em WebP, no computador e no celular); aprovado pela Carol em 04/12/2026 22h26 (horário da Bahia), com as 4 recomendações do NOTAS.md (DC22)."
+}

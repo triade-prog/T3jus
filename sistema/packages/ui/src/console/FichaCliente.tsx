@@ -86,7 +86,14 @@ function Cabecalho({ f, impl, teste = [] }: { f: FichaDoCliente; impl: ConsoleIm
               ) : (
                 <span className="selo selo-implant">{ESTAGIOS.IMPLANTACAO}</span>
               )}
-              <Selos selos={teste} />
+              {f.encerramento?.testeNaoAssinado ? (
+                <span className="selo selo-nao-assinado">
+                  <Icone nome="ampulheta" className="ico" />
+                  Teste não assinado
+                </span>
+              ) : (
+                <Selos selos={teste} />
+              )}
               {onde ? <span>{onde}</span> : null}
               <span className="sep" aria-hidden="true" />
               {f.escritorio.cnpj ? <span className="num">{formatarCnpj(f.escritorio.cnpj)}</span> : <span>CNPJ não informado</span>}
@@ -496,13 +503,15 @@ function Lateral({ f, nota }: { f: FichaDoCliente; nota: Nota | null }) {
   );
 }
 
-export function FichaCliente({ id, aba, editar, mudar, cadastrado, consulta, concluir }: {
+export function FichaCliente({ id, aba, editar, mudar, encerrar, cadastrado, consulta, concluir }: {
   id: string;
   aba: AbaFicha;
   /** Abrir a aba Ficha já editando (atalho de "Sem contato"). */
   editar?: boolean;
   /** Abrir a janela de mudar o estágio (atalho do cabeçalho). */
   mudar?: boolean;
+  /** Abrir a janela de encerrar o contrato (atalho da faixa do teste que acabou, D50.7). */
+  encerrar?: boolean;
   /** Escritório recém-cadastrado: mostra o aviso uma vez. */
   cadastrado?: boolean;
   /** Abrir a aba Assinatura já na janela de só consulta (atalho da fatura em atraso). */
@@ -649,7 +658,7 @@ export function FichaCliente({ id, aba, editar, mudar, cadastrado, consulta, con
           ) : aba === "ficha" ? (
             <AbaFichaDados f={f} nota={nota} recarregar={recarregar} editarAoAbrir={editar} />
           ) : aba === "contrato" ? (
-            <AbaContrato f={f} recarregar={recarregar} mudarAoEntrar={mudar} implantacaoAberta={!!impl && "dados" in impl && impl.dados.implantacao?.estado === "ABERTA"} />
+            <AbaContrato f={f} recarregar={recarregar} mudarAoEntrar={mudar} encerrarAoEntrar={encerrar} implantacaoAberta={!!impl && "dados" in impl && impl.dados.implantacao?.estado === "ABERTA"} />
           ) : aba === "equipe" ? (
             <AbaEquipe f={f} eu={sessao?.pessoaId ?? null} recarregar={recarregar} />
           ) : aba === "implantacao" ? (

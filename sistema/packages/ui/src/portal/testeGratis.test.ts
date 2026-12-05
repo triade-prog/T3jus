@@ -2,10 +2,10 @@
 // faturas, com o exemplo do desenho aprovado (docs/design/aprovadas/teste-gratis, D42): Ribeiro &
 // Matos, sócia dona Marina Ribeiro, dia 1 em 27/11/2026 e último dia quinta-feira, 03/12/2026.
 import { describe, expect, it } from "vitest";
-import { travadoPeloTeste, type TestePortal } from "@t3jus/domain";
+import { FRASE_ACEITE_ASSINATURA, travadoPeloTeste, type TestePortal } from "@t3jus/domain";
 import {
-  diaCurto, diaLongoPortal, diasEntre, falarCom, ladoDoPlano, linhaDosDias, mostraBoasVindas, peSemFatura, primeiraFatura, quandoPediu, textoBoasVindas,
-  tiraDoTeste,
+  diaCurto, diaLongoPortal, diasEntre, falarCom, ladoDoPlano, linhaDosDias, mostraBoasVindas, partesFraseAceite, peSemFatura, primeiraFatura, quandoPediu,
+  textoBoasVindas, tiraDoTeste, versoesVigentes,
 } from "./testeGratis.ts";
 
 type Datado = Exclude<TestePortal, { situacao: "AGUARDANDO_LIBERACAO" }>;
@@ -168,5 +168,23 @@ describe("CO-09: Plano e faturas antes da assinatura (portal-escritorio.html)", 
     expect(peSemFatura("teste", noDia(32))).toBe("Nenhuma fatura ainda. Durante o teste, nada é cobrado; as faturas aparecem aqui depois da assinatura.");
     expect(peSemFatura("assinado", noDia(32))).toBe("Nenhuma fatura ainda. A primeira, de janeiro de 2027, é emitida em 04/12/2026.");
     expect(peSemFatura("acabou", noDia(34))).toBe("Nenhuma fatura. Sem assinatura, nada é cobrado.");
+  });
+});
+
+describe("SC-04 a caixa do aceite no Quero assinar (F2.29, D49)", () => {
+  it("SC-04 o texto da caixa é a frase gravada com o aceite, com os dois nomes à parte para os links", () => {
+    const f = partesFraseAceite();
+    expect(f.antes + f.termos + f.meio + f.privacidade + f.depois).toBe(FRASE_ACEITE_ASSINATURA);
+    expect([f.antes, f.meio, f.depois]).toEqual(["Li e aceito os ", " em nome do escritório e li a ", "."]);
+  });
+
+  it("SC-04 as versões vêm do servidor (documentos_vigentes ou o detalhe da recusa); sem as duas, nada", () => {
+    const vig = { termos: { versao: 2, vigencia: "2026-12-16", sha256: "a" }, privacidade: { versao: 1, vigencia: "2026-12-01", sha256: "b" } };
+    expect(versoesVigentes(vig)).toEqual({ termos: 2, privacidade: 1 });
+    expect(versoesVigentes({ motivo: "TERMOS_DESATUALIZADOS", ...vig })).toEqual({ termos: 2, privacidade: 1 });
+    expect(versoesVigentes({ termos: { versao: 2 } })).toBeNull();
+    expect(versoesVigentes({ termos: { versao: "2" }, privacidade: { versao: 1 } })).toBeNull();
+    expect(versoesVigentes({ termos: { versao: 0 }, privacidade: { versao: 1 } })).toBeNull();
+    expect(versoesVigentes(null)).toBeNull();
   });
 });

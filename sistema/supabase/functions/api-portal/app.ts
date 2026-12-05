@@ -38,7 +38,7 @@ import {
   encerrarCasoSchema,
   filtroLembretesSchema, pedidoDispensaSchema, registrarResultadoSchema, type ListaLembretes, type MudancaLembrete, type ResumoLembretes,
   diaBrasilia,
-  queroAssinarSchema,
+  queroAssinarSchema, FRASE_ACEITE_ASSINATURA, type DocumentosVigentes,
 } from "@t3jus/domain";
 import type { Context } from "hono";
 import type { AdminAuth } from "../_shared/auth.ts";
@@ -169,6 +169,11 @@ export function criarApiPortal(segredo: string | undefined, deps: DepsPortal) {
     return c.json({ escritorioAtual: escritorioId });
   });
 
+  // As versões em vigor dos Termos e da Política (F2.29, SC-04): a janela "Quero assinar" monta os
+  // links e a linha "Em vigor" por elas e as devolve no pedido. Com sessão e sem escritório, porque
+  // não dependem dele (revisão do plano, mudança 1).
+  app.get("/v1/sessao/documentos", async (c) => c.json(await deps.banco.rpc<DocumentosVigentes>("documentos_vigentes", {})));
+
   // O escritório em que a pessoa está agora: o escolhido na sessão, ainda com vínculo ativo.
   for (const rota of ["/v1/escritorio", "/v1/escritorio/*"]) app.use(rota, exigirEscritorio(deps));
   // O escritório da sessão, com o que a moldura precisa: as áreas da pessoa e se ela é o
@@ -226,8 +231,12 @@ export function criarApiPortal(segredo: string | undefined, deps: DepsPortal) {
   // devolve o mesmo pedido. Não muda a trava do dia 8 nem a cobrança.
   app.post("/v1/escritorio/assinatura/quero-assinar", async (c) => {
     const d = await lerCorpo(c, queroAssinarSchema);
+    // F2.29 (SC-04): as versões que a janela mostrou e a frase da caixa, que vem do servidor (nunca do
+    // corpo). Sem conferência aqui: não há senha a proteger, e o banco confere ao gravar o aceite
+    // (TERMOS_DESATUALIZADOS, com as versões em vigor no detalhe).
     return c.json(await deps.banco.rpc("portal_quero_assinar", {
-      p_pessoa: c.get("sessao").pessoaId, p_escritorio: c.get("escritorioId"), p_dados: { recado: d.recado ?? null },
+      p_pessoa: c.get("sessao").pessoaId, p_escritorio: c.get("escritorioId"),
+      p_dados: { recado: d.recado ?? null, versaoTermos: d.versaoTermos, versaoPrivacidade: d.versaoPrivacidade, frase: FRASE_ACEITE_ASSINATURA },
     }));
   });
 

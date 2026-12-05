@@ -211,14 +211,14 @@ function AvisoFim({ e, aoBaixar }: { e: EscritorioPortal; aoBaixar: () => void }
         </h2>
         {urgente ? (
           <p className="fc-txt">
-            Em <b>{diaBr(d.acessoFechaEm)}</b>, o acesso ao Portal fecha para toda a equipe; os dados ficam guardados pelo T3jus por 5 anos.{" "}
+            Em <b>{diaBr(d.acessoFechaEm)}</b>, o acesso ao Portal fecha para toda a equipe; os dados ficam guardados pelo T3jus até {diaBr(d.guardaAte)}.{" "}
             {baixados ? "Os dados já foram baixados." : e.dono ? "Você ainda não baixou os dados." : `${dona ?? "O sócio dono"}, quem cuida do escritório, ainda não baixou os dados.`}
           </p>
         ) : (
           <p className="fc-txt">
             Até <b>{diaBr(d.consultaAte)}</b>, o Portal fica só para consulta: dá para ver tudo e baixar os dados, mas ninguém cria nem muda nada. Em{" "}
-            <b>{diaBr(d.acessoFechaEm, true)}</b>, o acesso fecha para toda a equipe. Os dados ficam guardados pelo T3jus por 5 anos, e o escritório pode pedir uma
-            cópia nesse período pelo contato do T3jus.
+            <b>{diaBr(d.acessoFechaEm)}</b>, o acesso fecha para toda a equipe. Os dados ficam guardados pelo T3jus até {diaBr(d.guardaAte)}, e o escritório pode
+            pedir uma cópia até lá pelo contato do T3jus.
           </p>
         )}
         <p className="fc-datas">

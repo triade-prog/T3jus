@@ -287,10 +287,43 @@ test.describe("Console: o quadro do teste na aba Assinatura", () => {
     await simular(page, rotas(acabou));
     await abrir(page);
     await expect(page.getByRole("heading", { name: /^O teste acabou em .* sem assinatura\. Proposta: encerrar como fim de contrato\.$/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Encerrar o contrato" })).toHaveAttribute("href", `/clientes/${RIBEIRO.id}/contrato`);
+    // F1.51 e F2.23 (D50.7): o botão abre a janela de encerrar direto, e o prazo dos Termos é o último dia + 30.
+    await expect(page.getByRole("link", { name: "Encerrar o contrato" })).toHaveAttribute("href", `/clientes/${RIBEIRO.id}/contrato?encerrar=1`);
+    await expect(page.locator(".tg-faixa .selo-atencao")).toHaveText(`Encerrar até ${br(dia(27))} · prazo dos Termos`);
     await expect(page.getByRole("button", { name: "Prorrogar e devolver a escrita" })).toBeVisible();
     await expect(page.getByText(/não saiu: o dia do aviso passou sem o envio/)).toBeVisible();
     await expect(page.getByText(`${dm(dia(-1))}: só consulta`)).toBeAttached();
+    await semViolacoes(page);
+  });
+
+  // F2.23 (D50.7, b, c e d): o prazo dos Termos vencido, e o prazo na faixa do pedido "Quero assinar".
+  const acabouEm = (fim: number, o: Record<string, unknown> = {}) =>
+    bloco({ situacao: "ACABOU", inicio: dia(fim - 6), fim: dia(fim), soConsultaDesde: dia(fim + 1), diaAtual: null, faltamDias: null, diasSoConsulta: -fim,
+      fimOriginal: dia(fim), avisosPrevistos: [], ...o });
+
+  test("F2.23: prazo dos Termos vencido, a faixa fica urgente com os dias escritos, sem violações", async ({ page }) => {
+    await simular(page, rotas(acabouEm(-31)));
+    await abrir(page);
+    await expect(page.getByRole("heading", { name: `O prazo dos Termos para encerrar passou em ${br(dia(-1))}. Encerre como fim de contrato.` })).toBeVisible();
+    await expect(page.locator(".tg-faixa .selo-urgente")).toHaveText("Prazo vencido há 1 dia");
+    await expect(page.locator(".tg-faixa")).toContainText("os Termos (5.4) pedem o encerramento em até 30 dias");
+    await expect(page.getByRole("link", { name: "Encerrar o contrato" })).toHaveAttribute("href", `/clientes/${RIBEIRO.id}/contrato?encerrar=1`);
+    await semViolacoes(page);
+  });
+
+  test("F2.23: com Quero assinar pendente, a faixa do pedido mostra o prazo, no prazo e vencido", async ({ page }) => {
+    await simular(page, rotas(acabouEm(-3, { pedido: PEDIDO })));
+    await abrir(page);
+    await expect(page.locator(".tg-faixa .selo-atencao")).toHaveText(`Confirmar ou encerrar até ${br(dia(27))} · prazo dos Termos`);
+    await expect(page.locator(".tg-faixa")).toContainText("Se não houver assinatura até o prazo, encerre como fim de contrato.");
+    await semViolacoes(page);
+  });
+
+  test("F2.23: com Quero assinar pendente e o prazo vencido, confirmar ou encerrar hoje", async ({ page }) => {
+    await simular(page, rotas(acabouEm(-32, { pedido: PEDIDO })));
+    await abrir(page);
+    await expect(page.locator(".tg-faixa .selo-urgente")).toHaveText(`Prazo dos Termos vencido em ${br(dia(-2))}`);
+    await expect(page.locator(".tg-faixa")).toContainText("Confirme hoje com Marina Ribeiro ou encerre como fim de contrato: a guarda fica certa nos dois casos.");
     await semViolacoes(page);
   });
 
