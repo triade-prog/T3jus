@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { documentosVigencia } from "../config";
 import { documento, somarDias, transicao, versaoAtual, versoes } from "./documentos";
 
-const VIG2 = "15 de dezembro de 2026";
+const VIG2 = "5 de dezembro de 2026";
 
 describe("SC-04 documentos do T3jus", () => {
   it("SC-04 cada documento tem as versões 1 e 2; a 2 em vigor com a data do cabeçalho, a 1 com a constante única", () => {
@@ -23,14 +23,14 @@ describe("SC-04 documentos do T3jus", () => {
     expect(somarDias("1º de fevereiro de 2027", -1)).toBe("31 de janeiro de 2027");
     expect(somarDias("31 de janeiro de 2027", 1)).toBe("1º de fevereiro de 2027");
     expect(() => somarDias("[VIGÊNCIA]", 1)).toThrow();
-    expect(transicao(VIG2)).toEqual({ ate: "14 de dezembro de 2026", ateClientes: "13 de janeiro de 2027", clientes: "14 de janeiro de 2027" });
+    expect(transicao(VIG2)).toEqual({ ate: "4 de dezembro de 2026", ateClientes: "3 de janeiro de 2027", clientes: "4 de janeiro de 2027" });
     for (const doc of ["termos", "privacidade"] as const) {
       const v1 = documento(doc, 1, true);
-      expect(v1.ate).toBe("14 de dezembro de 2026");
-      expect(v1.seguinte).toEqual({ vigencia: VIG2, ateClientes: "13 de janeiro de 2027" });
+      expect(v1.ate).toBe("4 de dezembro de 2026");
+      expect(v1.seguinte).toEqual({ vigencia: VIG2, ateClientes: "3 de janeiro de 2027" });
       expect(documento(doc).seguinte).toBeUndefined();
       const registro = documento(doc).secoes.find((s) => s.id === "mudancas")!.html;
-      expect(registro).toContain(`antes de ${VIG2}, vale a partir de 14 de janeiro de 2027`);
+      expect(registro).toContain(`antes de ${VIG2}, vale a partir de 4 de janeiro de 2027`);
       expect(registro).toContain("1º de dezembro de 2026");
       expect(registro.indexOf("Versão 2")).toBeLessThan(registro.indexOf("Versão 1"));
     }

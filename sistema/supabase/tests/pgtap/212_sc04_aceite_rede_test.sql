@@ -49,7 +49,7 @@ select ok(exists (select 1 from pg_constraint where conrelid = 'aceites_document
                    and pg_get_constraintdef(oid) like '%navegador%300%'), 'F2.30: a check do navegador (até 300, sem controle)');
 select is((select (documentos_vigentes() -> 'termos' ->> 'versao') || '|' || (documentos_vigentes() -> 'privacidade' ->> 'versao')), '2|2',
   'SC-04: Termos e Política na versão 2 (1215)');
-select is((select array_agg(distinct d ->> 'vigencia') from jsonb_each(documentos_vigentes()) e (k, d)), array['2026-12-15'],
+select is((select array_agg(distinct d ->> 'vigencia') from jsonb_each(documentos_vigentes()) e (k, d)), array['2026-12-05'],
   'SC-04: a vigência da versão 2 é a do cabeçalho dos v2.md');
 select ok((select o_que like '%endereço de rede e navegador%' and base_legal like '%art. 7º, VI%' and base_legal like '%art. 7º, V)%'
              and prazo like '%no teste grátis não assinado, 12 meses depois de o acesso fechar%' and situacao = 'APROVADO' and not exportar

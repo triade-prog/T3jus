@@ -15,7 +15,7 @@
 --  * configuracoes passa às versões 2: o convite e o "Quero assinar" mostram e conferem a v2 a partir
 --    desta migration. A coleta do endereço começa junto com a Política que a anuncia.
 --
--- A vigência (2026-12-15) é a do cabeçalho vigencia: dos v2.md, e o sha-256 é o dos arquivos, byte a
+-- A vigência (2026-12-05) é a do cabeçalho vigencia: dos v2.md, e o sha-256 é o dos arquivos, byte a
 -- byte (scripts/conferir-documentos.mjs, chamado pelo test-db.sh, confere). Se a publicação mudar de
 -- dia, ou se um ponto a confirmar da Política for preenchido, o v2.md muda e esta migration muda junto
 -- (vigência e sha-256), antes de colar.
@@ -98,10 +98,10 @@ update inventario_dados
 -- 4. A versão 2 em vigor
 
 update configuracoes set valor = '2' where chave = 'termos_versao';
-update configuracoes set valor = '"2026-12-15"' where chave = 'termos_vigencia';
-update configuracoes set valor = '"6900b601c0cede4be717d0ab49ab2d6a543e808f359a40505d1801fdb5afafd8"' where chave = 'termos_sha256';
+update configuracoes set valor = '"2026-12-05"' where chave = 'termos_vigencia';
+update configuracoes set valor = '"aff5dabb63e57220a63d48fc5193eeb9ec55891029114bf36dc941cbd05a5d3f"' where chave = 'termos_sha256';
 update configuracoes set valor = '2' where chave = 'privacidade_versao';
-update configuracoes set valor = '"2026-12-15"' where chave = 'privacidade_vigencia';
-update configuracoes set valor = '"f15ba8866f766710045059cee01116b51a0de38520dd1a07b7f7ad921fbcef7e"' where chave = 'privacidade_sha256';
+update configuracoes set valor = '"2026-12-05"' where chave = 'privacidade_vigencia';
+update configuracoes set valor = '"35f23911b914c08b821792de9520ee1c81061c74154a789e09789e079a398bf9"' where chave = 'privacidade_sha256';
 
 call fechar_acesso();
