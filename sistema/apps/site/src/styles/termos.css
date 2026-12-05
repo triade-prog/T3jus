@@ -1,7 +1,8 @@
 /* Termos de uso e Política de privacidade (t3jus.pro/termos, /privacidade e as versões fixas /v1).
    Copiado do desenho aprovado (docs/design/aprovadas/site-termos/_fonte/termos.css), sem a faixa
    do desenho e sem as etiquetas de "a confirmar" e de frase condicionada, que não vão ao ar.
-   A linha do tempo do teste tem 4 passos: o do encerramento saiu com o item que depende de P12.
+   A linha do tempo do teste é por versão (--n passos): 4 na v1 e 5 na v2, com o encerramento do
+   teste não assinado em âmbar (cA), do desenho D51.1 (docs/design/aprovadas/teste-ligar).
    O resto vem de site.css e paginas.css. */
 
 /* ---------- cabeçalho do documento ---------- */
@@ -83,13 +84,14 @@
 
 /* linha do tempo do teste grátis (ilustração do texto da seção 5) */
 .tempo{margin:22px 0 6px;padding:22px 22px 18px;background:var(--sal-2);border-radius:14px;max-width:none}
-.tempo ol{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;position:relative}
+.tempo ol{display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:12px;position:relative}
 .tempo ol::before{content:"";position:absolute;left:22px;right:22px;top:21px;height:2px;background:linear-gradient(90deg,var(--vinho),var(--vinho-2) 30%,var(--ambar) 55%,var(--ambar-2) 78%,var(--ambar-3))}
 .tempo li{position:relative;font-size:14px;line-height:1.45}
 .tempo .d{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:500 16px/1 var(--serifa);background:var(--vinho);color:var(--papel);box-shadow:0 0 0 4px var(--sal-2)}
-.tempo li:nth-child(2) .d{background:var(--vinho-2)}
-.tempo li:nth-child(3) .d{background:var(--ambar-2);color:var(--tinta)}
-.tempo li:nth-child(4) .d{background:var(--papel);color:var(--vinho);box-shadow:0 0 0 4px var(--sal-2),inset 0 0 0 1.5px var(--vinho-4)}
+.tempo .c2 .d{background:var(--vinho-2)}
+.tempo .cA .d{background:var(--ambar);color:var(--tinta)}
+.tempo .cB .d{background:var(--ambar-2);color:var(--tinta)}
+.tempo .cP .d{background:var(--papel);color:var(--vinho);box-shadow:0 0 0 4px var(--sal-2),inset 0 0 0 1.5px var(--vinho-4)}
 .tempo .d .ico{width:19px;height:19px}
 .tempo b{display:block;margin-top:12px;font-weight:600;color:var(--vinho-escuro);font-size:14px}
 .tempo span{display:block;color:var(--tinta-2);font-size:13.5px}

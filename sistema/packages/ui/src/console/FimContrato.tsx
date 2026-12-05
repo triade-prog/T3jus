@@ -242,10 +242,10 @@ function LinhaTeste({ t }: { t: TesteConsole }) {
       );
     const texto =
       s === "ACABOU"
-        ? `O teste acabou ${t.fim ? `em ${diaComSemana(t.fim)}, ` : ""}sem assinatura. Pelos Termos (5.4), os dados ficam guardados 12 meses depois de o acesso fechar.`
+        ? `O teste acabou ${t.fim ? `em ${diaComSemana(t.fim)}, ` : ""}sem assinatura. Pelos Termos (5.5), os dados ficam guardados 12 meses depois de o acesso fechar.`
         : s === "EM_TESTE"
-          ? `O escritório está em teste (dia ${t.diaAtual ?? 1} de ${t.totalDias ?? 7}${t.fim ? `, até ${diaMesTeste(t.fim)}` : ""}) e desiste antes de assinar. Pelos Termos (5.4), sem assinatura os dados ficam guardados 12 meses depois de o acesso fechar.`
-          : `O teste ${s === "REPETIDO" ? "repetido não foi liberado" : "ainda não começou"} e o escritório sai sem assinar. Pelos Termos (5.4), sem assinatura os dados ficam guardados 12 meses depois de o acesso fechar.`;
+          ? `O escritório está em teste (dia ${t.diaAtual ?? 1} de ${t.totalDias ?? 7}${t.fim ? `, até ${diaMesTeste(t.fim)}` : ""}) e desiste antes de assinar. Pelos Termos (5.5), sem assinatura os dados ficam guardados 12 meses depois de o acesso fechar.`
+          : `O teste ${s === "REPETIDO" ? "repetido não foi liberado" : "ainda não começou"} e o escritório sai sem assinar. Pelos Termos (5.5), sem assinatura os dados ficam guardados 12 meses depois de o acesso fechar.`;
     return (
       <div className="fc-linha-fixa">
         <span className="fc-disco" aria-hidden="true">
@@ -504,7 +504,7 @@ function passosDoFim(f: FichaDoCliente, e: EncerramentoConsole, hoje: string): P
     {
       quando: dataBr(e.guardaAte), sub: e.testeNaoAssinado ? "12 meses depois de o acesso fechar" : "5 anos depois do fim", icone: "guardar", titulo: "Fim da guarda",
       texto: e.testeNaoAssinado
-        ? "Tudo o que o T3jus guardou do escritório e dos clientes dele sai 12 meses depois de o acesso fechar, como dizem os Termos (5.4) para o teste não assinado. Daí em diante, não dá mais para reabrir."
+        ? "Tudo o que o T3jus guardou do escritório e dos clientes dele sai 12 meses depois de o acesso fechar, como dizem os Termos (5.5) para o teste não assinado. Daí em diante, não dá mais para reabrir."
         : "Tudo o que o T3jus guardou do escritório e dos clientes dele sai 5 anos depois do fim do contrato. Daí em diante, não dá mais para reabrir.",
       sai: ["Clientes", "Atendimentos", "Pedidos de exclusão", "Contatos, endereço e CNPJ", "Notas internas", "Documentos e arquivos", "Histórico do escritório"],
       fica: ["O nome do escritório, no registro de que a guarda terminou"],

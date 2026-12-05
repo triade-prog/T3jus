@@ -24,7 +24,7 @@ import type { Portador, ProvedorAuth, SessaoAuth } from "./auth.ts";
 import { ErroBanco, type Banco } from "./banco.ts";
 import { apagarCookie, gravarCookie, lerCookie } from "./cookies.ts";
 import { base64url, deBase64url, sha256Hex } from "./cripto.ts";
-import { ipDaChamada } from "./repasse.ts";
+import { ipDaChamada, navegadorDaChamada } from "./repasse.ts";
 import { claimsJwt, claimsSemValidar } from "./jwt.ts";
 import { registrar } from "./registro.ts";
 import type { ConferirVazada } from "./senha.ts";
@@ -404,7 +404,11 @@ export function criarSessao(cfg: ConfigSistema, deps: DepsSessao) {
         p_pessoa: s.userId,
         p_nome: d.nome,
         p_sistema: cfg.sistema.toUpperCase(),
-        p_dados: { versaoTermos: d.versaoTermos ?? null, versaoPrivacidade: d.versaoPrivacidade ?? null, frase: FRASE_ACEITE_CONVITE },
+        // F2.30: o endereço de rede e o navegador que o repasse gravou entram no registro do aceite (1215).
+        p_dados: {
+          versaoTermos: d.versaoTermos ?? null, versaoPrivacidade: d.versaoPrivacidade ?? null, frase: FRASE_ACEITE_CONVITE,
+          ip: ipDaChamada(c.req.raw.headers), navegador: navegadorDaChamada(c.req.raw.headers),
+        },
       });
       c.header("set-cookie", apagarCookie(cfg.cookieLink), { append: true });
       const temAcesso = s.refreshToken !== "" && (await deps.banco.rpc<boolean>(cfg.funcaoAcesso, { p_pessoa: s.userId }));

@@ -2,7 +2,7 @@
 // versão, a vigência e o sha-256 do banco; um arquivo mudado, uma versão nova sem migration ou uma
 // data diferente falham com o que fazer.
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -10,8 +10,16 @@ import { describe, expect, it } from "vitest";
 import { conferirDocumento, conferirDocumentos, dataIso } from "../scripts/conferir-documentos.mjs";
 
 const SITE = join(import.meta.dirname, "../apps/site");
-const MIGRATION = readFileSync(join(import.meta.dirname, "../supabase/migrations/1210_aceite_documentos.sql"), "utf8");
-const doBanco = (chave: string) => MIGRATION.match(new RegExp(`\\('${chave}', '"?([^"']+)"?'`))![1]!;
+// O valor de cada chave na última migration que a grava: o insert da 1210 ou um update depois (1215, v2).
+const PASTA_MIGRATIONS = join(import.meta.dirname, "../supabase/migrations");
+const MIGRATIONS = readdirSync(PASTA_MIGRATIONS).filter((n) => n.endsWith(".sql")).sort().map((n) => readFileSync(join(PASTA_MIGRATIONS, n), "utf8"));
+const doBanco = (chave: string) => {
+  let valor: string | undefined;
+  for (const sql of MIGRATIONS) {
+    for (const m of sql.matchAll(new RegExp(`\\('${chave}', '"?([^"']+)"?'|set valor = '"?([^"']+)"?' where chave = '${chave}'`, "g"))) valor = m[1] ?? m[2];
+  }
+  return valor!;
+};
 const VIGENTES = Object.fromEntries(["termos", "privacidade"].map((d) => [d, {
   versao: Number(doBanco(`${d}_versao`)), vigencia: doBanco(`${d}_vigencia`), sha256: doBanco(`${d}_sha256`),
 }]));
@@ -24,7 +32,7 @@ function pasta(arquivos: Record<string, string>) {
 const sha = (t: string) => createHash("sha256").update(t).digest("hex");
 
 describe("SC-04 conferência dos Termos e da Política com o banco", () => {
-  it("SC-04 a migration 1210 bate com os arquivos do site", () => {
+  it("SC-04 as migrations (1210 e a 1215, da v2) batem com os arquivos do site", () => {
     expect(conferirDocumentos(VIGENTES, SITE)).toEqual([]);
   });
 

@@ -33,6 +33,8 @@ const DESC: Record<Documento, string> = {
   privacidade: "Como o T3jus trata dados pessoais: o que decide, o que trata pelo escritório, com quem compartilha, por quanto tempo guarda e como pedir.",
 };
 const titulo = `${TITULO[doc]}${fixa ? `, versão ${d.versao}` : ""} · T3jus`;
+// Versão antiga: "valeu de X a Y", com até quando vale para quem já era cliente (D51.2).
+const valeu = `valeu de ${d.vigencia}${d.ate ? ` a ${d.ate}` : ""}${d.seguinte ? ` (até ${d.seguinte.ateClientes} para quem já era cliente)` : ""}`;
 const rotulo = (s: { n: string; titulo: string }) => (s.n ? `${s.n}. ` : "") + s.titulo;
 ---
 <Base titulo={titulo} descricao={DESC[doc]} rota={rota}>
@@ -46,8 +48,9 @@ const rotulo = (s: { n: string; titulo: string }) => (s.n ? `${s.n}. ` : "") + s
 <h1>{TITULO[doc]} <i>do T3jus</i></h1><span class="fio" aria-hidden="true"></span>
 {antiga ? (
   <>
-  <p class="versao"><span><b>Versão {d.versao}</b></span><span class="sep" aria-hidden="true"></span><span>valeu de {d.vigencia}{d.ate ? ` a ${d.ate}` : ""}</span></p>
-  <div class="aviso-doc" role="note"><Fragment set:html={ico("historico")} /><span><b>Esta é uma versão antiga, guardada como foi publicada.</b> Ela não vale mais. <a href={`/${doc}`}>Ler a versão {atual}, em vigor</a>.</span></div>
+  <p class="versao"><span><b>Versão {d.versao}</b></span><span class="sep" aria-hidden="true"></span><span>{valeu}</span></p>
+  {/* Texto estático, verdadeiro antes e depois do dia em que a versão seguinte passa a valer para quem já era cliente (D51.2). */}
+  <div class="aviso-doc" role="note"><Fragment set:html={ico("historico")} /><span><b>Esta é uma versão antiga, guardada como foi publicada.</b> {d.seguinte ? `Para escritórios que já eram clientes antes de ${d.seguinte.vigencia}, esta versão vale até ${d.seguinte.ateClientes}; para os demais, valeu até ${d.ate}.` : "Ela não vale mais."} <a href={`/${doc}`}>Ler a versão {atual}, em vigor</a>.</span></div>
   </>
 ) : (
   <>
@@ -87,7 +90,7 @@ const rotulo = (s: { n: string; titulo: string }) => (s.n ? `${s.n}. ` : "") + s
   </section>
 ))}
 <aside class="outro-doc" aria-label="Outro documento"><p><span class="sobretitulo">Leia também</span><b>{TITULO[outro]}</b>{outro === "privacidade" ? "Como o T3jus trata dados pessoais, com quem compartilha e por quanto tempo guarda." : "O contrato entre o T3jus e o escritório. A Política faz parte dele."}</p><a class="btn btn-claro" href={linkOutro}>Ler {outro === "privacidade" ? "a Política" : "os Termos"}<Fragment set:html={ico("dir")} /></a></aside>
-<p class="so-imp imp-pe">{TITULO[doc]} do T3jus · Versão {d.versao} · {antiga ? `valeu de ${d.vigencia}${d.ate ? ` a ${d.ate}` : ""}` : `em vigor desde ${d.vigencia}`} · Texto fixo desta versão em {enderecoFixo}</p>
+<p class="so-imp imp-pe">{TITULO[doc]} do T3jus · Versão {d.versao} · {antiga ? valeu : `em vigor desde ${d.vigencia}`} · Texto fixo desta versão em {enderecoFixo}</p>
 </article>
 </div></div></main>
 <div class="copiado" role="status" aria-live="polite">Link da seção copiado</div>

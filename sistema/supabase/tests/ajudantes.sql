@@ -136,3 +136,14 @@ as $$
     'versaoPrivacidade', public.documentos_vigentes() -> 'privacidade' -> 'versao',
     'frase', 'Li e aceito os Termos de uso em nome do escritório e li a Política de privacidade.'))
 $$;
+
+-- O corpo do aceite do convite (F2.14, 1210) com as versões em vigor e a frase da caixa
+-- (FRASE_ACEITE_CONVITE), para os testes não fixarem a versão (teste-ligar, revisão, mudança 7).
+create function teste.convite_dados() returns jsonb
+language sql
+as $$
+  select jsonb_build_object(
+    'versaoTermos', public.documentos_vigentes() -> 'termos' -> 'versao',
+    'versaoPrivacidade', public.documentos_vigentes() -> 'privacidade' -> 'versao',
+    'frase', 'Li e aceito os Termos de uso e a Política de privacidade.')
+$$;

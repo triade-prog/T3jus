@@ -5,7 +5,8 @@
     "SC-04",
     "CO-09"
   ],
-  "status": "pendente",
+  "status": "feito",
   "ordem": 430,
-  "nota": "Só o merge. O Portal publica na Vercel no merge, e a janela passa a pedir as versões em GET /v1/sessao/documentos, que só existe na api-portal nova: até o P45, a janela mostra \"Não deu para carregar os Termos de uso e a Política de privacidade\" e não envia o pedido. Ninguém é afetado, porque o teste está desligado (teste_gratis_ligado = false, com_teste = 0). A 1212 e a api-portal ficam no P45 (revisão do teste-ligar, sugestão S2: a api-portal publicada uma vez só)."
+  "nota": "Só o merge. O Portal publica na Vercel no merge, e a janela passa a pedir as versões em GET /v1/sessao/documentos, que só existe na api-portal nova: até o P45, a janela mostra \"Não deu para carregar os Termos de uso e a Política de privacidade\" e não envia o pedido. Ninguém é afetado, porque o teste está desligado (teste_gratis_ligado = false, com_teste = 0). A 1212 e a api-portal ficam no P45 (revisão do teste-ligar, sugestão S2: a api-portal publicada uma vez só).",
+  "evidencia": "Merge do PR #267 (F2.29 com a 1212, F1.51, F1.57 e F2.23 com a 1213) na main cca8892 em 04/12/2026, por volta das 23h21 (horário da Bahia). A 1212 e a api-portal ficam no P45."
 }

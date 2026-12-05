@@ -7,5 +7,5 @@
   ],
   "status": "pendente",
   "ordem": 320,
-  "nota": "Veio da revisão do plano do D48 (docs/design/aprovadas/site-grupo-triade/REVISAO.md). O JSON-LD do Início (parentOrganization) só entra se a Carol confirmar que o vínculo com o grupo é formal."
+  "nota": "Veio da revisão do plano do D48 (docs/design/aprovadas/site-grupo-triade/REVISAO.md). O JSON-LD do Início (parentOrganization) só entra se a Carol confirmar que o vínculo com o grupo é formal. Na Política v2 (PR-E do teste-ligar), a seção 6 diz que o T3jus não compartilha dados com as outras empresas do Grupo Tríade (resposta da Carol em 05/12/2026). Falta só o JSON-LD, se o vínculo formal for confirmado."
 }

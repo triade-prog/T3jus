@@ -4,6 +4,8 @@
 -- Portal (papel, versão, código, frase), a versão desatualizada recusada sem gravar nada, o Console
 -- sem aceite, a repetição, o aceite com o Portal só para consulta, o escritório do convite nunca
 -- fechado, fora dos 6 meses dos registros de entrada, o fim da guarda e a função de 3 argumentos fora.
+-- As versões vêm de documentos_vigentes(), nunca fixas (revisão do teste-ligar, mudança 7): a 1215
+-- passou à versão 2 sem mudar este arquivo. O endereço de rede e o navegador estão na 212.
 begin;
 select plan(58);
 
@@ -54,9 +56,11 @@ select set_config('t3jus.mudando_contrato', 'on', true);
 update escritorios set contrato_fim_em = hoje_brasilia() - 40 where id = (select jatoba from c);
 select set_config('t3jus.mudando_contrato', '', true);
 
-create function pg_temp.dados(p_termos jsonb, p_privacidade jsonb) returns jsonb language sql as $$
-  select jsonb_strip_nulls(jsonb_build_object('versaoTermos', p_termos, 'versaoPrivacidade', p_privacidade,
-           'frase', 'Li e aceito os Termos de uso e a Política de privacidade.')) $$;
+-- A versão em vigor de cada documento mais um desvio (0 = a em vigor).
+create function pg_temp.v(p_doc text) returns integer language sql as $$ select (documentos_vigentes() -> p_doc ->> 'versao')::int $$;
+create function pg_temp.dados(p_mais_termos integer, p_mais_privacidade integer) returns jsonb language sql as $$
+  select jsonb_build_object('versaoTermos', pg_temp.v('termos') + p_mais_termos, 'versaoPrivacidade', pg_temp.v('privacidade') + p_mais_privacidade,
+           'frase', 'Li e aceito os Termos de uso e a Política de privacidade.') $$;
 create function pg_temp.aceitar(p_pessoa uuid, p_nome text, p_sistema text, p_dados jsonb) returns jsonb language sql as $$
   select teste.erro(format('select aceitar_convite(%L, %L, %L, %L)', p_pessoa, p_nome, p_sistema, p_dados)) $$;
 create function pg_temp.aceites(p_pessoa uuid) returns integer language sql as $$
@@ -78,13 +82,13 @@ select is((select array_agg(tgname::text order by tgname) from pg_trigger where 
   array['aceites_somente_insercao', 'contrato_aceita_escrita'], 'a trava de só consulta e só inserção, sem controle de edição (a linha não muda)');
 select ok(exists (select 1 from pg_index where indrelid = 'aceites_documentos'::regclass and indisunique and indnkeyatts = 6),
   'índice único do aceite');
-select ok(not exists (select 1 from pg_attribute where attrelid = 'aceites_documentos'::regclass and attname in ('ip', 'navegador') and not attisdropped),
-  'SC-04: sem endereço de rede nem navegador (F2.30)');
+select is((select array_agg(attname::text order by attname) from pg_attribute where attrelid = 'aceites_documentos'::regclass and attname in ('ip', 'navegador') and not attisdropped),
+  array['ip', 'navegador'], 'SC-04: com o endereço de rede e o navegador desde a 1215 (F2.30)');
 
 -- 2. A versão em vigor
 select is(documentos_vigentes(), jsonb_build_object(
-    'termos', jsonb_build_object('versao', 1, 'vigencia', '2026-12-01', 'sha256', '2581897a45f69885776dbe840463b4cdfae3c160a2794f4610bbc4e25e449c37'),
-    'privacidade', jsonb_build_object('versao', 1, 'vigencia', '2026-12-01', 'sha256', 'f3b067ce07a78aee752349cba1fcfb57c29308625b9a8f5467e6ef09b00e9305')),
+    'termos', jsonb_build_object('versao', configuracao('termos_versao'), 'vigencia', configuracao('termos_vigencia'), 'sha256', configuracao('termos_sha256')),
+    'privacidade', jsonb_build_object('versao', configuracao('privacidade_versao'), 'vigencia', configuracao('privacidade_vigencia'), 'sha256', configuracao('privacidade_sha256'))),
   'SC-04: documentos_vigentes devolve versão, vigência e código de cada documento');
 select ok((select bool_and(jsonb_typeof(valor) = 'number' and (valor #>> '{}')::numeric = (valor #>> '{}')::int)
              from configuracoes where chave in ('termos_versao', 'privacidade_versao')), 'a versão é um inteiro');
@@ -97,40 +101,41 @@ select ok((select bool_and((valor #>> '{}')::date is not null) from configuracoe
 select is((select row(situacao, controlador, exportar)::text from inventario_dados where tabela = 'aceites_documentos'),
   row('APROVADO', 'T3jus', false)::text, 'PT-11: prazo aprovado, o T3jus é o controlador e não sai na exportação');
 select ok((select base_legal like '%art. 7º, VI%' and prazo like '%5 anos depois do fim do contrato%'
-             and prazo like '%no teste grátis não assinado, 12 meses depois de o acesso fechar%' and o_que not like '%rede%'
-             from inventario_dados where tabela = 'aceites_documentos'), 'PT-11: base legal, prazo com o teste não assinado e sem endereço de rede');
+             and prazo like '%no teste grátis não assinado, 12 meses depois de o acesso fechar%'
+             from inventario_dados where tabela = 'aceites_documentos'), 'PT-11: base legal e prazo com o teste não assinado');
 
 -- ---------------------------------------------------------------------------------------
 -- 4. Convite no Portal com as versões certas
 select is((select dados_convite(renata, 'PORTAL') ->> 'escritorio' from ids), 'Cedro & Lima Advocacia', 'o convite mostra o Cedro');
-select is((select pg_temp.aceitar(renata, 'Renata Cedro', 'PORTAL', pg_temp.dados('1', '1')) from ids), null, 'SC-04: Renata aceita');
+select is((select pg_temp.aceitar(renata, 'Renata Cedro', 'PORTAL', pg_temp.dados(0, 0)) from ids), null, 'SC-04: Renata aceita');
 select is((select array_agg(documento || '|' || contexto || '|' || papel || '|' || versao_documento order by documento)
              from aceites_documentos a, ids where a.pessoa_id = ids.renata),
-  array['PRIVACIDADE|CONVITE|SOCIO_RESPONSAVEL|1', 'TERMOS|CONVITE|SOCIO_RESPONSAVEL|1'],
+  array['PRIVACIDADE|CONVITE|SOCIO_RESPONSAVEL|' || pg_temp.v('privacidade'), 'TERMOS|CONVITE|SOCIO_RESPONSAVEL|' || pg_temp.v('termos')],
   'SC-04: duas linhas do convite, com o papel de sócia responsável');
 select ok((select bool_and(a.sha256 = configuracao(lower(a.documento) || '_sha256') #>> '{}') from aceites_documentos a, ids where a.pessoa_id = ids.renata),
   'SC-04: o código do texto é o de configuracoes');
 select ok((select bool_and(a.escritorio_id = c.cedro and a.frase = 'Li e aceito os Termos de uso e a Política de privacidade.')
              from aceites_documentos a, ids, c where a.pessoa_id = ids.renata), 'no escritório que o convite mostrou, com a frase marcada');
 select is((select h.dados - 'sistema' from historico h, ids where h.acao = 'acesso.convite_aceito' and h.entidade_id = ids.renata::text),
-  '{"termos_aceitos": true, "termos_versao": 1, "privacidade_versao": 1}'::jsonb, 'PT-03: o evento leva as versões, sem endereço de rede');
+  jsonb_build_object('termos_aceitos', true, 'termos_versao', pg_temp.v('termos'), 'privacidade_versao', pg_temp.v('privacidade')),
+  'PT-03: o evento leva as versões, sem endereço de rede');
 select ok((select senha_criada_em is not null and nome = 'Renata Cedro' from pessoas, ids where id = ids.renata), 'e a senha fica criada');
-select is((select pg_temp.aceitar(bruno, 'Bruno Lima', 'PORTAL', pg_temp.dados('1', '1')) from ids), null, 'Bruno aceita');
+select is((select pg_temp.aceitar(bruno, 'Bruno Lima', 'PORTAL', pg_temp.dados(0, 0)) from ids), null, 'Bruno aceita');
 select is((select array_agg(distinct papel) from aceites_documentos a, ids where a.pessoa_id = ids.bruno), array['SOCIO'], 'o segundo sócio fica como SOCIO');
-select is((select pg_temp.aceitar(lia, 'Lia Souza', 'PORTAL', pg_temp.dados('1', '1')) from ids), null, 'Lia aceita');
+select is((select pg_temp.aceitar(lia, 'Lia Souza', 'PORTAL', pg_temp.dados(0, 0)) from ids), null, 'Lia aceita');
 select is((select array_agg(distinct papel) from aceites_documentos a, ids where a.pessoa_id = ids.lia), array['USUARIO'],
   'quem não é sócio fica como USUARIO');
 
 -- 5. Versão errada ou ausente: nada gravado
-create temp table e1 as select pg_temp.aceitar(davi, 'Davi P.', 'PORTAL', pg_temp.dados('2', '1')) as j from ids;
+create temp table e1 as select pg_temp.aceitar(davi, 'Davi P.', 'PORTAL', pg_temp.dados(1, 0)) as j from ids;
 select is((select j ->> 'codigo' from e1), 'TC422', 'versão velha: recusada');
 select is((select j -> 'detalhe' from e1), jsonb_build_object('motivo', 'TERMOS_DESATUALIZADOS', 'termos', documentos_vigentes() -> 'termos',
   'privacidade', documentos_vigentes() -> 'privacidade'), 'SC-04: com o motivo e as versões em vigor para a tela');
 select is((select pg_temp.motivo(pg_temp.aceitar(davi, 'Davi P.', 'PORTAL', '{"frase": "Li e aceito os Termos de uso e a Política de privacidade."}')) from ids),
   'TERMOS_DESATUALIZADOS', 'sem as versões: recusado');
-select is((select pg_temp.motivo(pg_temp.aceitar(davi, 'Davi P.', 'PORTAL', pg_temp.dados('1', '2'))) from ids),
+select is((select pg_temp.motivo(pg_temp.aceitar(davi, 'Davi P.', 'PORTAL', pg_temp.dados(0, 1))) from ids),
   'TERMOS_DESATUALIZADOS', 'Política velha: recusada');
-select is((select pg_temp.aceitar(davi, 'Davi P.', 'PORTAL', '{"versaoTermos": 1, "versaoPrivacidade": 1}') -> 'detalhe' -> 'campos' from ids),
+select is((select pg_temp.aceitar(davi, 'Davi P.', 'PORTAL', pg_temp.dados(0, 0) - 'frase') -> 'detalhe' -> 'campos' from ids),
   '["frase"]'::jsonb, 'sem a frase: recusado');
 select ok((select nome = 'Davi Prado' and senha_criada_em is null from pessoas, ids where id = ids.davi)
           and (select pg_temp.aceites(davi) = 0 from ids)
@@ -142,17 +147,17 @@ select is((select pg_temp.aceitar(adm, 'Carol Andrade', 'CONSOLE', '{}') from id
 select is((select pg_temp.aceites(adm) from ids), 0, 'F2.26: no Console, nenhum aceite');
 
 -- 7. Repetir
-select is((select pg_temp.aceitar(renata, 'Renata Cedro', 'PORTAL', pg_temp.dados('1', '1')) from ids), null, 'repetir não falha');
+select is((select pg_temp.aceitar(renata, 'Renata Cedro', 'PORTAL', pg_temp.dados(0, 0)) from ids), null, 'repetir não falha');
 select is((select pg_temp.aceites(renata) from ids), 2, 'e continuam duas linhas');
 
 -- O escritório do convite nunca é um fechado (revisão, mudança 2).
 select is((select dados_convite(marcos, 'PORTAL') ->> 'escritorio' from ids), 'Ribeiro & Matos Advocacia',
   'o convite mostra o escritório aberto, não o mais novo fechado');
-select is((select pg_temp.aceitar(marcos, 'Marcos Teles', 'PORTAL', pg_temp.dados('1', '1')) from ids), null, 'e o aceite não falha');
+select is((select pg_temp.aceitar(marcos, 'Marcos Teles', 'PORTAL', pg_temp.dados(0, 0)) from ids), null, 'e o aceite não falha');
 select ok((select pg_temp.aceites_esc(ribeiro) = 2 and pg_temp.aceites_esc(jatoba) = 0 from c), 'o aceite fica no escritório aberto');
 
 -- O aceite exige o contexto do escritório.
-select is((select teste.erro(format('select aceite_registrar(%L, %L, ''CONVITE'', %L)', cedro, davi, pg_temp.dados('1', '1'))) ->> 'codigo' from ids, c),
+select is((select teste.erro(format('select aceite_registrar(%L, %L, ''CONVITE'', %L)', cedro, davi, pg_temp.dados(0, 0))) ->> 'codigo' from ids, c),
   'TC401', 'sem entrar no escritório, aceite_registrar recusa');
 
 -- 13. Exportação
@@ -170,7 +175,7 @@ select set_config('t3jus.mudando_contrato', 'on', true);
 insert into vinculos (pessoa_id, escritorio_id, funcao, criado_por) select eva, ipe, 'SOCIO', adm from ids, c;
 select set_config('t3jus.mudando_contrato', '', true);
 select is((select contrato_situacao(ipe) from c), 'CONSULTA', 'o Ipê está nos 30 dias de consulta');
-select is((select pg_temp.aceitar(eva, 'Eva Nunes', 'PORTAL', pg_temp.dados('1', '1')) from ids), null, 'Eva aceita o convite nos 30 dias');
+select is((select pg_temp.aceitar(eva, 'Eva Nunes', 'PORTAL', pg_temp.dados(0, 0)) from ids), null, 'Eva aceita o convite nos 30 dias');
 select is((select pg_temp.aceites(eva) from ids), 2, 'o aceite fica gravado');
 select entrar_escritorio(eva, ipe, 'escritorio.ver') from ids, c;
 select is(pg_temp.motivo(teste.erro(format(
@@ -185,7 +190,7 @@ select portal_convidar(henrique, angico, fabio, 'Fábio Reis', array['COMERCIAL'
 select limpar_contexto();
 select pg_temp.relogio('2026-12-11 09:00-03');
 select is((select portal_trava_escrita(angico) from c), 'TESTE_ENCERRADO', 'o teste do Angico acabou');
-select is((select pg_temp.aceitar(fabio, 'Fábio Reis', 'PORTAL', pg_temp.dados('1', '1')) from ids), null, 'Fábio aceita o convite no dia 9');
+select is((select pg_temp.aceitar(fabio, 'Fábio Reis', 'PORTAL', pg_temp.dados(0, 0)) from ids), null, 'Fábio aceita o convite no dia 9');
 select is((select pg_temp.aceites(fabio) from ids), 2, 'o aceite fica gravado');
 select entrar_escritorio(fabio, angico, 'escritorio.ver') from ids, c;
 select is(pg_temp.motivo(teste.erro(format(

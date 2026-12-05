@@ -4,6 +4,7 @@
 // em qualquer versão: nenhum ponto a confirmar vai ao ar e nenhuma frase que depende de pendência
 // entra sem ela.
 import { CONTATO, documentosVigencia } from "../config";
+import { ARQUIVOS } from "./arquivos";
 
 export type Documento = "termos" | "privacidade";
 
@@ -19,8 +20,13 @@ export interface VersaoDocumento {
   documento: Documento;
   versao: number;
   vigencia: string;
-  /** Até quando valeu (só nas versões antigas). */
+  /** Até quando valeu para os demais (só nas versões antigas): a véspera da vigência da versão seguinte. */
   ate?: string;
+  /**
+   * Só nas versões antigas: a vigência da versão seguinte e até quando esta vale para quem já era
+   * cliente antes dela (a véspera de 30 dias depois do aviso, que sai no dia da vigência; Termos 15.1).
+   */
+  seguinte?: { vigencia: string; ateClientes: string };
   secoes: Secao[];
   minutos: number;
 }
@@ -28,7 +34,6 @@ export interface VersaoDocumento {
 export const TITULO: Record<Documento, string> = { termos: "Termos de uso", privacidade: "Política de privacidade" };
 export const OUTRO: Record<Documento, Documento> = { termos: "privacidade", privacidade: "termos" };
 
-const ARQUIVOS = import.meta.glob("../documentos/*/v*.md", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 const EMAILS = [CONTATO, "privacidade@t3jus.pro"];
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -84,14 +89,51 @@ function inline(texto: string, ctx: { doc: Documento; fixa: boolean; versao: num
   return s;
 }
 
-/** A linha do tempo do teste grátis (Termos, logo depois do 5.1): só repete o texto da seção 5. */
-const TEMPO = `<figure class="tempo" aria-labelledby="tempo-leg"><ol>
-<li><span class="d" aria-hidden="true">1-7</span><b>Dias 1 a 7</b><span>Usa o Portal inteiro, sem pagar.</span></li>
-<li><span class="d" aria-hidden="true">8</span><b>A partir do 8º dia</b><span>Só consulta. Os sócios baixam os dados.</span></li>
-<li><span class="d" aria-hidden="true">${ico("cadeado")}</span><b>Acesso fechado</b><span>Dados guardados por 12 meses.</span></li>
-<li><span class="d" aria-hidden="true">${ico("x")}</span><b>Fim da guarda</b><span>Os dados são apagados de vez.</span></li>
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+/** "15 de dezembro de 2026" (ou "1º de ...", ou "2026-12-15") mais `dias`, por extenso. Falha se não entender a data. */
+export function somarDias(data: string, dias: number): string {
+  const t = data.trim();
+  const iso = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const ext = t.match(/^(\d{1,2})º? de ([a-zç]+) de (\d{4})$/i);
+  const [a, m, d] = iso ? [Number(iso[1]), Number(iso[2]), Number(iso[3])]
+    : ext ? [Number(ext[3]), MESES.indexOf(ext[2]!.toLowerCase()) + 1, Number(ext[1])] : [0, 0, 0];
+  if (!m) throw new Error(`Data de vigência que não entendo: ${data}`);
+  const x = new Date(Date.UTC(a, m - 1, d + dias));
+  const dia = x.getUTCDate();
+  return `${dia === 1 ? "1º" : dia} de ${MESES[x.getUTCMonth()]} de ${x.getUTCFullYear()}`;
+}
+
+/**
+ * Até quando vale a versão anterior, a partir da vigência da seguinte: para os demais, a véspera;
+ * para quem já era cliente, a véspera do dia em que a seguinte passa a valer para ele (30 dias
+ * depois do aviso por e-mail, que sai no dia da vigência; Termos 15.1, Política 13).
+ */
+export const transicao = (vigenciaSeguinte: string) => ({
+  ate: somarDias(vigenciaSeguinte, -1),
+  ateClientes: somarDias(vigenciaSeguinte, 29),
+  clientes: somarDias(vigenciaSeguinte, 30),
+});
+
+/**
+ * A linha do tempo do teste grátis (Termos, logo depois do 5.1): só repete o texto da seção 5. É por
+ * versão: a página de cada versão mostra os passos de quando foi publicada. A v2 ganhou o encerramento
+ * do teste não assinado (5.4), em âmbar, entre o 8º dia e o acesso fechado (desenho D51.1).
+ */
+function tempo(versao: number) {
+  const passos: [string, string, string, string][] = [
+    ["", "1-7", "Dias 1 a 7", "Usa o Portal inteiro, sem pagar."],
+    ["c2", "8", "A partir do 8º dia", "Só consulta. Os sócios baixam os dados."],
+    ...(versao >= 2 ? [["cA", "37", "Até o 37º dia", "Encerrado como fim de contrato, com 30 dias para consultar e baixar."] as [string, string, string, string]] : []),
+    ["cB", ico("cadeado"), "Acesso fechado", "Dados guardados por 12 meses."],
+    ["cP", ico("x"), "Fim da guarda", "Os dados são apagados de vez."],
+  ];
+  const lis = passos.map(([c, d, b, t]) => `<li${c ? ` class="${c}"` : ""}><span class="d" aria-hidden="true">${d}</span><b>${b}</b><span>${t}</span></li>`);
+  return `<figure class="tempo" style="--n:${passos.length}" aria-labelledby="tempo-leg"><ol>
+${lis.join("\n")}
 </ol><p class="volta">${ico("check")}Assinou? O Portal volta a funcionar por inteiro na hora.</p>
 <figcaption id="tempo-leg">O teste grátis em imagem. O texto desta seção vale mais do que a imagem.</figcaption></figure>`;
+}
 
 function blocos(id: string, titulo: string, linhas: string[], ctx: Parameters<typeof inline>[1], vigencia: string) {
   const out: string[] = [];
@@ -111,7 +153,8 @@ function blocos(id: string, titulo: string, linhas: string[], ctx: Parameters<ty
       const corpo = tab.slice(2).map((l) => {
         const r = celulas(l);
         let tds = r.map((c, i) => {
-          const valor = registro && i === 1 ? c.replace("{{vigencia}}", vigencia) : c;
+          // No registro, {{vigencia}} é a data desta versão e {{vigencia_clientes}}, 30 dias depois (Termos 15.1).
+          const valor = registro ? c.replaceAll("{{vigencia}}", vigencia).replaceAll("{{vigencia_clientes}}", transicao(vigencia).clientes) : c;
           const cel = registro && i === 0 ? `Versão ${esc(c)}` : inline(valor, ctx);
           return `<td data-r="${cab[i]}">${cel}</td>`;
         }).join("");
@@ -132,7 +175,7 @@ function blocos(id: string, titulo: string, linhas: string[], ctx: Parameters<ty
     if (item) {
       const cid = `${item[1]}.${item[2]}`;
       out.push(`<div class="clausula" id="${cid}"><a class="num" href="#${cid}" aria-label="Item ${cid}, link direto">${cid}</a><p>${inline(item[3]!, ctx)}</p></div>`);
-      if (ctx.doc === "termos" && cid === "5.1") out.push(TEMPO);
+      if (ctx.doc === "termos" && cid === "5.1") out.push(tempo(ctx.versao));
       continue;
     }
     out.push(`<p>${inline(t, ctx)}</p>`);
@@ -163,7 +206,16 @@ function montar(doc: Documento, versao: number, fixa: boolean): VersaoDocumento 
   const ctx = { doc, fixa, versao, secoes: new Map(brutas.filter((s) => s.n).map((s) => [s.n, s.id])) };
   const secoes = brutas.map((s) => ({ id: s.id, n: s.n, titulo: s.titulo, html: blocos(s.id, s.titulo, s.linhas, ctx, vigencia) }));
   const palavras = corpo.match(/[\p{L}\p{N}]+/gu)?.length ?? 0;
-  return { documento: doc, versao, vigencia, ate: cab.ate, secoes, minutos: Math.max(1, Math.round(palavras / 200)) };
+  // O "valeu até" da versão antiga sai da vigência da seguinte (o arquivo publicado não muda).
+  const bruto2 = ARQUIVOS[`../documentos/${doc}/v${versao + 1}.md`];
+  const vigSeguinte = bruto2?.match(/^---\n[\s\S]*?^vigencia:\s*(.+)$/m)?.[1]?.trim();
+  if (bruto2 && !vigSeguinte) throw new Error(`../documentos/${doc}/v${versao + 1}.md: falta vigencia: no cabeçalho`);
+  const tr = vigSeguinte ? transicao(vigSeguinte) : undefined;
+  return {
+    documento: doc, versao, vigencia, ate: tr?.ate ?? cab.ate,
+    seguinte: vigSeguinte && tr ? { vigencia: vigSeguinte, ateClientes: tr.ateClientes } : undefined,
+    secoes, minutos: Math.max(1, Math.round(palavras / 200)),
+  };
 }
 
 /** As versões publicadas de um documento, da mais antiga à mais nova. */

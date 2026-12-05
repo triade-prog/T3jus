@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { criarRepasse, filtrarSetCookie, ipReal, opcoesConsole, opcoesPortal } from "./repasse.ts";
+import { criarRepasse, filtrarSetCookie, ipReal, navegadorReal, opcoesConsole, opcoesPortal } from "./repasse.ts";
 
 const op = { destino: "https://fn.exemplo/functions/v1/api-portal", segredo: "s3gredo", cookies: ["__Host-portal"] };
 const ctx = (path: string[]) => ({ params: Promise.resolve({ path }) });
@@ -41,6 +41,16 @@ describe("F0.8: repasse /api", () => {
     expect(h.get("x-repasse-segredo")).toBe("s3gredo");
     expect(h.get("x-cliente-ip")).toBe("200.1.2.3");
     expect(h.get("cookie")).toBe("__Host-portal=abc");
+  });
+
+  it("F2.30: grava x-cliente-navegador com o user-agent; o que o navegador manda nesse cabeçalho não passa", async () => {
+    const f = mockFetch(new Response("{}", { status: 200, headers: { "content-type": "application/json" } }));
+    await repassar(new Request("https://portal.exemplo/api/v1/saude", {
+      headers: { "user-agent": "Mozilla/5.0 (Macintosh) Safari/605.1.15", "x-cliente-navegador": "Forjado" },
+    }), ctx(["v1", "saude"]));
+    expect(new Headers(f.mock.calls[0]![1].headers).get("x-cliente-navegador")).toBe("Mozilla/5.0 (Macintosh) Safari/605.1.15");
+    await repassar(new Request("https://portal.exemplo/api/v1/saude", { headers: { "x-cliente-navegador": "Forjado" } }), ctx(["v1", "saude"]));
+    expect(new Headers(f.mock.calls[1]![1].headers).has("x-cliente-navegador")).toBe(false);
   });
 
   it("cada app fala só com a sua função e só com o seu cookie", () => {
@@ -150,6 +160,15 @@ describe("filtrarSetCookie", () => {
     expect(filtrarSetCookie(["__Host-portal=x; Path=/"], nomes)).toEqual([]);
     expect(filtrarSetCookie(["__Host-portal=x; Path=/api; Secure"], nomes)).toEqual([]);
     expect(filtrarSetCookie(["__Host-outro=x; Path=/; Secure"], nomes)).toEqual([]);
+  });
+});
+
+describe("navegadorReal (F2.30)", () => {
+  it("tira caracteres de controle e corta em 300; vazio vira nulo", () => {
+    expect(navegadorReal(new Headers({ "user-agent": " Mozilla/5.0\t(X11) " }))).toBe("Mozilla/5.0(X11)");
+    expect(navegadorReal(new Headers({ "user-agent": "a".repeat(400) }))).toHaveLength(300);
+    expect(navegadorReal(new Headers({ "user-agent": "  " }))).toBeNull();
+    expect(navegadorReal(new Headers())).toBeNull();
   });
 });
 

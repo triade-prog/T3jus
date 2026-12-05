@@ -3,13 +3,14 @@
 // os do corpo. Quem pode (só o sócio) e se ainda vale (no teste ou depois do fim) é o banco que decide.
 import { assertEquals } from "@std/assert";
 import { criarApiPortal } from "./app.ts";
-import { adminFalso, arquivosFalsos, authFalso, bancoFalso, cookieDe, erro, erroBanco, limitesFalsos, pedido } from "../_shared/teste_util.ts";
+import { adminFalso, arquivosFalsos, authFalso, bancoFalso, cookieDe, erro, erroBanco, limitesFalsos, IP_TESTE, NAVEGADOR_TESTE, pedido } from "../_shared/teste_util.ts";
 
 const MARINA = "2d9e5b2a-7f3c-4e4d-9a0b-3c4d5e6f7a8b";
 const RIBEIRO = "3e0f6c3b-8a4d-4f5e-8b1c-4d5e6f7a8b9c";
 const IPE = "4f1a7d4c-9b5e-4a6f-9c2d-5e6f7a8b9c0d";
 const ENTRAR = { email: "marina@exemplo.invalid", senha: "senha-da-socia" };
 const V = { versaoTermos: 1, versaoPrivacidade: 1 };
+const CLIENTE = { ip: IP_TESTE, navegador: NAVEGADOR_TESTE };
 const FRASE = "Li e aceito os Termos de uso em nome do escritório e li a Política de privacidade.";
 const VIGENTES = {
   termos: { versao: 1, vigencia: "2026-12-01", sha256: "a".repeat(64) },
@@ -87,10 +88,20 @@ Deno.test("CO-09: Quero assinar usa a pessoa e o escritório da sessão e é ide
   assertEquals(r1.status, 200);
   assertEquals((await r1.json()).novo, true);
   assertEquals(m.chamadas.find((c) => c.funcao === "portal_quero_assinar")?.args,
-    { p_pessoa: MARINA, p_escritorio: RIBEIRO, p_dados: { recado: "Prefiro falar depois das 18h", ...V, frase: FRASE } });
+    { p_pessoa: MARINA, p_escritorio: RIBEIRO, p_dados: { recado: "Prefiro falar depois das 18h", ...V, frase: FRASE, ...CLIENTE } });
   const r2 = await (await m.pedir("/v1/escritorio/assinatura/quero-assinar", { metodo: "POST", corpo: V, cookie })).json();
   assertEquals([r2.novo, r2.teste.pedido.em], [false, "2026-12-01T19:20:00Z"]);
-  assertEquals(m.chamadas.filter((c) => c.funcao === "portal_quero_assinar").at(-1)?.args.p_dados, { recado: null, ...V, frase: FRASE });
+  assertEquals(m.chamadas.filter((c) => c.funcao === "portal_quero_assinar").at(-1)?.args.p_dados, { recado: null, ...V, frase: FRASE, ...CLIENTE });
+});
+
+Deno.test("F2.30: Quero assinar leva ao aceite o endereço de rede e o navegador do repasse, nunca os do corpo; sem os cabeçalhos, nulos", async () => {
+  const m = montar();
+  const cookie = await noEscritorio(m);
+  await m.pedir("/v1/escritorio/assinatura/quero-assinar", { metodo: "POST", corpo: { ...V, ip: "10.0.0.1", navegador: "Forjado" }, cookie });
+  assertEquals(m.chamadas.filter((c) => c.funcao === "portal_quero_assinar").at(-1)?.args.p_dados, { recado: null, ...V, frase: FRASE, ...CLIENTE });
+  await m.pedir("/v1/escritorio/assinatura/quero-assinar", { metodo: "POST", corpo: V, cookie, semCliente: true });
+  const dados = m.chamadas.filter((c) => c.funcao === "portal_quero_assinar").at(-1)?.args.p_dados as Record<string, unknown>;
+  assertEquals([dados.ip, dados.navegador], [null, null]);
 });
 
 Deno.test("CO-09: Quero assinar sem sessão, fora do formato, longo demais ou de quem não é sócio", async () => {
