@@ -80,17 +80,30 @@ export function somarDias(iso: string, dias: number): string {
   return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10);
 }
 
-/** As datas do quadro da janela de encerrar, iguais às do banco (30 dias, 90 dias, 5 anos). */
-export function datasDoFim(fimEm: string, prazos = { consulta: 30, entrada: 90, guardaAnos: 5 }) {
-  const fecha = somarDias(fimEm, prazos.consulta);
-  const [a, m, d] = fimEm.split("-");
+/** Meses da guarda curta do teste grátis não assinado (configuracoes.prazo_guarda_teste_meses, 1164). */
+export const GUARDA_TESTE_MESES = 12;
+
+/**
+ * As datas do quadro da janela de encerrar, iguais às do banco (30 dias, 90 dias, 5 anos).
+ * Com `testeNaoAssinado` (F1.51 e F1.57, CO-09), a guarda é a curta: 12 meses depois de o acesso
+ * fechar, nunca depois da de 5 anos (guarda_ate(date, boolean), 1164). Os meses somam como o
+ * Postgres, cortando no fim do mês: 29/02 mais 5 anos é 28/02, nunca uma data que não existe.
+ */
+export function datasDoFim(
+  fimEm: string,
+  opcoes: { testeNaoAssinado?: boolean; consulta?: number; entrada?: number; guardaAnos?: number; guardaTesteMeses?: number } = {},
+) {
+  const { testeNaoAssinado = false, consulta = 30, entrada = 90, guardaAnos = 5, guardaTesteMeses = GUARDA_TESTE_MESES } = opcoes;
+  const fecha = somarDias(fimEm, consulta);
+  const longa = somarMeses(fimEm, guardaAnos * 12);
+  const curta = somarMeses(fecha, guardaTesteMeses);
   return {
     fimEm,
-    consultaAte: somarDias(fimEm, prazos.consulta - 1),
+    consultaAte: somarDias(fimEm, consulta - 1),
     acessoFechaEm: fecha,
-    entradasAte: somarDias(fecha, prazos.entrada),
+    entradasAte: somarDias(fecha, entrada),
     // A última entrada é no último dia de consulta; o registro dela sai 6 meses depois.
-    registrosAte: somarMeses(somarDias(fimEm, prazos.consulta - 1), 6),
-    guardaAte: `${Number(a) + prazos.guardaAnos}-${m}-${d}`,
+    registrosAte: somarMeses(somarDias(fimEm, consulta - 1), 6),
+    guardaAte: testeNaoAssinado && curta < longa ? curta : longa,
   };
 }

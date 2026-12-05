@@ -243,6 +243,9 @@ export const TEXTOS_MOTIVO: Record<string, string> = {
   TESTE_JA_DISPENSADO: "O teste deste escritório já foi dispensado.",
   TESTE_NAO_REPETIDO: "Só o teste repetido espera ser liberado.",
   TESTE_NAO_COMECOU: "Só dá para prorrogar o teste que já começou.",
+  // CO-09 (1213, F1.57): o teste não assinado decidido pelo servidor.
+  TESTE_NAO_ACABOU: "A situação do teste mudou enquanto a janela estava aberta. Recarregue a janela para ver a situação nova e os prazos certos antes de encerrar.",
+  ENCERRAMENTO_TESTE_MARCADO: "O encerramento deste escritório está marcado como teste grátis não assinado. Desmarque o encerramento, na aba Contrato, antes de confirmar a assinatura.",
   PRORROGAR_DATA: "Escolha um último dia depois do último dia de agora, a partir de hoje.",
   // CO-08 (1181): a implantação assistida.
   IMPLANTACAO_NAO_ABERTA: "Este escritório não tem implantação em andamento. Recarregue a página para ver como está.",

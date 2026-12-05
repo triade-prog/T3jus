@@ -10,7 +10,7 @@ import { textoDoErro, type ErroApi } from "../api.ts";
 import { Icone } from "../Icone.tsx";
 import { enviarArquivo, problemaDoArquivo, tamanhoLegivel, tipoDoArquivo, tipoLegivel, type DocumentoCliente } from "./documentos.ts";
 import type { FichaDoCliente } from "./ficha.ts";
-import { AcaoEncerrar, dataBr, FolhaFim, JanelaEncerrar, soLeitura, TrajetoTres } from "./FimContrato.tsx";
+import { AcaoEncerrar, dataBr, FolhaFim, JanelaEncerrar, PODE_ENCERRAR, soLeitura, TrajetoTres } from "./FimContrato.tsx";
 import { type EventoHistorico } from "./historico.ts";
 import { LateralTratar } from "./Laterais.tsx";
 import { chamarConsole } from "./Moldura.tsx";
@@ -412,7 +412,9 @@ function Documentos({ f, aoMudar }: { f: FichaDoCliente; aoMudar: () => void }) 
   );
 }
 
-function Estagio({ f, recarregar, abrirAoEntrar }: { f: FichaDoCliente; recarregar: () => Promise<void>; abrirAoEntrar: boolean }) {
+function Estagio({ f, recarregar, abrirAoEntrar, encerrarAoEntrar }: {
+  f: FichaDoCliente; recarregar: () => Promise<void>; abrirAoEntrar: boolean; encerrarAoEntrar: boolean;
+}) {
   const ids = useId();
   const pode = f.permissoes.includes("console.estagio.mudar");
   const podeHistorico = f.permissoes.includes("console.historico.ver");
@@ -421,7 +423,7 @@ function Estagio({ f, recarregar, abrirAoEntrar }: { f: FichaDoCliente; recarreg
   const ativo = f.cliente.estagio === "ATIVO";
   const encerrado = f.cliente.estagio === "ENCERRADO";
   const [aberta, setAberta] = useState(abrirAoEntrar && pode && pronta && !ativo && !encerrado);
-  const [encerrar, setEncerrar] = useState(false);
+  const [encerrar, setEncerrar] = useState(encerrarAoEntrar && f.permissoes.includes(PODE_ENCERRAR) && !encerrado && !f.encerramento);
   const [encerrou, setEncerrou] = useState<string | null>(null);
   const [motivo, setMotivo] = useState("");
   const [erroMotivo, setErroMotivo] = useState(false);
@@ -587,8 +589,10 @@ function Estagio({ f, recarregar, abrirAoEntrar }: { f: FichaDoCliente; recarreg
   );
 }
 
-export function AbaContrato({ f, recarregar, mudarAoEntrar, implantacaoAberta }: {
+export function AbaContrato({ f, recarregar, mudarAoEntrar, encerrarAoEntrar, implantacaoAberta }: {
   f: FichaDoCliente; recarregar: () => Promise<void>; mudarAoEntrar?: boolean;
+  /** F1.51 (D50.7): a faixa do teste que acabou abre a janela de encerrar direto. */
+  encerrarAoEntrar?: boolean;
   /** CO-08 (F1.47): com a implantação assistida aberta, passar para Ativo é "Concluir a implantação", na aba Implantação. */
   implantacaoAberta?: boolean;
 }) {
@@ -612,7 +616,7 @@ export function AbaContrato({ f, recarregar, mudarAoEntrar, implantacaoAberta }:
         <FolhaFim f={f} recarregar={recarregar} />
         <Referencia f={f} recarregar={recarregar} />
         <Documentos f={f} aoMudar={() => void recarregar()} />
-        <Estagio f={f} recarregar={recarregar} abrirAoEntrar={!!mudarAoEntrar} />
+        <Estagio f={f} recarregar={recarregar} abrirAoEntrar={!!mudarAoEntrar} encerrarAoEntrar={!!encerrarAoEntrar} />
       </div>
       <aside className="col" aria-label="Contexto do contrato">
         {f.encerramento && f.encerramento.situacao !== "MARCADO" ? (
@@ -630,7 +634,11 @@ export function AbaContrato({ f, recarregar, mudarAoEntrar, implantacaoAberta }:
               </li>
               <li>
                 <Icone nome="guardar" className="ico" />
-                <span>Tudo fica 5 anos, só para a equipe T3jus. Até lá, dá para reabrir.</span>
+                <span>
+                  Tudo fica guardado até {dataBr(f.encerramento.guardaAte)}
+                  {f.encerramento.testeNaoAssinado ? ", 12 meses depois de o acesso fechar (teste grátis não assinado)" : ", 5 anos depois do fim"}, só para a
+                  equipe T3jus. Até lá, dá para reabrir.
+                </span>
               </li>
               <li>
                 <Icone nome="historico" className="ico" />

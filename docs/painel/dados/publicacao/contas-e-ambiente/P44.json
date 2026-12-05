@@ -1,0 +1,11 @@
+{
+  "id": "P44",
+  "texto": "Teste não assinado com a guarda curta no servidor e nas telas (F1.57, F1.51, F2.23): colar a 1213 e depois fazer o merge do PR (Portal e Console na Vercel), cada passo com o ok da Carol",
+  "refs": [
+    "CO-09",
+    "PT-11"
+  ],
+  "status": "pendente",
+  "ordem": 440,
+  "nota": "Ordem escolhida: 1) rodar project-files t3jus/teste-ligar/contagem-antes-1213.sql (só leitura; com_teste deve dar 0; guarda o corpo de hoje de console_encerrar_contrato e assinatura_confirmar, serve para desfazer); 2) colar project-files t3jus/migrations-para-colar/1213_teste_nao_assinado_guarda_COLAR_NO_SQL_EDITOR.sql e conferir com as consultas do fim do arquivo de contagem; 3) merge do PR (a Vercel publica o Console e o Portal). Sem Edge Function: a api-console já manda testeNaoAssinado (false sem a marca). As duas ordens são seguras com com_teste = 0: ninguém está em teste, então a marca automática não pega ninguém, e a tela nova só manda a marca no teste sem assinatura. Desfazer: recolar os dois corpos do passo 1 (create or replace)."
+}

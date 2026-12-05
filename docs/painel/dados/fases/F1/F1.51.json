@@ -3,9 +3,11 @@
   "texto": "Telas do teste não assinado: a opção \"Teste grátis não assinado\" na janela Encerrar do Console e a guarda de 12 meses nos textos da ficha, da carteira, do Portal e da escolha do escritório (hoje dizem \"5 anos\")",
   "peca": "C4",
   "refs": [
-    "CO-09"
+    "CO-09",
+    "PT-11"
   ],
-  "status": "pendente",
+  "status": "feito",
   "ordem": 67.675,
-  "nota": "O servidor está no F1.37 (migration 1164): a rota de encerrar aceita testeNaoAssinado e as datas trazem guardaAte curto e testeNaoAssinado: true. Passa pelo desenho (especialista de frontend e Carol) antes do código; datasDoFim (packages/domain) ainda calcula a prévia com 5 anos."
+  "nota": "Desenho D50 (D50.1 a D50.8) aprovado pela Carol em 04/12/2026, 22h26 (Bahia), com as recomendações do NOTAS.md: \"Recarregar a janela\" na recusa D50.4, a linha \"Piloto · teste grátis dispensado\" e o título \"O contrato com o T3jus terminou em {data}\" no Portal. Plano em project-files t3jus/teste-ligar/plano.md (seção 3) com a revisão (mudança 4). A linha fixa não é caixa de marcar: o servidor decide pela situação do teste (F1.57). A escolha do escritório já mostrava a guardaAte do servidor e não mudou.",
+  "evidencia": "packages/domain: datasDoFim(fimEm, { testeNaoAssinado }) com a guarda curta (12 meses depois de o acesso fechar, nunca depois da de 5 anos) e os anos somados como o Postgres (29/02 + 5 anos = 28/02); encerraComoTesteNaoAssinado; TEXTOS_MOTIVO de TESTE_NAO_ACABOU e ENCERRAMENTO_TESTE_MARCADO. Console: a janela Encerrar (FimContrato.tsx) lê GET /v1/clientes/:id/teste ao abrir, mostra a linha fixa (D50.1, D50.2, D50.3), o quadro e a frase do topo com a data da guarda, manda testeNaoAssinado: true só no teste sem assinatura e, na recusa TESTE_NAO_ACABOU, \"Recarregar a janela\" (D50.4); ?encerrar=1 abre a janela; a ficha com o selo \"Teste não assinado\", o cabeçalho, a faixa e a linha do tempo com a guarda curta (D50.5); a Carteira › Encerrados com a data da guarda em cada linha e o selo (D50.6); AbaContrato e AcaoEncerrar sem \"5 anos\". Portal: a tira de só consulta (Moldura.tsx) e o aviso do fim (Escritorio.tsx) com \"até {data}\" (D50.8). Testes: Vitest contrato.test.ts e teste_gratis.test.ts (+6); e2e fim-contrato.spec.ts (+4 testes: a janela com o teste que acabou e a ficha encerrada, o piloto dispensado, a recusa com Recarregar a janela, a Carteira; e o Portal sem \"5 anos\"), com axe. e2e afetados (console*, fim-contrato, portal-teste-gratis, portal-v1, acesso e entrar, celular e computador): 332 passaram. Vitest 1044 (81 arquivos). eslint e tsc só com os erros de antes (PecasCobranca.tsx:401; css.test.ts e agenda.test.ts)."
 }

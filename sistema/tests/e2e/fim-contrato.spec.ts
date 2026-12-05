@@ -119,6 +119,129 @@ test.describe("F0.14: encerrar e reabrir o contrato no Console", () => {
   });
 });
 
+// F1.51 e F1.57 (CO-09, desenho D50): o teste grátis não assinado tem a guarda curta, decidida pelo
+// servidor (1213); a janela mostra a linha fixa e a data, e nenhuma tela diz "5 anos" sem a data.
+const somarMeses = (iso: string, n: number) => {
+  const [a, m, x] = iso.split("-").map(Number) as [number, number, number];
+  const alvo = new Date(Date.UTC(a, m - 1 + n, 1));
+  alvo.setUTCDate(Math.min(x, new Date(Date.UTC(alvo.getUTCFullYear(), alvo.getUTCMonth() + 1, 0)).getUTCDate()));
+  return alvo.toISOString().slice(0, 10);
+};
+const guardaCurta = (fimEm: string) => somarMeses(somar(fimEm, 30), 12);
+const TESTE = (situacao: string, o: Record<string, unknown> = {}) => ({ situacao, fim: somar(hoje, -3), diaAtual: null, totalDias: 7, ...o });
+
+test.describe("F1.51: o teste grátis não assinado no Console", () => {
+  test("janela Encerrar com o teste que acabou: a linha fixa, a guarda curta pela data e a marca no envio", async ({ page }) => {
+    const aberta = ficha(ARO, TODAS);
+    const fechada = {
+      ...aberta, cliente: { ...aberta.cliente, estagio: "ENCERRADO", versao: 3 },
+      encerramento: { ...encerramento("CONSULTA"), guardaAte: guardaCurta(hoje), testeNaoAssinado: true },
+    };
+    const pedidos = await simular(page, {
+      "/v1/sessao": { corpo: SESSAO },
+      [R]: [{ corpo: aberta }, { corpo: fechada }],
+      [`${R}/notas`]: { corpo: { notas: [] } },
+      [`${R}/documentos`]: { corpo: { documentos: [] } },
+      [`${R}/historico`]: { corpo: { eventos: [] } },
+      [`${R}/teste`]: { corpo: TESTE("ACABOU") },
+      [`POST ${R}/encerrar`]: { corpo: { versao: 3, encerramento: fechada.encerramento } },
+    });
+    // O atalho da faixa do teste que acabou (D50.7) abre a janela direto.
+    await page.goto(`${C}/clientes/${ARO.id}/contrato?encerrar=1`);
+    const janela = page.getByRole("alertdialog", { name: `Encerrar o contrato da ${ARO.nome}?` });
+    await expect(janela).toBeVisible();
+    await expect(janela.getByText("Teste grátis não assinado")).toBeVisible();
+    await expect(janela.getByText("Vem da situação do teste. Não é uma escolha desta janela.")).toBeVisible();
+    await expect(janela.getByRole("checkbox")).toHaveCount(0);
+    const quadro = janela.getByRole("list", { name: "O que acontece e quando" });
+    await expect(quadro).toContainText(`até ${br(guardaCurta(hoje))}`);
+    await expect(quadro).toContainText("12 meses depois de o acesso fechar");
+    await expect(janela).toContainText(`o T3jus guarda os dados até ${br(guardaCurta(hoje))}.`);
+    await expect(janela).not.toContainText("5 anos");
+    await semViolacoes(page);
+
+    await janela.getByLabel("Motivo").fill("Teste acabou sem assinatura.");
+    await janela.getByLabel("Nome do escritório").fill(ARO.nome);
+    await janela.getByRole("button", { name: "Encerrar o contrato" }).click();
+    await expect(page.getByText(`Contrato da ${ARO.nome} encerrado.`)).toBeVisible();
+    const envio = pedidos.find((p) => p.metodo === "POST" && p.caminho === `${R}/encerrar`)!;
+    expect(envio.corpo).toEqual({ versao: 2, fimEm: hoje, motivo: "Teste acabou sem assinatura.", nomeConfirmado: ARO.nome, testeNaoAssinado: true });
+
+    // D50.5: a ficha encerrada como teste não assinado, com o selo e a guarda curta na linha do tempo.
+    await expect(page.locator(".ficha-cab .selo-nao-assinado")).toHaveText("Teste não assinado");
+    await expect(page.getByRole("note", { name: "Situação do contrato" })).toContainText("como teste grátis não assinado");
+    const linha = page.locator("#fim-contrato");
+    await expect(linha).toContainText("Esta guarda é a do teste grátis não assinado.");
+    await expect(linha).toContainText("12 meses depois de o acesso fechar");
+    await expect(linha).not.toContainText("5 anos");
+    await semViolacoes(page);
+  });
+
+  test("piloto com o teste dispensado: a linha diz a guarda de 5 anos pela data, e a janela não manda a marca", async ({ page }) => {
+    const pedidos = await simular(page, {
+      "/v1/sessao": { corpo: SESSAO },
+      [R]: { corpo: ficha(ARO, TODAS) },
+      [`${R}/notas`]: { corpo: { notas: [] } },
+      [`${R}/documentos`]: { corpo: { documentos: [] } },
+      [`${R}/historico`]: { corpo: { eventos: [] } },
+      [`${R}/teste`]: { corpo: TESTE("DISPENSADO") },
+      [`POST ${R}/encerrar`]: { status: 500, corpo: { erro: { codigo: "INTERNAL" } } },
+    });
+    await page.goto(`${C}/clientes/${ARO.id}/contrato?encerrar=1`);
+    const janela = page.getByRole("alertdialog", { name: `Encerrar o contrato da ${ARO.nome}?` });
+    await expect(janela.getByText("Piloto · teste grátis dispensado")).toBeVisible();
+    const quadro = janela.getByRole("list", { name: "O que acontece e quando" });
+    await expect(quadro).toContainText(`até ${br(somarMeses(hoje, 60))}`);
+    await expect(quadro).toContainText("5 anos depois do fim");
+    await janela.getByLabel("Motivo").fill("Distrato assinado.");
+    await janela.getByLabel("Nome do escritório").fill(ARO.nome);
+    await janela.getByRole("button", { name: "Encerrar o contrato" }).click();
+    await expect(janela.getByRole("button", { name: "Tentar de novo" })).toBeVisible();
+    const envio = pedidos.find((p) => p.metodo === "POST" && p.caminho === `${R}/encerrar`)!;
+    expect(envio.corpo).not.toHaveProperty("testeNaoAssinado");
+  });
+
+  test("D50.4: a situação do teste mudou com a janela aberta: o aviso, nada encerrado e Recarregar a janela", async ({ page }) => {
+    const pedidos = await simular(page, {
+      "/v1/sessao": { corpo: SESSAO },
+      [R]: { corpo: ficha(ARO, TODAS) },
+      [`${R}/notas`]: { corpo: { notas: [] } },
+      [`${R}/documentos`]: { corpo: { documentos: [] } },
+      [`${R}/historico`]: { corpo: { eventos: [] } },
+      [`${R}/teste`]: [{ corpo: TESTE("EM_TESTE", { fim: somar(hoje, 2), diaAtual: 5 }) }, { corpo: TESTE("ASSINADO") }],
+      [`POST ${R}/encerrar`]: { status: 422, corpo: { erro: { codigo: "VALIDATION_ERROR", detalhes: { motivo: "TESTE_NAO_ACABOU" } } } },
+    });
+    await page.goto(`${C}/clientes/${ARO.id}/contrato?encerrar=1`);
+    const janela = page.getByRole("alertdialog", { name: `Encerrar o contrato da ${ARO.nome}?` });
+    await expect(janela.getByText("Em teste · dia 5 de 7")).toBeVisible();
+    await expect(janela).toContainText("desiste antes de assinar");
+    await janela.getByLabel("Motivo").fill("A sócia desistiu.");
+    await janela.getByLabel("Nome do escritório").fill(ARO.nome);
+    await janela.getByRole("button", { name: "Encerrar o contrato" }).click();
+    await expect(janela.getByText("A situação do teste mudou enquanto a janela estava aberta.", { exact: false })).toBeVisible();
+    await expect(janela.getByLabel("Motivo")).toHaveValue("A sócia desistiu.");
+    await semViolacoes(page);
+    await janela.getByRole("button", { name: "Recarregar a janela" }).click();
+    await expect(janela.getByText("Teste grátis assinado")).toBeVisible();
+    await expect(janela.getByRole("button", { name: "Encerrar o contrato" })).toBeVisible();
+    expect(pedidos.filter((p) => p.caminho === `${R}/teste`)).toHaveLength(2);
+    expect(pedidos.filter((p) => p.metodo === "POST")).toHaveLength(1);
+  });
+
+  test("D50.6: Carteira › Encerrados com a data da guarda em cada linha e o selo do teste não assinado", async ({ page }) => {
+    const curto = { ...CLIENTES[2]!, estagio: "ENCERRADO", encerramento: { ...datas(hoje, "CONSULTA"), guardaAte: guardaCurta(hoje), testeNaoAssinado: true } };
+    const longo = { ...CLIENTES[3]!, estagio: "ENCERRADO", encerramento: datas(hoje, "CONSULTA") };
+    await simular(page, { "/v1/sessao": { corpo: SESSAO }, "/v1/clientes": { corpo: { clientes: [CLIENTES[0], CLIENTES[1], curto, longo] } } });
+    await page.goto(`${C}/`);
+    await page.getByRole("group", { name: "Filtrar a carteira por estágio" }).getByRole("button", { name: /Encerrados/ }).click();
+    await expect(page.getByText(`guarda até ${br(guardaCurta(hoje))}`).locator("visible=true")).toBeVisible();
+    await expect(page.getByText(`guarda até ${br(somarMeses(hoje, 60))}`).locator("visible=true")).toBeVisible();
+    await expect(page.getByText("Teste não assinado", { exact: true }).locator("visible=true")).toHaveCount(1);
+    await expect(page.getByText("Cada um fica aqui até o fim da própria guarda", { exact: false })).toBeVisible();
+    await semViolacoes(page);
+  });
+});
+
 test.describe("F0.14: carteira e Equipe T3jus", () => {
   test("Encerrados ficam no quinto número, com o próximo passo", async ({ page }) => {
     const enc = { ...CLIENTES[2]!, estagio: "ENCERRADO", encerramento: datas(hoje, "CONSULTA") };
@@ -173,6 +296,9 @@ test.describe("F0.14: o Portal no fim do contrato", () => {
     const aviso = page.getByRole("region", { name: `O contrato com o T3jus terminou em ${br(hoje)}` });
     await expect(aviso).toBeVisible();
     await expect(aviso).toContainText(`Acesso fecha: ${br(somar(hoje, 30))}`);
+    // F1.51 (D50.8): a guarda pela data, nunca "por 5 anos".
+    await expect(aviso).toContainText(`Os dados ficam guardados pelo T3jus até ${br(ESC.encerramento.guardaAte)}`);
+    await expect(aviso).not.toContainText("5 anos");
     await semViolacoes(page);
     await aviso.getByRole("button", { name: "Baixar os dados" }).click();
     await expect(page.getByRole("dialog", { name: "Exportar os dados da Ribeiro & Matos?" })).toBeVisible();
@@ -180,6 +306,7 @@ test.describe("F0.14: o Portal no fim do contrato", () => {
 
     await page.goto(`${P}/clientes`);
     await expect(page.getByRole("note").filter({ hasText: `Só consulta até ${br(somar(hoje, 29))}.` })).toBeVisible();
+    await expect(page.getByRole("note").filter({ hasText: `os dados ficam guardados pelo T3jus até ${br(ESC.encerramento.guardaAte)}` })).toBeVisible();
     await expect(page.getByRole("link", { name: "Novo cliente" })).toHaveCount(0);
     await semViolacoes(page);
   });

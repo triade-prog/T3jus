@@ -1,0 +1,13 @@
+{
+  "id": "F1.57",
+  "texto": "Encerrar o escritório com teste e sem assinatura sempre com a guarda curta, decidida no servidor (migration 1213), também na desistência durante o teste; a marca do Console fora da situação é recusada e a assinatura não se confirma com o encerramento marcado como teste não assinado",
+  "peca": "B1",
+  "refs": [
+    "CO-09",
+    "PT-11"
+  ],
+  "status": "feito",
+  "ordem": 67.676,
+  "nota": "Plano t3jus/teste-ligar/plano.md (seção 3.1) com a revisão (mudança 4, a, b e c). Elegíveis: PREVISTO, EM_TESTE, REPETIDO e ACABOU; com 5 anos: ASSINADO, DISPENSADO, SEM_TESTE e sem linha. Os Termos v1, 5.4, já dizem \"Se o uso terminar sem assinatura\"; a desistência pelo escritório é o 13.1 (resposta em 1 dia útil). Escolhido recusar a confirmação (ENCERRAMENTO_TESTE_MARCADO) em vez de tirar a marca, para não mudar a guarda por efeito colateral. Fica de fora: dispensar o teste com o encerramento já marcado como teste não assinado mantém a marca (caso raro; desmarcar e encerrar de novo resolve).",
+  "evidencia": "Migration 1213_teste_nao_assinado_guarda.sql: create or replace do corpo inteiro de console_encerrar_contrato (a envolvida da 1164), que trava a linha do teste, grava a marca sozinha nas situações sem assinatura (histórico contrato.teste_nao_assinado com situacao_teste e automatico) e recusa testeNaoAssinado: true fora delas com TESTE_NAO_ACABOU, desfazendo tudo; create or replace de assinatura_confirmar (1161) com a recusa ENCERRAMENTO_TESTE_MARCADO depois de travar o teste. A api-console não muda. Testes: pgTAP 211 (39: desistência em teste com a marca automática e a guarda curta, a confirmação recusada e aceita depois de desmarcar, previsto e repetido, assinado, dispensado, sem teste e sem linha com 5 anos e a recusa desfazendo tudo, o teste que acabou sem a marca na ficha, carteira e Portal, e a conta em 29/02 e 31/01); a 198 ajustada (a recusa agora é com o teste dispensado, e a reabertura seguida de dispensa volta aos 5 anos). scripts/test-db.sh inteiro passa (168 arquivos, 5681 testes, e os testes de concorrência)."
+}

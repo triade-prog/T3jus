@@ -6,7 +6,8 @@
     "CO-09",
     "SC-04"
   ],
-  "status": "pendente",
+  "status": "feito",
   "ordem": 230,
-  "nota": "O item 5.4 dos Termos (encerramento do teste) e o passo dele na linha do tempo saíram da v1 e voltam numa versão nova. Condição do F1.53."
+  "nota": "Com a sugestão S1 da revisão do plano t3jus/teste-ligar (aceita pela Carol): sem a migration 1214 e sem o item do sino. O prazo é só tela (último dia + 30), e a guarda curta vale mesmo se o encerramento atrasar (F1.57). O texto do 5.4 (encerrar em até 30 dias depois do 7º dia, como exceção ao aviso de 60 dias do 13.2) volta na v2 dos Termos (F2.4), junto com o passo da linha do tempo. O lembrete no sino a toda a Administração 7 dias antes do prazo fica para quando houver volume. Condição do F1.53.",
+  "evidencia": "docs/procedimentos/encerrar-teste-nao-assinado.md: o passo a passo da Administração no Console (vínculo no cadastro, a Carteira no filtro Teste acabou todo dia útil, o sino do 8º dia, encerrar até o último dia + 30 pela faixa, a recusa com Recarregar a janela, a conferência e a assinatura depois de encerrado), a desistência durante o teste e quando a guarda é de 5 anos. Console (TesteGratis.tsx): a faixa do teste que acabou com o prazo dos Termos nas 4 variantes do D50.7 (no prazo, vencido, com \"Quero assinar\" pendente e pendente vencido) e o botão Encerrar o contrato abrindo a janela direto (?encerrar=1); prazoEncerrarTeste em packages/domain. Testes: Vitest teste_gratis.test.ts (o prazo e o vencimento); e2e console-teste-gratis.spec.ts (+3 testes e o prazo no teste do acabou), com axe."
 }

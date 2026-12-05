@@ -78,10 +78,14 @@ select pg_temp.entrar(marina, ribeiro), pg_temp.entrar(ana, ipe), pg_temp.entrar
 select is((select pg_temp.cliente(marina, ribeiro, 'Helena Prado') from ids, c), null, 'no teste, a sócia cadastra clientes');
 select is((select pg_temp.cliente(lia, cedro, 'Joana Pereira') from ids, c), null, 'o escritório sem teste também');
 
-select is(pg_temp.motivo((select pg_temp.erro_encerrar(adm, ribeiro, 'true') from ids, c)), 'TESTE_NAO_ACABOU',
-  'CO-09: durante o teste, não se encerra como teste não assinado');
-select ok((select fim_motivo is null from clientes, c where escritorio_id = c.ribeiro), 'e a recusa desfaz o encerramento inteiro');
-select ok((select contrato_fim_em is null and not fim_teste_nao_assinado from escritorios, c where id = c.ribeiro), 'sem fim e sem marca');
+-- A desistência durante o teste também é teste não assinado (F1.57, 1213, pgTAP 211); o teste
+-- dispensado (piloto) não é, e a marca vinda do Console é recusada.
+select console_teste_dispensar(adm, buriti, (select versao from testes_gratis where escritorio_id = c.buriti), 'Piloto: o combinado está no desconto') from ids, c;
+select limpar_contexto();
+select is(pg_temp.motivo((select pg_temp.erro_encerrar(adm, buriti, 'true') from ids, c)), 'TESTE_NAO_ACABOU',
+  'CO-09: com o teste dispensado, não se encerra como teste não assinado');
+select ok((select fim_motivo is null from clientes, c where escritorio_id = c.buriti), 'e a recusa desfaz o encerramento inteiro');
+select ok((select contrato_fim_em is null and not fim_teste_nao_assinado from escritorios, c where id = c.buriti), 'sem fim e sem marca');
 select is(pg_temp.motivo((select pg_temp.erro_encerrar(adm, cedro, 'true') from ids, c)), 'TESTE_NAO_ACABOU', 'o escritório sem teste também não');
 
 -- ---------------------------------------------------------------------------------------
@@ -146,8 +150,12 @@ select console_reabrir_contrato(adm, ipe, pg_temp.versao(ipe), 'O escritório de
 select ok((select contrato_fim_em is null and not fim_teste_nao_assinado from escritorios, c where id = c.ipe), 'reabrir tira o fim e a marca');
 select is((select estado from clientes, c where escritorio_id = c.ipe), 'IMPLANTACAO', 'e volta ao estágio de antes');
 select is((select portal_trava_escrita(ipe) from c), 'TESTE_ENCERRADO', 'o teste continua acabado: só consulta até a assinatura');
+-- Dispensado depois (vira piloto), o encerramento seguinte tem a guarda de sempre (F1.57: sem a
+-- dispensa, a marca entraria sozinha).
+select console_teste_dispensar(adm, ipe, (select versao from testes_gratis where escritorio_id = c.ipe), 'Virou piloto') from ids, c;
+select limpar_contexto();
 select is((select pg_temp.encerrar(adm, ipe, null) -> 'encerramento' ->> 'guardaAte' from ids, c), '2031-12-01',
-  'encerrado de novo sem a marca, a guarda é a de sempre');
+  'encerrado de novo com o teste dispensado, a guarda é a de sempre');
 
 -- ---------------------------------------------------------------------------------------
 -- A rotina que apaga: nunca antes, no dia certo, só para quem tem a marca.

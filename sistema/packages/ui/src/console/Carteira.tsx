@@ -57,7 +57,17 @@ const RESUMO: { filtro: Filtro; nome: string; ambar?: boolean; enc?: boolean }[]
 
 const monograma = (c: ClienteCarteira) => (encerrado(c) ? "m-enc" : c.estagio === "ATIVO" ? "m-ativo" : "m-impl");
 
-/** Encerrado: o selo e a data do fim. */
+/** F1.51 (D50.6): o encerrado por teste grátis não assinado, com a guarda curta. */
+function SeloNaoAssinado() {
+  return (
+    <span className="selo selo-nao-assinado">
+      <Icone nome="ampulheta" className="ico" />
+      Teste não assinado
+    </span>
+  );
+}
+
+/** Encerrado: o selo, a data do fim e, se for o caso, o selo do teste não assinado. */
 function SituacaoEncerrado({ c }: { c: ClienteCarteira }) {
   return (
     <div className="fc-sit">
@@ -66,6 +76,7 @@ function SituacaoEncerrado({ c }: { c: ClienteCarteira }) {
         Encerrado
       </span>
       {c.encerramento ? <small>em {dataBr(c.encerramento.fimEm)}</small> : null}
+      {c.encerramento?.testeNaoAssinado ? <SeloNaoAssinado /> : null}
     </div>
   );
 }
@@ -89,7 +100,9 @@ function ProximoPasso({ c, celular }: { c: ClienteCarteira; celular?: boolean })
         <Icone nome="relogio" className="ico" />
         Só leitura até {dataBr(e.consultaAte, true)}
       </span>
-      <small style={sub}>Acesso fecha em {dataBr(e.acessoFechaEm)}</small>
+      <small style={sub}>
+        Acesso fecha em {dataBr(e.acessoFechaEm)} · guarda até {dataBr(e.guardaAte)}
+      </small>
     </>
   );
 }
@@ -458,7 +471,7 @@ export function Carteira() {
             {lista.length === 0
               ? "Quando a administração atribuir um cliente a você, ele aparece aqui."
               : verEncerrados && !termo
-                ? "Quando um contrato terminar, o escritório aparece aqui até o fim da guarda de 5 anos."
+                ? "Quando um contrato terminar, o escritório aparece aqui até o fim da própria guarda, com a data na linha."
                 : "Tente outro nome ou volte para todos os escritórios."}
           </div>
         ) : (
@@ -563,6 +576,7 @@ export function Carteira() {
                             <Icone nome="cadeado" className="ico" />
                             Encerrado{c.encerramento ? ` em ${dataBr(c.encerramento.fimEm)}` : ""}
                           </span>
+                          {c.encerramento?.testeNaoAssinado ? <SeloNaoAssinado /> : null}
                           <ProximoPasso c={c} celular />
                         </>
                       ) : c.estagio === "ATIVO" ? (
@@ -638,8 +652,8 @@ export function Carteira() {
           <p className="fc-nota-lista">
             <Icone nome="ajuda" className="ico" />
             <span>
-              Encerrados não entram em “Todos os escritórios” nem nos outros números. Ficam aqui até o fim da guarda de 5 anos, com os dados dos clientes
-              guardados; depois, sai tudo, menos o nome.
+              Encerrados não entram em “Todos os escritórios” nem nos outros números. Cada um fica aqui até o fim da própria guarda, com a data na linha: 12
+              meses depois de o acesso fechar, no teste não assinado, e 5 anos depois do fim, nos outros. Depois, sai tudo, menos o nome.
             </span>
           </p>
         ) : null}

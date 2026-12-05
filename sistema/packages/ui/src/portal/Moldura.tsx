@@ -81,8 +81,8 @@ function TiraSoConsulta({ e }: { e: EscritorioPortal }) {
     <div className="fc-tira" role="note">
       <Icone nome="cadeado" className="ico" />
       <span>
-        <b>Só consulta até {diaBr(d.consultaAte)}.</b> O contrato com o T3jus terminou; em {diaBr(d.acessoFechaEm, true)} o acesso fecha e os dados ficam
-        guardados pelo T3jus por 5 anos.
+        <b>Só consulta até {diaBr(d.consultaAte)}.</b> O contrato com o T3jus terminou; em {diaBr(d.acessoFechaEm)} o acesso fecha e os dados ficam
+        guardados pelo T3jus até {diaBr(d.guardaAte)}.
       </span>
       <a href={ROTAS_PORTAL.escritorio}>{e.dono ? "Baixar os dados" : "Ver o aviso"}</a>
     </div>
