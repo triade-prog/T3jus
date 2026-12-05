@@ -73,7 +73,7 @@ import { criarSessao, type DepsSessao, type VarsSessao } from "../_shared/sessao
 import { lerCorpo } from "../_shared/validar.ts";
 import { ipDaChamada } from "../_shared/repasse.ts";
 import { sha256Hex } from "../_shared/cripto.ts";
-import type { MeioPagamento, PedidoCobranca, SituacaoCobranca } from "../_shared/pagamento.ts";
+import { type MeioPagamento, PagamentoInexistente, type PedidoCobranca, type SituacaoCobranca } from "../_shared/pagamento.ts";
 import { avisoAutenticadorTirado, avisoFimContrato, avisoTesteGratis, confirmacaoPedidoDemonstracao, emailCobranca, type AvisoFimContrato, type AvisoTesteGratis, type EnvioCobranca, type Emails } from "../_shared/email.ts";
 import { BUCKET_EXCLUSAO, caminhoValido, pastaValida, type LimpezaArquivos } from "../_shared/guarda.ts";
 import { registrar } from "../_shared/registro.ts";
@@ -284,55 +284,79 @@ export function criarApiConsole(segredo: string | undefined, deps: DepsConsole) 
   }
 
   // O que fazer com a situação lida no meio de pagamento (nunca com o corpo do aviso). Paga dá baixa
-  // pela regra da baixa manual; baixa feita à mão lá vai conferir; códigos novos e falha de emissão
-  // são gravados. Devolve o resultado do banco, para contar e registrar.
+  // pela regra da baixa manual; baixa feita à mão lá, estorno, contestação e pagamento com dados
+  // diferentes vão conferir; códigos novos, falha de emissão e Pix que morreu lá são gravados.
+  // Devolve o resultado do banco, para contar e registrar.
   async function tratarSituacao(meio: MeioPagamento, s: SituacaoCobranca): Promise<string> {
+    const conferir = (motivo: string, dados: Record<string, unknown> = {}) => rpc<string>("cobranca_pagamento_conferir", {
+      p_provedor: meio.nome, p_pagamento_id: s.pagamentoId, p_motivo: motivo, p_dados: dados });
+    if (s.situacao === "ALHEIA") return "NADA";
     if (s.situacao === "PAGA") {
       if (!s.pagoEm || s.valorPagoCentavos === undefined || !s.forma) return "SEM_DADOS";
-      return (await rpc<{ resultado: string }>("cobranca_baixa_automatica", {
+      const r = (await rpc<{ resultado: string }>("cobranca_baixa_automatica", {
         p_provedor: meio.nome, p_pagamento_id: s.pagamentoId, p_pago_em: s.pagoEm, p_valor_centavos: s.valorPagoCentavos, p_forma: s.forma,
       })).resultado;
+      // Pago lá com a referência do T3jus, mas o código não está em fatura nenhuma: nunca em silêncio.
+      if (r === "NAO_ENCONTRADA" && s.referencia) {
+        return await rpc<string>("cobranca_pagamento_sem_cobranca", {
+          p_provedor: meio.nome, p_pagamento_id: s.pagamentoId, p_item: s.referencia.item, p_item_id: s.referencia.id,
+          p_dados: { pagoEm: s.pagoEm, valorCentavos: s.valorPagoCentavos, forma: s.forma } });
+      }
+      return r;
     }
-    if (s.situacao === "MARCADA") {
-      return await rpc<string>("cobranca_pagamento_conferir", {
-        p_provedor: meio.nome, p_pagamento_id: s.pagamentoId, p_motivo: "MARCADO_RECEBIDO_NO_MEIO", p_dados: {} });
-    }
-    if (s.situacao === "FALHA" || (s.situacao === "A_PAGAR" && s.codigos)) {
+    if (s.situacao === "MARCADA") return await conferir("MARCADO_RECEBIDO_NO_MEIO");
+    if (s.situacao === "ESTORNADA") return await conferir("ESTORNO_OU_CONTESTACAO_NO_MEIO", { estado: s.detalhe ?? null });
+    if (s.situacao === "DIVERGENTE") return await conferir("DADOS_DO_PAGAMENTO_DIFERENTES", { diferente: s.detalhe ?? null });
+    if (s.situacao === "FALHA" || s.situacao === "EXPIRADA" || s.situacao === "CANCELADA" || (s.situacao === "A_PAGAR" && s.codigos)) {
       return await rpc<string>("rotina_cobranca_aviso_emissao", {
-        p_provedor: meio.nome, p_pagamento_id: s.pagamentoId, p_dados: s.situacao === "FALHA" ? { falha: true } : s.codigos });
+        p_provedor: meio.nome, p_pagamento_id: s.pagamentoId,
+        p_dados: s.situacao === "FALHA" ? { falha: true } : s.situacao === "A_PAGAR" ? s.codigos : { morta: true } });
     }
     return "NADA";
   }
 
-  // Meio de pagamento (F1.21): o pg_cron chama de hora em hora quando há fatura ou parcela sem
-  // código, ou cobrança que não pode continuar valendo lá (cancelada ou paga à mão no T3jus).
-  // Só faz o que o banco listou.
+  /** Lê no meio; o código que ele não conhece volta como null (a simulação do painel, por exemplo). */
+  async function lerNoMeio(meio: MeioPagamento, codigo: string): Promise<SituacaoCobranca | null> {
+    try {
+      return await meio.consultar(codigo);
+    } catch (erro) {
+      if (erro instanceof PagamentoInexistente) return null;
+      throw erro;
+    }
+  }
+
+  // Meio de pagamento (F1.21): o pg_cron chama de hora em hora quando há fatura ou parcela para
+  // emitir (dentro da janela), Pix vencido para a 2ª via, ou cobrança que não pode continuar valendo
+  // lá (cancelada ou paga à mão no T3jus). Só faz o que o banco listou.
   app.post("/v1/rotina/cobranca-codigos", async (c) => {
     const meio = deps.pagamento;
-    if (!meio) return c.json({ emitidas: 0, canceladas: 0, falhas: 0 });
-    const fila = await rpc<(PedidoCobranca | { acao: "CANCELAR_FATURA" | "CANCELAR_PARCELA"; id: string; pagamentoId: string; provedor: string })[]>(
-      "rotina_cobranca_codigos_pendentes", { p_limite: CODIGOS_POR_CHAMADA });
+    if (!meio) return c.json({ emitidas: 0, reemitidas: 0, canceladas: 0, falhas: 0 });
+    type Outro = { acao: "CANCELAR_FATURA" | "CANCELAR_PARCELA" | "REEMITIR_FATURA" | "REEMITIR_PARCELA"; id: string; pagamentoId: string; provedor: string };
+    const fila = await rpc<(PedidoCobranca | Outro)[]>("rotina_cobranca_codigos_pendentes", { p_limite: CODIGOS_POR_CHAMADA });
     let emitidas = 0;
+    let reemitidas = 0;
     let canceladas = 0;
     let falhas = 0;
     for (const item of fila) {
       try {
-        if (item.acao === "CANCELAR_FATURA" || item.acao === "CANCELAR_PARCELA") {
-          // Lê antes: cancelar o que já morreu ou já foi pago lá dá erro e prenderia a fila.
-          const s = await meio.consultar(item.pagamentoId);
-          if (s.situacao === "A_PAGAR") await meio.cancelar(item.pagamentoId, "Cancelada no T3jus");
-          else if (s.situacao === "PAGA" || s.situacao === "MARCADA") {
+        if (item.acao === "CANCELAR_FATURA" || item.acao === "CANCELAR_PARCELA" || item.acao === "REEMITIR_FATURA" || item.acao === "REEMITIR_PARCELA") {
+          // Lê antes: cancelar o que já morreu ou já foi pago lá dá erro e prenderia a fila. Pago lá
+          // (no último minuto do Pix, ou depois da baixa manual) passa pela baixa automática.
+          const s = await lerNoMeio(meio, item.pagamentoId);
+          if (s?.situacao === "A_PAGAR") await meio.cancelar(item.pagamentoId, "Cancelada no T3jus");
+          else if (s && ["PAGA", "MARCADA", "ESTORNADA", "DIVERGENTE"].includes(s.situacao)) {
             const r = await tratarSituacao(meio, s);
             registrar("aviso", { funcao: "api-console", rota: "cobranca-codigos", acao: item.acao, resultado: r });
           }
-          await rpc("rotina_cobranca_codigos_gravar", { p_acao: item.acao, p_id: item.id, p_provedor: meio.nome, p_dados: {} });
-          canceladas++;
+          await rpc("rotina_cobranca_codigos_gravar", { p_acao: item.acao, p_id: item.id, p_provedor: meio.nome, p_dados: { pagamentoId: item.pagamentoId } });
+          if (item.acao.startsWith("REEMITIR")) reemitidas++;
+          else canceladas++;
         } else {
           const r = await meio.emitir(item as PedidoCobranca);
           if (r.falha) {
             await rpc("rotina_cobranca_codigos_gravar", {
               p_acao: item.acao === "EMITIR_FATURA" ? "FALHA_FATURA" : "FALHA_PARCELA", p_id: item.id, p_provedor: meio.nome,
-              p_dados: { pagamentoId: r.pagamentoId } });
+              p_dados: { pagamentoId: r.pagamentoId, erro: r.erro ?? null } });
             falhas++;
           } else {
             await rpc("rotina_cobranca_codigos_gravar", { p_acao: item.acao, p_id: item.id, p_provedor: meio.nome, p_dados: r });
@@ -340,37 +364,43 @@ export function criarApiConsole(segredo: string | undefined, deps: DepsConsole) 
           }
         }
       } catch (erro) {
-        // Duas rodadas ao mesmo tempo: o Inter recusa a segunda emissão igual por 30 min, e a
-        // próxima rodada acha a primeira pelo seuNumero. Falha esperada, só registrada.
+        // Rede, 5xx ou limite do meio: fica para a próxima rodada. A emissão repetida não duplica a
+        // cobrança (referência e chave de idempotência por fatura ou parcela e reemissão).
         registrar("aviso", { funcao: "api-console", rota: "cobranca-codigos", acao: item.acao, erro });
         falhas++;
       }
     }
-    return c.json({ emitidas, canceladas, falhas });
+    return c.json({ emitidas, reemitidas, canceladas, falhas });
   });
 
-  // O aviso do meio de pagamento. O corpo só diz quais cobranças mudaram: a situação de cada uma é
-  // lida de novo lá, e só a leitura vale (baixa no banco com a regra da baixa manual, ou os códigos
-  // da emissão). Falha lá responde 503, para o meio repetir o aviso.
+  // O aviso do meio de pagamento. O corpo só diz qual cobrança mudou: a situação é lida de novo lá,
+  // e só a leitura vale. Código que o meio não conhece responde 200 (a simulação do painel do
+  // Mercado Pago usa um id que não existe; com erro, ele repetiria para sempre). Falha lá responde
+  // erro, para o meio repetir o aviso (a cada 15 min).
   app.post("/v1/pagamento/aviso", async (c) => {
     const meio = deps.pagamento;
     if (!meio) throw new ErroDominio("NOT_FOUND");
     const corpo = await c.req.json().catch(() => null);
-    const codigos = meio.codigosDoAviso(c.req.raw, corpo);
+    const codigos = await meio.codigosDoAviso(c.req.raw, corpo);
     if (codigos === null) throw new ErroDominio("FORBIDDEN");
     let pagas = 0;
     for (const codigo of codigos) {
-      const r = await tratarSituacao(meio, await meio.consultar(codigo));
+      const s = await lerNoMeio(meio, codigo);
+      if (!s) {
+        registrar("aviso", { funcao: "api-console", rota: "pagamento-aviso", resultado: "PAGAMENTO_INEXISTENTE" });
+        continue;
+      }
+      const r = await tratarSituacao(meio, s);
       if (r === "PAGA") pagas++;
-      else if (!["JA_PAGA", "NADA", "GRAVADA", "JA_TINHA"].includes(r)) registrar("aviso", { funcao: "api-console", rota: "pagamento-aviso", resultado: r });
+      else if (!["JA_PAGA", "NADA", "GRAVADA", "JA_TINHA", "NAO_ENCONTRADA"].includes(r)) registrar("aviso", { funcao: "api-console", rota: "pagamento-aviso", resultado: r });
     }
     if (pagas) await enviarSemEsperar();
     return c.json({ recebidos: codigos.length, pagas });
   });
 
-  // Conciliação diária (F1.21): as cobranças pagas lá nos últimos dias passam de novo pela baixa,
-  // para o pagamento cujo aviso se perdeu (o meio desiste depois de algumas tentativas). O aviso
-  // repetido não conta duas vezes.
+  // Conciliação diária (F1.21): as cobranças do T3jus pagas, estornadas ou contestadas lá nos
+  // últimos dias passam de novo pela leitura, para o aviso que se perdeu (o meio desiste depois de
+  // algumas tentativas). O aviso repetido não conta duas vezes.
   app.post("/v1/rotina/pagamento-conciliar", async (c) => {
     const meio = deps.pagamento;
     if (!meio) return c.json({ conferidas: 0, pagas: 0, falhas: 0 });
@@ -381,11 +411,14 @@ export function criarApiConsole(segredo: string | undefined, deps: DepsConsole) 
     let falhas = 0;
     for (const codigo of codigos.slice(0, CONCILIACAO_POR_CHAMADA)) {
       try {
-        const r = await tratarSituacao(meio, await meio.consultar(codigo));
+        const s = await lerNoMeio(meio, codigo);
+        const r = s ? await tratarSituacao(meio, s) : "PAGAMENTO_INEXISTENTE";
         if (r === "PAGA") {
           pagas++;
           registrar("aviso", { funcao: "api-console", rota: "pagamento-conciliar", resultado: "PAGA_SEM_AVISO" });
-        } else if (!["JA_PAGA", "NAO_ENCONTRADA", "NADA"].includes(r)) {
+        } else if (r === "NAO_ENCONTRADA") {
+          registrar("erro", { funcao: "api-console", rota: "pagamento-conciliar", resultado: "PAGAMENTO_SEM_DONO" });
+        } else if (!["JA_PAGA", "NADA"].includes(r)) {
           registrar("aviso", { funcao: "api-console", rota: "pagamento-conciliar", resultado: r });
         }
       } catch (erro) {

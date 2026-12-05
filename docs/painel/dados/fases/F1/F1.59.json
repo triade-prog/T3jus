@@ -1,0 +1,12 @@
+{
+  "id": "F1.59",
+  "texto": "Boleto da cobrança dos escritórios pelo Mercado Pago (fase 2): boleto com o endereço do pagador, para quem não paga por Pix",
+  "peca": "C1",
+  "refs": [
+    "CO-06"
+  ],
+  "status": "pendente",
+  "ordem": 67.679,
+  "nota": "Decisão da Carol (05/12/2026, DC24): só Pix na fase 1. O boleto do Mercado Pago (bolbradesco) vale de 1 a 30 dias, exige o endereço (F1.25) e custa R$ 3,99, com o dinheiro em até 3 dias; não traz QR Pix junto.",
+  "proximo": "Quando a Carol pedir o boleto: plano revisado, a fila com a forma BOLETO e o endereço, e o desenho dos PDFs com o boleto."
+}

@@ -53,7 +53,7 @@ update configuracoes set valor = '{"razaoSocial":"T3jus Tecnologia Ltda","cnpj":
  where chave = 'cobranca_emissor';
 select is((teste.erro($$ select portal_plano_faturas_carne_documento(socia, pequi, (select id from ca)) from ids, c $$)) -> 'detalhe' ->> 'motivo',
   'CARNE_PDF_INDISPONIVEL', 'só os dados do T3jus não bastam: falta o meio de pagamento');
-update configuracoes set valor = '"inter"' where chave = 'meio_pagamento';
+update configuracoes set valor = '"mercadopago"' where chave = 'meio_pagamento';
 select is((select jsonb_array_length(portal_plano_faturas_carne_documento(socia, pequi, (select id from ca)) -> 'itens') from ids, c), 12,
   'com o meio ligado, o sócio dono baixa o carnê');
 

@@ -1,0 +1,12 @@
+{
+  "id": "F1.60",
+  "texto": "Telas e PDFs da cobrança sem o Inter: textos da aba Assinatura do Console, da fatura, do recibo e do carnê em PDF com o Pix do Mercado Pago, a 2ª via de 7 dias e o carnê como calendário",
+  "peca": "C1",
+  "refs": [
+    "CO-06"
+  ],
+  "status": "andamento",
+  "ordem": 67.6805,
+  "nota": "AbaAssinatura.tsx, _shared/cobranca_pdf.ts e o e2e console-cobranca ainda falam do Banco Inter e do boleto. O redesenho está com a especialista de frontend (project-files t3jus/telas/cobranca-mercado-pago/) e vai à aprovação da Carol antes de ser programado.",
+  "proximo": "Levar o redesenho à aprovação da Carol e, aprovado, programar os textos num PR à parte."
+}

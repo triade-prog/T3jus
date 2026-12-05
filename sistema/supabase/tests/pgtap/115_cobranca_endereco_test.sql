@@ -60,9 +60,11 @@ select is((select end_cep from assinaturas where escritorio_id = (select cedro f
 select is((select console_assinatura(imp, cedro) ? 'enderecoSugerido' from ids, c), false, 'a Implantação não vê o endereço');
 
 -- A fila do meio de pagamento leva o endereço junto do pagador.
-update configuracoes set valor = '"inter"' where chave = 'meio_pagamento';
+update configuracoes set valor = '"mercadopago"' where chave = 'meio_pagamento';
+-- A janela de emissão (1190) é de 25 dias; a fatura do teste vence no mês que vem.
+update configuracoes set valor = '60' where chave = 'cobranca_janela_dias';
 select console_mudar_estagio(adm, cedro, (select versao from clientes where escritorio_id = cedro), 'ATIVO', 'Implantação concluída') from ids, c;
-select is((select rotina_cobranca_codigos_pendentes(10) -> 0 -> 'pagador' -> 'endereco' ->> 'cep'), '50050000', 'a fila do Inter leva o CEP do pagador');
+select is((select rotina_cobranca_codigos_pendentes(10) -> 0 -> 'pagador' -> 'endereco' ->> 'cep'), '50050000', 'a fila do meio de pagamento leva o CEP do pagador');
 
 -- Apagar tudo volta a "sem endereço".
 select console_assinatura_salvar(fin, cedro, pg_temp.versao(), pg_temp.dados('{"cep":"","logradouro":"","numero":""}')) from ids, c;
