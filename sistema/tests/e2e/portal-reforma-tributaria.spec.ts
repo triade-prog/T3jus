@@ -1,10 +1,12 @@
-// Reforma tributária no Financeiro (F3.209; FI-26), tela aprovada em
+// Reforma tributária no Financeiro (F3.209 e F3.210; FI-26), tela aprovada em
 // docs/design/aprovadas/portal-reforma-tributaria (D46). Só a sócia dona vê e só com a calculadora
 // ligada; o cálculo é o do motor (packages/domain) com o cenário de referência, como a api-portal
-// devolveria. A API é simulada.
+// devolveria. A API é simulada. F3.210: emitir grava o relatório e abre a página de impressão; as
+// emissões anteriores reabrem iguais ao emitido; a tela avisa dos parâmetros novos.
 import { expect, test, type Page } from "@playwright/test";
-import { calcularReforma } from "../../packages/domain/src/reforma_dados.ts";
+import { calcularReforma, montarEmissaoReforma, type EmissaoReforma } from "../../packages/domain/src/reforma_dados.ts";
 import { CENARIO, FIN, LEITURA } from "../../packages/domain/src/reforma_teste_leitura.ts";
+import { PARAMETROS_TESTE } from "../../packages/domain/src/reforma_teste_parametros.ts";
 import { fixarRelogio, semViolacoes } from "./console-dados.ts";
 
 const P = "http://localhost:3000";
@@ -21,6 +23,22 @@ const ACEITO = { ...CENARIO, aviso: { aceitoPor: MARINA, aceitoEm: "2026-12-02T1
 const CALC = calcularReforma({ ...LEITURA, cenario: ACEITO });
 const SEM_AVISO = calcularReforma({ ...LEITURA, cenario: { ...CENARIO, aviso: null } });
 const SETE_MESES = calcularReforma({ ...LEITURA, cenario: ACEITO, financeiro: { ...FIN, mesesComDado: 7 } });
+const TRAVADA = calcularReforma({ ...LEITURA, cenario: ACEITO, classificacoes: [...LEITURA.classificacoes,
+  { nivel: "CATEGORIA", chave: "FORNECEDORES", tipo: "SEM_CLASSIFICACAO", reducao: 0, creditavel: "0", pisCofins2026: false, versao: 1 }] });
+
+// A emissão guardada: o retrato e o resultado do motor, como a api-portal grava (1224).
+const CORPO = montarEmissaoReforma({ ...LEITURA, cenario: ACEITO, parametros: { ...PARAMETROS_TESTE, versaoId: "1", publicadaEm: "2026-12-04" } });
+const ID_EMISSAO = "e0000000-0000-4000-8000-0000000000e3";
+const RESUMO = {
+  id: ID_EMISSAO, numero: 3, emitidoEm: "2026-12-05T13:00:00Z", emitidoPor: MARINA, versaoParametros: { numero: 1, publicadaEm: "2026-12-04" },
+  versaoMotor: CORPO.versaoMotor, regimeAtual: "SIMPLES_UNIFICADO" as const, melhor2027: { id: "SIMPLES_UNIFICADO", rotulo: "Simples unificado" },
+};
+const EMISSAO: EmissaoReforma = {
+  ...RESUMO, escritorio: { nome: "Ribeiro & Matos", razaoSocial: "Ribeiro & Matos Sociedade de Advogados", cnpj: "12345678000190" },
+  entradas: CORPO.entradas, art127: { condicoes: [true, true, true, true, true], declaradoPor: MARINA, declaradoEm: "2026-12-02T13:14:00Z" },
+  despesasTotal: 24_600_000, semClassificacao: 0, parametros: { versaoId: "1", publicadaEm: "2026-12-04", itens: [...PARAMETROS_TESTE.itens] },
+  resultado: CORPO.resultado,
+};
 
 type Resp = { status?: number; corpo: unknown };
 type Pedido = { metodo: string; caminho: string; busca: string; corpo: unknown };
@@ -46,6 +64,7 @@ const dona = (x: Record<string, Resp | Resp[]> = {}) => ({
   [`GET ${R}/situacao`]: LIGADA,
   [`GET ${R}`]: { corpo: CALC },
   [`PUT ${R}/cenario`]: { corpo: ACEITO },
+  [`GET ${R}/emissoes`]: { corpo: { versaoAtual: { numero: 1, publicadaEm: "2026-12-04" }, emissoes: [] } },
   ...x,
 });
 const ROTA = `${P}/financeiro/reforma-tributaria`;
@@ -186,7 +205,7 @@ test.describe("F3.209: Reforma tributária no Financeiro", () => {
     await page.goto(ROTA);
     await expect(page.getByRole("heading", { name: "Falta pouco para comparar" })).toBeVisible();
     await expect(page.getByText("O Financeiro tem 7 meses com dado.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Imprimir ou salvar em PDF" }).first()).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Emitir relatório" }).first()).toBeDisabled();
     await semViolacoes(page);
     await page.getByLabel("RBT12, em reais").fill("1.440.000,00");
     await page.getByRole("button", { name: "Salvar", exact: true }).click();
@@ -200,6 +219,102 @@ test.describe("F3.209: Reforma tributária no Financeiro", () => {
     await expect(page.getByRole("heading", { level: 1, name: "A calculadora fica com a sócia dona" })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Seções do Financeiro" }).getByRole("link", { name: "Reforma tributária" })).toHaveCount(0);
     expect(pedidos.some((p) => p.caminho.startsWith(R))).toBe(false);
+    await semViolacoes(page);
+  });
+});
+
+test.describe("F3.210: relatório emitido", () => {
+  const RELATORIO = `${P}/financeiro/reforma-tributaria/relatorios/${ID_EMISSAO}`;
+
+  test("FI-26: emitir grava no servidor, sem mandar o resultado, e abre a página de impressão", async ({ page }) => {
+    await page.addInitScript(() => { (window as unknown as { impressoes: number }).impressoes = 0; window.print = () => { (window as unknown as { impressoes: number }).impressoes++; }; });
+    const pedidos = await simular(page, dona({
+      [`POST ${R}/emissoes`]: { status: 201, corpo: RESUMO },
+      [`GET ${R}/emissoes/${ID_EMISSAO}`]: { corpo: EMISSAO },
+    }));
+    await page.goto(ROTA);
+    await expect(regiao(page, "Relatórios emitidos")).toContainText("Nenhum relatório emitido ainda.");
+    await page.getByRole("button", { name: "Emitir relatório em PDF" }).click();
+    await page.waitForURL(RELATORIO);
+    expect(pedidos.find((p) => p.metodo === "POST" && p.caminho === `${R}/emissoes`)!.corpo).toEqual({});
+    await expect.poll(() => page.evaluate(() => (window as unknown as { impressoes: number }).impressoes)).toBe(1);
+    await expect(page.getByRole("heading", { level: 2, name: "Estimativa dos tributos do escritório na Reforma Tributária" })).toBeVisible();
+  });
+
+  test("FI-26: a página de impressão reabre o retrato guardado: capa, resumo, comparação, transição, memória, dados, art. 127 e parâmetros", async ({ page }, info) => {
+    const pedidos = await simular(page, dona({ [`GET ${R}/emissoes/${ID_EMISSAO}`]: { corpo: EMISSAO } }));
+    await page.goto(RELATORIO);
+    const capa = regiao(page, "Estimativa dos tributos do escritório na Reforma Tributária");
+    await expect(capa).toContainText("Ribeiro & Matos Sociedade de Advogados");
+    await expect(capa).toContainText("CNPJ 12.345.678/0001-90");
+    await expect(capa).toContainText("emitido em 05/12/2026, às 10h00 por Marina Ribeiro");
+    await expect(capa).toContainText("É uma estimativa, não um parecer");
+    await expect(regiao(page, "Em resumo · 2027")).toContainText("R$ 534.300 de resultado em 2027.");
+    const cmp = page.getByRole("table", { name: "Comparação dos regimes em 2027" });
+    await expect(cmp.getByRole("row", { name: /Simples unificado/ })).toContainText("Maior resultado");
+    await expect(cmp).toContainText("R$ 2,58 a cada R$ 100");
+    await expect(page.getByRole("table", { name: "Transição de 2026 a 2033" }).getByRole("row", { name: /2033/ })).toContainText("R$ 416.919");
+    await expect(page.getByRole("table", { name: "Memória de cálculo: Lucro Presumido" })).toContainText("R$ 324.078,40");
+    await expect(page.getByRole("table", { name: "Números do Financeiro e de onde vieram" })).toContainText("R$ 1.440.000,00");
+    await expect(regiao(page, "Declaração do art. 127 da LC 214/2025")).toContainText("Redução aplicada por declaração do escritório: Marina Ribeiro, em 02/12/2026, às 10h14.");
+    const par = page.getByRole("table", { name: "Parâmetros tributários usados, com vigência e fonte" });
+    await expect(par.getByRole("row", { name: /Teto do Simples/ })).toContainText("R$ 4.800.000,00");
+    // O aviso no pé de cada folha: a capa e as sete seções.
+    await expect(page.locator(".rr-pe-folha").getByText("Estimativa da sociedade, sem valor de parecer.")).toHaveCount(8);
+    // Reabrir não recalcula: só lê a emissão guardada.
+    expect(pedidos.filter((p) => p.caminho.startsWith(R)).map((p) => `${p.metodo} ${p.caminho}`)).toEqual([`GET ${R}/emissoes/${ID_EMISSAO}`]);
+    if (info.project.name === "celular") expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.getByRole("button", { name: "2033", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Memória de cálculo de 2033" })).toBeVisible();
+    await semViolacoes(page);
+  });
+
+  test("FI-26: na impressão, o aviso vai no pé de todas as páginas e a barra da tela some", async ({ page }, info) => {
+    test.skip(info.project.name === "celular", "o PDF é o mesmo; basta conferir uma vez");
+    await simular(page, dona({ [`GET ${R}/emissoes/${ID_EMISSAO}`]: { corpo: EMISSAO } }));
+    await page.goto(RELATORIO);
+    await expect(page.getByRole("table", { name: "Memória de cálculo: Lucro Presumido" })).toBeVisible();
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".rr-barra")).toBeHidden();
+    await expect(page.locator(".rr-rodape")).toBeVisible();
+    await expect(page.locator(".rr-pe-folha").first()).toBeHidden();
+    const pdf = await page.pdf({ format: "A4", printBackground: true });
+    const paginas = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+    expect(paginas).toBeGreaterThanOrEqual(8);
+  });
+
+  test("FI-26: a lista das emissões anteriores reabre cada uma e avisa da versão de parâmetros mais nova", async ({ page }) => {
+    await simular(page, dona({ [`GET ${R}/emissoes`]: { corpo: { versaoAtual: { numero: 2, publicadaEm: "2026-12-22" }, emissoes: [RESUMO] } } }));
+    await page.goto(ROTA);
+    await expect(page.getByText("Parâmetros novos desde o último relatório")).toBeVisible();
+    await expect(page.getByText("Saiu a versão 2 dos parâmetros, de 22/12/2026. O relatório nº 3, de 05/12/2026, usou a versão 1 e continua igual.")).toBeVisible();
+    const lista = regiao(page, "Relatórios emitidos");
+    await expect(lista).toContainText("Relatório nº 3");
+    await expect(lista).toContainText("Emitido em 05/12/2026, às 10h00, por Marina Ribeiro. Parâmetros da versão 1, de 04/12/2026.");
+    await expect(lista).toContainText("Maior resultado em 2027: Simples unificado");
+    await expect(lista.getByRole("link", { name: "Reabrir o relatório nº 3" })).toHaveAttribute("href", `/financeiro/reforma-tributaria/relatorios/${ID_EMISSAO}`);
+    await semViolacoes(page);
+  });
+
+  test("FI-26: acima de 5% sem classificação, emitir fica travado; a recusa do servidor vira aviso", async ({ page }) => {
+    await simular(page, dona({ [`GET ${R}`]: { corpo: TRAVADA } }));
+    await page.goto(ROTA);
+    await expect(page.getByText("O PDF está travado: classifique as despesas acima de 5%.")).toBeVisible();
+    for (const b of await page.getByRole("button", { name: /Emitir relatório/ }).all()) await expect(b).toBeDisabled();
+
+    const pedidos = await simular(page, dona({ [`POST ${R}/emissoes`]: { status: 400, corpo: { erro: { codigo: "VALIDATION_ERROR", detalhes: { motivo: "SEM_CLASSIFICACAO" } } } } }));
+    await page.goto(ROTA);
+    await page.getByRole("button", { name: "Emitir relatório em PDF" }).click();
+    await expect(page.getByText("O relatório não foi emitido. Mais de 5% das despesas estão sem classificação.")).toBeVisible();
+    expect(pedidos.filter((p) => p.metodo === "POST").length).toBe(1);
+    await expect(page).toHaveURL(ROTA);
+  });
+
+  test("FI-26: relatório que não existe ou é de outro escritório não abre", async ({ page }) => {
+    await simular(page, dona());
+    await page.goto(RELATORIO);
+    await expect(page.getByText("Ele não existe ou é de outro escritório.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Voltar à calculadora" })).toHaveAttribute("href", "/financeiro/reforma-tributaria");
     await semViolacoes(page);
   });
 });

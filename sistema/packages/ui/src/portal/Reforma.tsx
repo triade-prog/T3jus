@@ -5,13 +5,15 @@
 // mostra o estado "desligada". O cálculo vem pronto da api-portal (motor de packages/domain, a
 // mesma conta do PDF); aqui a sócia confere os números do Financeiro, informa o que só ela sabe,
 // classifica as despesas e lê a comparação, a transição e a memória. Cada mudança é salva no
-// servidor (o cenário inteiro, com a versão lida) e a tela pede o cálculo de novo.
+// servidor (o cenário inteiro, com a versão lida) e a tela pede o cálculo de novo. Emitir (F3.210)
+// grava o relatório no servidor, que roda o motor de novo com os dados de agora, e abre a página de
+// impressão; as emissões anteriores reabrem iguais ao emitido (ReformaRelatorio.tsx).
 
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import {
   lerReais, REDUCOES_FORNECEDOR, reais,
   type CalculoReforma, type CenarioInformado, type ConfirmacaoReforma, type DespesaCategoriaReforma, type MunicipioReforma,
-  type ReducaoFornecedor, type ResultadoAnoReforma, type SalvarCenarioReforma, type TipoFornecedor,
+  type EmissaoReformaResumo, type EmissoesReforma, type ReducaoFornecedor, type ResultadoAnoReforma, type SalvarCenarioReforma, type TipoFornecedor,
 } from "@t3jus/domain";
 import { textoDoErro, type ErroApi } from "../api.ts";
 import { Icone } from "../Icone.tsx";
@@ -21,7 +23,7 @@ import { Folha } from "./FinanceiroResumo.tsx";
 import { buscarSituacaoReforma, chamarPortal, type EscritorioPortal } from "./Moldura.tsx";
 import { MolduraArea } from "./MolduraArea.tsx";
 import {
-  ANO_INICIAL, ANOS_COMPARACAO, API_REFORMA, cartoesDoAno, classeDaCategoria, CONDICOES_127, corpoCenario, creditavelDoTipo, dataBr, itensDoFinanceiro,
+  ANO_INICIAL, ANOS_COMPARACAO, API_REFORMA, avisoParametrosNovos, cartoesDoAno, rotaRelatorio, textoEmissao, textoErroEmissao, textoVersaoParametros, classeDaCategoria, CONDICOES_127, corpoCenario, creditavelDoTipo, dataBr, itensDoFinanceiro,
   lerPercentual, linhaMemoria, naUnidade, NOME_REGIME, NOME_TIPO, nomeCategoria, notaCartao, opcoesSimples, oQueMuda, pct, premissaNoAno, quandoBr, reaisInteiros,
   resumoDoAno, textoClasse, textoConferir, textoDeclaracao, textoDetalhe, textoIss, textoMunicipio, textoVariacao, UNIDADES, type Cartao, type ItemDado,
   type Unidade,
@@ -201,18 +203,36 @@ function Tela({ c, recarregar }: { c: CalculoReforma; recarregar: () => Promise<
     return r.ok;
   }
 
-  const imprimir = (
-    <button className="btn btn-sec" type="button" disabled={!serie || travado} aria-describedby={travado ? "rt-travado" : undefined} onClick={() => window.print()}>
-      <Icone nome="baixar" className="ico" />Imprimir ou salvar em PDF
+  const emissoes = useEmissoes();
+  const [emitindo, setEmitindo] = useState(false);
+  const podeEmitir = !!serie && !travado && !salvando && !emitindo;
+
+  async function emitir() {
+    setEmitindo(true);
+    const r = await chamarPortal<EmissaoReformaResumo>(`${API_REFORMA}/emissoes`, { metodo: "POST", corpo: {} });
+    if (r.ok) {
+      window.location.assign(rotaRelatorio(r.dados.id, true));
+      return;
+    }
+    setAviso({ tom: "urgencia", texto: `O relatório não foi emitido. ${textoErroEmissao(r.erro)}` });
+    await Promise.all([recarregar(), emissoes.carregar()]);
+    setEmitindo(false);
+  }
+
+  const emitirTopo = (
+    <button className="btn btn-sec" type="button" disabled={!podeEmitir} aria-describedby={travado ? "rt-travado" : undefined} onClick={() => void emitir()}>
+      <Icone nome="baixar" className="ico" />{emitindo ? "Emitindo…" : "Emitir relatório"}
     </button>
   );
+  const novos = emissoes.dados ? avisoParametrosNovos(emissoes.dados) : null;
 
   return (
     <div className="rt" aria-busy={salvando || undefined}>
-      <Topo sobretitulo="Financeiro · só você vê" botao={imprimir}
+      <Topo sobretitulo="Financeiro · só você vê" botao={emitirTopo}
         lede="Quanto o escritório pagaria de tributos e quanto sobraria em cada regime, ano a ano de 2027 a 2033, comparado com 2026. Os números vêm do seu Financeiro." />
       <AvisoEstimativa versao={versao} />
       {aviso ? <Aviso tom={aviso.tom}>{aviso.texto}</Aviso> : null}
+      {novos ? <Aviso tom="info" titulo="Parâmetros novos desde o último relatório">{novos}</Aviso> : null}
       {serie && a ? <EmResumo serie={serie} ano={ano} cen={c.cenario} /> : null}
 
       <h2 className="rt-sec"><Disco n={1} />Dados do cálculo</h2>
@@ -244,13 +264,66 @@ function Tela({ c, recarregar }: { c: CalculoReforma; recarregar: () => Promise<
         </>
       ) : <Pendencias c={c} />}
 
+      <Emitidos emissoes={emissoes.dados} erro={emissoes.erro} aoTentar={() => void emissoes.carregar()} />
+
       <div className="rt-fim">
-        <p><Icone nome="escudo" className="ico" /><span>Estimativa da sociedade, sem lucros distribuídos (Lei 15.270/2025). Confirme com o seu contador.{versao ? ` ${versao}` : ""}</span></p>
-        <button className="btn btn-pri" type="button" disabled={!serie || travado} aria-describedby={travado ? "rt-travado" : undefined} onClick={() => window.print()}>
-          <Icone nome="baixar" className="ico" />Imprimir ou salvar em PDF
+        <p><Icone nome="escudo" className="ico" /><span>Estimativa da sociedade, sem lucros distribuídos (Lei 15.270/2025). Confirme com o seu contador.{versao ? ` ${versao}` : ""} O relatório fica guardado e reabre igual.</span></p>
+        <button className="btn btn-pri" type="button" disabled={!podeEmitir} aria-describedby={travado ? "rt-travado" : undefined} onClick={() => void emitir()}>
+          <Icone nome="baixar" className="ico" />{emitindo ? "Emitindo…" : "Emitir relatório em PDF"}
         </button>
       </div>
     </div>
+  );
+}
+
+// ------------------------------------------------------------------------- relatórios emitidos
+
+function useEmissoes() {
+  const [dados, setDados] = useState<EmissoesReforma | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const carregar = useCallback(async () => {
+    const r = await chamarPortal<EmissoesReforma>(`${API_REFORMA}/emissoes`);
+    if (r.ok) {
+      setDados(r.dados);
+      setErro(null);
+    } else setErro(textoDoErro(r.erro));
+  }, []);
+  useEffect(() => {
+    void Promise.resolve().then(carregar);
+  }, [carregar]);
+  return { dados, erro, carregar };
+}
+
+/** A lista dos relatórios já emitidos, cada um com Reabrir (a página do retrato guardado). */
+function Emitidos({ emissoes, erro, aoTentar }: { emissoes: EmissoesReforma | null; erro: string | null; aoTentar: () => void }) {
+  const lista = emissoes?.emissoes ?? [];
+  return (
+    <Folha id="rt-t-emis" icone="doc" titulo="Relatórios emitidos"
+      sub="Cada relatório guarda os números, a classificação, a declaração e os parâmetros do dia. Reabrir mostra igual ao emitido.">
+      {erro ? (
+        <p className="rt-emis-vazio"><Icone nome="alerta" className="ico ico-s" />Não deu para carregar a lista: {erro}{" "}
+          <button className="ver" type="button" onClick={aoTentar}>Tentar de novo</button></p>
+      ) : !emissoes ? (
+        <p className="rt-emis-vazio">Carregando os relatórios…</p>
+      ) : lista.length === 0 ? (
+        <p className="rt-emis-vazio">Nenhum relatório emitido ainda. Ao emitir, ele fica guardado aqui para levar ao seu contador.</p>
+      ) : (
+        <ul className="rt-sem-l rt-emis">
+          {lista.map((e) => (
+            <li key={e.id}>
+              <span>
+                <b>Relatório nº {e.numero}</b>
+                <small>{textoEmissao(e).replace(/^Relatório nº \d+, e/, "E")}. {textoVersaoParametros(e.versaoParametros)}</small>
+                {e.melhor2027?.rotulo ? <small>Maior resultado em 2027: {e.melhor2027.rotulo}</small> : null}
+              </span>
+              <a className="btn btn-sec btn-compacto" href={rotaRelatorio(e.id)} aria-label={`Reabrir o relatório nº ${e.numero}`}>
+                <Icone nome="doc" className="ico" />Reabrir
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Folha>
   );
 }
 
