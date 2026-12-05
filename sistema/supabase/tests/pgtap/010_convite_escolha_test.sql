@@ -32,7 +32,7 @@ select is((select dados_convite(estranha, 'PORTAL') from ids), '{"nome": "Estran
   'sem vínculo, nada de escritório');
 
 -- Aceite: nome confirmado e Termos no histórico.
-select lives_ok($$ select aceitar_convite(marina, '  Marina Souza Lima ', 'PORTAL', '{"versaoTermos": 1, "versaoPrivacidade": 1, "frase": "Li e aceito os Termos de uso e a Política de privacidade."}') from ids $$, 'aceitar o convite');
+select lives_ok($$ select aceitar_convite(marina, '  Marina Souza Lima ', 'PORTAL', teste.convite_dados()) from ids $$, 'aceitar o convite');
 select is((select nome from pessoas where id = (select marina from ids)), 'Marina Souza Lima', 'o nome fica como a pessoa escreveu');
 select is((select dados ->> 'termos_aceitos' from historico where acao = 'acesso.convite_aceito' order by id desc limit 1), 'true',
   'PT-03: o aceite dos Termos fica no histórico');

@@ -175,9 +175,13 @@ export function erroBanco(codigo: string, detalhe?: unknown): never {
   throw new ErroBanco(codigo, "erro do banco", detalhe === undefined ? undefined : JSON.stringify(detalhe));
 }
 
+export const IP_TESTE = "200.1.2.3";
+export const NAVEGADOR_TESTE = "Mozilla/5.0 (X11; Linux x86_64) Teste/1.0";
+
 export function pedido(app: { request: (url: string, init?: RequestInit) => Response | Promise<Response> }, base: string) {
-  return async (caminho: string, opcoes: { metodo?: string; corpo?: unknown; bruto?: Uint8Array; cookie?: string; segredo?: string | null } = {}) => {
-    const headers = new Headers({ "x-cliente-ip": "200.1.2.3" });
+  return async (caminho: string, opcoes: { metodo?: string; corpo?: unknown; bruto?: Uint8Array; cookie?: string; segredo?: string | null; semCliente?: boolean } = {}) => {
+    // O endereço de rede e o navegador que o repasse grava (F2.30); semCliente simula a chamada sem eles.
+    const headers = new Headers(opcoes.semCliente ? {} : { "x-cliente-ip": IP_TESTE, "x-cliente-navegador": NAVEGADOR_TESTE });
     if (opcoes.segredo !== null) headers.set("x-repasse-segredo", opcoes.segredo ?? SEGREDO);
     if (opcoes.cookie) headers.set("cookie", opcoes.cookie);
     if (opcoes.corpo !== undefined) headers.set("content-type", "application/json");

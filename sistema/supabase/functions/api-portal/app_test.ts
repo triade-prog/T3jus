@@ -4,7 +4,7 @@ import { criarApiPortal } from "./app.ts";
 import type { Cerebro } from "../_shared/ia.ts";
 import type { Emails, MensagemEmail } from "../_shared/email.ts";
 import { abrirEntrada, CAMPOS_DOCUMENTO, CAMPOS_PETICAO, abrirTexto, comprimirJson, conferirDocx, criarDocx, lerZip, paragrafosDocx, type ContextoIa, type DadosDocumentos, type DadosPeticao } from "@t3jus/domain";
-import { adminFalso, arquivosFalsos, authFalso, bancoFalso, CODIGO_CERTO, cookieChamado, cookieDe, erro, erroBanco, limitesFalsos, pedido, TOKEN_CONVITE, TOKEN_LINK, TOKEN_RECUPERACAO } from "../_shared/teste_util.ts";
+import { adminFalso, arquivosFalsos, authFalso, bancoFalso, CODIGO_CERTO, cookieChamado, cookieDe, erro, erroBanco, IP_TESTE, limitesFalsos, NAVEGADOR_TESTE, pedido, TOKEN_CONVITE, TOKEN_LINK, TOKEN_RECUPERACAO } from "../_shared/teste_util.ts";
 
 const ANA = "2d9e5b2a-7f3c-4e4d-9a0b-3c4d5e6f7a8b";
 const AURORA = "3e0f6c3b-8a4d-4f5e-8b1c-4d5e6f7a8b9c";
@@ -868,11 +868,21 @@ Deno.test("PT-20: convite mostra quem convidou, pede nome e Termos, e já entra 
   assertEquals(await r.json(), { etapa: "PRONTO" });
   assertEquals(m.chamadas.find((c) => c.funcao === "aceitar_convite")?.args, {
     p_pessoa: ANA, p_nome: "Ana Lima", p_sistema: "PORTAL",
-    p_dados: { versaoTermos: 1, versaoPrivacidade: 1, frase: "Li e aceito os Termos de uso e a Política de privacidade." },
+    p_dados: { versaoTermos: 1, versaoPrivacidade: 1, frase: "Li e aceito os Termos de uso e a Política de privacidade.", ip: IP_TESTE, navegador: NAVEGADOR_TESTE },
   });
   assertEquals(cookieChamado(r, "__Host-portal-link"), "__Host-portal-link=");
   const sessao = cookieChamado(r, "__Host-portal")!;
   assertEquals((await m.pedir("/v1/sessao", { cookie: sessao })).status, 200);
+});
+
+Deno.test("F2.30: o aceite do convite leva o endereço de rede e o navegador do repasse; sem os cabeçalhos, nulos", async () => {
+  const m = montar();
+  const corpo = { novaSenha: "marfim-ponte-42", nome: "Ana Lima", aceiteTermos: true, versaoTermos: 1, versaoPrivacidade: 1 };
+  const abrir = async () => cookieChamado(await m.pedir("/v1/auth/criar-senha/abrir", { corpo: { tokenHash: TOKEN_CONVITE }, semCliente: true }), "__Host-portal-link")!;
+  const r = await m.pedir("/v1/auth/criar-senha", { cookie: await abrir(), corpo, semCliente: true });
+  assertEquals(await r.json(), { etapa: "PRONTO" });
+  const dados = m.chamadas.find((c) => c.funcao === "aceitar_convite")?.args.p_dados as Record<string, unknown>;
+  assertEquals([dados.ip, dados.navegador], [null, null]);
 });
 
 Deno.test("SC-04: convite com a versão velha, ou sem versão, é recusado antes de trocar a senha, com as versões em vigor", async () => {

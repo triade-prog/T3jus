@@ -1,5 +1,5 @@
 // Repasse /api (F0.8): o navegador só fala com o próprio domínio. Este route handler chama
-// a Edge Function do sistema no servidor, com o segredo de repasse e o IP real, e devolve a
+// a Edge Function do sistema no servidor, com o segredo de repasse, o IP real e o navegador, e devolve a
 // resposta. Os cookies de sessão são de primeira parte (__Host-). Nenhuma regra de negócio aqui.
 
 import { COOKIES_CONSOLE, COOKIES_PORTAL, ErroDominio, type CodigoErro } from "@t3jus/domain";
@@ -54,6 +54,21 @@ export function ipReal(headers: Headers): string | null {
   return limpo && /^[0-9a-fA-F:.]{3,45}$/.test(limpo) ? limpo : null;
 }
 
+/** Tira os caracteres de controle (0 a 31 e 127). */
+function semControle(texto: string): string {
+  return [...texto].filter((c) => c.charCodeAt(0) > 31 && c.charCodeAt(0) !== 127).join("");
+}
+
+/**
+ * O navegador de quem chamou (user-agent), para o registro do aceite dos Termos (F2.30, SC-04): sem
+ * caracteres de controle, até 300. Vai em x-cliente-navegador, que só o repasse grava: os cabeçalhos
+ * da chamada à função são montados do zero, então o navegador não consegue mandar o seu.
+ */
+export function navegadorReal(headers: Headers): string | null {
+  const limpo = [...semControle(headers.get("user-agent") ?? "").trim()].slice(0, 300).join("").trim();
+  return limpo ? limpo : null;
+}
+
 function cookiesPermitidos(cabecalho: string | null, nomes: readonly string[]): string | null {
   if (!cabecalho) return null;
   const pares = cabecalho
@@ -95,6 +110,8 @@ export function criarRepasse(obterOpcoes: () => OpcoesRepasse) {
     const headers = new Headers({ "x-repasse-segredo": op.segredo, accept: "application/json" });
     const ip = ipReal(req.headers);
     if (ip) headers.set("x-cliente-ip", ip);
+    const navegador = navegadorReal(req.headers);
+    if (navegador) headers.set("x-cliente-navegador", navegador);
     const cookie = cookiesPermitidos(req.headers.get("cookie"), op.cookies);
     if (cookie) headers.set("cookie", cookie);
 

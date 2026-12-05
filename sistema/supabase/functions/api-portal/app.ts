@@ -48,6 +48,7 @@ import { VALIDADE_LEITURA_S, type Arquivos } from "../_shared/arquivos.ts";
 import { baixarCarneCobranca, baixarDocumentoCobranca, type DocumentoCarne, type DocumentoCobranca } from "../_shared/cobranca_pdf.ts";
 import { criarSessao, funcaoNaoExiste, type DepsSessao, type VarsSessao } from "../_shared/sessao.ts";
 import { lerCorpo } from "../_shared/validar.ts";
+import { ipDaChamada, navegadorDaChamada } from "../_shared/repasse.ts";
 import { rotasPeticoes } from "./peticoes.ts";
 import { rotasDocumentos } from "./documentos.ts";
 import { rotasDocumentosPessoais } from "./documentos_pessoais.ts";
@@ -236,7 +237,11 @@ export function criarApiPortal(segredo: string | undefined, deps: DepsPortal) {
     // (TERMOS_DESATUALIZADOS, com as versões em vigor no detalhe).
     return c.json(await deps.banco.rpc("portal_quero_assinar", {
       p_pessoa: c.get("sessao").pessoaId, p_escritorio: c.get("escritorioId"),
-      p_dados: { recado: d.recado ?? null, versaoTermos: d.versaoTermos, versaoPrivacidade: d.versaoPrivacidade, frase: FRASE_ACEITE_ASSINATURA },
+      // F2.30: o endereço de rede e o navegador do repasse vão ao aceite (a 1212 repassa p_dados - 'recado').
+      p_dados: {
+        recado: d.recado ?? null, versaoTermos: d.versaoTermos, versaoPrivacidade: d.versaoPrivacidade, frase: FRASE_ACEITE_ASSINATURA,
+        ip: ipDaChamada(c.req.raw.headers), navegador: navegadorDaChamada(c.req.raw.headers),
+      },
     }));
   });
 

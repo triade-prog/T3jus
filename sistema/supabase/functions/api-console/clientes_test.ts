@@ -3,7 +3,7 @@
 import { assert, assertEquals } from "@std/assert";
 import { FUNCOES_CONSOLE, SITUACOES, UFS } from "@t3jus/domain";
 import { criarApiConsole } from "./app.ts";
-import { adminFalso, arquivosFalsos, authFalso, bancoFalso, CODIGO_CERTO, cookieChamado, cookieDe, erro, erroBanco, limitesFalsos, pedido, TOKEN_CONVITE } from "../_shared/teste_util.ts";
+import { adminFalso, arquivosFalsos, authFalso, bancoFalso, CODIGO_CERTO, cookieChamado, cookieDe, erro, erroBanco, IP_TESTE, limitesFalsos, NAVEGADOR_TESTE, pedido, TOKEN_CONVITE } from "../_shared/teste_util.ts";
 
 const CAROLINA = "0b7c3f0e-5d1a-4c2b-9e8f-1a2b3c4d5e6f";
 const IPE = "2d9e5b20-7f3c-4e4d-9a0b-3c4d5e6f7a8b";
@@ -321,7 +321,8 @@ Deno.test("PT-20: quem foi convidado cria a senha pelo link de uso único e segu
   // Sem as versões, o Console segue como antes: o banco não grava aceite lá (F2.26).
   assertEquals(m.chamadas.find((c) => c.funcao === "aceitar_convite")?.args, {
     p_pessoa: m.chamadas.find((c) => c.funcao === "aceitar_convite")?.args.p_pessoa, p_nome: "Inês", p_sistema: "CONSOLE",
-    p_dados: { versaoTermos: null, versaoPrivacidade: null, frase: "Li e aceito os Termos de uso e a Política de privacidade." },
+    // O endereço de rede e o navegador vão junto, como no Portal (o _shared é o mesmo; o banco não grava aceite no Console).
+    p_dados: { versaoTermos: null, versaoPrivacidade: null, frase: "Li e aceito os Termos de uso e a Política de privacidade.", ip: IP_TESTE, navegador: NAVEGADOR_TESTE },
   });
   assertEquals(m.chamadas.filter((c) => c.funcao === "documentos_vigentes").length, 1);
   // Sem o autenticador, a sessão ainda não abre o Console.

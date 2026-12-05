@@ -27,7 +27,7 @@ const servidor = createServer(async (req, res) => {
 }).listen(0);
 const base = `http://localhost:${servidor.address().port}`;
 const capturas = process.argv[2];
-const paginas = ["/", "/como-funciona", "/para-quem-e", "/demonstracao", "/termos", "/privacidade", "/termos/v1", "/privacidade/v1", "/termos/v1?de=convite"];
+const paginas = ["/", "/como-funciona", "/para-quem-e", "/demonstracao", "/termos", "/privacidade", "/termos/v1", "/privacidade/v1", "/termos/v2", "/privacidade/v2", "/termos/v2?de=convite"];
 const telas = { computador: { width: 1440, height: 900 }, celular: { width: 390, height: 844 } };
 
 const navegador = await chromium.launch(process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {});
