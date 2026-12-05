@@ -1,11 +1,11 @@
 // A porta do meio de pagamento da cobrança dos escritórios (F1.21, CO-06). O banco decide o que
-// emitir e o que cancelar (0693); esta peça só fala com o meio de pagamento escolhido. Hoje ele
-// está desligado: nada é emitido e a baixa continua manual.
+// emitir, reemitir e cancelar (0693 e 1190); esta peça só fala com o meio de pagamento escolhido.
+// Hoje ele está desligado: nada é emitido e a baixa continua manual.
 //
-// Escolha da Carol (22/11/2026): Pix e boleto pelo Inter Empresas (boleto com Pix). A peça do
-// Inter está abaixo; ela só liga com os segredos INTER_* nas funções e com
-// configuracoes.meio_pagamento = 'inter' no banco. Conferida contra o OpenAPI oficial da API
-// Cobrança v3 do Inter em 29/11/2026 (plano e revisão em t3jus/f1-21-inter/plano.md).
+// Escolha da Carol (05/12/2026): Pix pelo Mercado Pago, API de Pagamentos (Checkout Transparente),
+// no lugar do Inter. A peça do Mercado Pago está abaixo; ela só liga com os segredos MP_* nas
+// funções e com configuracoes.meio_pagamento = 'mercadopago' no banco. Plano e revisão em
+// t3jus/f1-21-mercado-pago/plano.md; o código segue o do T-shirt Club, que já roda em produção.
 
 import { diaBrasilia, ErroDominio } from "@t3jus/domain";
 
@@ -14,8 +14,10 @@ export interface PedidoCobranca {
   /** Id da fatura ou da parcela no T3jus. */
   id: string;
   acao: "EMITIR_FATURA" | "EMITIR_PARCELA";
-  /** Já emitida lá, mas sem os códigos ainda (a emissão do Inter é assíncrona): só buscar os códigos. */
+  /** Já emitida lá, mas sem os códigos ainda: só buscar os códigos. */
   pagamentoId: string | null;
+  /** Quantas vezes a cobrança desta fatura ou parcela já foi trocada (2ª via, falha). */
+  reemissao?: number;
   valorCentavos: number;
   /** AAAA-MM-DD */
   vencimento: string;
@@ -24,7 +26,7 @@ export interface PedidoCobranca {
     nome: string;
     cnpj: string | null;
     email: string;
-    /** O boleto registrado pede o endereço do pagador; a assinatura ainda não o guarda. */
+    /** Só o boleto (fase 2) vai precisar do endereço. */
     endereco?: EnderecoPagador | null;
   };
 }
@@ -46,8 +48,18 @@ export interface CobrancaEmitida {
   linhaBoleto: string | null;
   codigoBarras: string | null;
   boletoUrl: string | null;
-  /** A emissão falhou lá (FALHA_EMISSAO, ou a cobrança morreu antes de ter códigos). */
+  /** Até quando a cobrança vale lá (instante ISO). */
+  expiraEm?: string | null;
+  /** A emissão falhou lá (recusada, ou a cobrança morreu antes de ter códigos). */
   falha?: true;
+  /** O motivo da falha, para a Administração (sem dado do pagador). */
+  erro?: string;
+}
+
+/** De qual fatura ou parcela é a cobrança, pela referência gravada lá. */
+export interface ReferenciaCobranca {
+  item: "FATURA" | "PARCELA";
+  id: string;
 }
 
 /** A situação de uma cobrança lida no próprio meio de pagamento (fonte da baixa automática). */
@@ -55,15 +67,21 @@ export interface SituacaoCobranca {
   pagamentoId: string;
   /**
    * MARCADA: alguém deu baixa à mão lá, sem dinheiro passar pelo meio: nunca dá baixa aqui.
+   * ESTORNADA: devolvida (no todo ou em parte), contestada ou em mediação: vai conferir.
+   * DIVERGENTE: o pagamento é do T3jus, mas a conta, a moeda ou a forma não batem: vai conferir.
+   * ALHEIA: não é cobrança do T3jus (a conta recebe outras coisas): é ignorada.
    * FALHA: a emissão falhou lá; a cobrança nunca terá códigos.
    */
-  situacao: "A_PAGAR" | "PAGA" | "MARCADA" | "CANCELADA" | "EXPIRADA" | "FALHA";
+  situacao: "A_PAGAR" | "PAGA" | "MARCADA" | "ESTORNADA" | "DIVERGENTE" | "ALHEIA" | "CANCELADA" | "EXPIRADA" | "FALHA";
   /** Só quando PAGA. */
   pagoEm?: string;
   valorPagoCentavos?: number;
   forma?: "PIX" | "BOLETO";
   /** Os códigos, quando já existem (A_PAGAR). */
-  codigos?: Omit<CobrancaEmitida, "pagamentoId" | "falha"> | null;
+  codigos?: Omit<CobrancaEmitida, "pagamentoId" | "falha" | "erro"> | null;
+  referencia?: ReferenciaCobranca | null;
+  /** O que não bateu (DIVERGENTE) ou o estado lá (ESTORNADA), para a Administração. */
+  detalhe?: string;
 }
 
 export interface MeioPagamento {
@@ -73,13 +91,25 @@ export interface MeioPagamento {
   cancelar(pagamentoId: string, motivo: string): Promise<void>;
   /** Lê a cobrança no meio de pagamento. A baixa só confia nesta leitura, nunca no corpo do aviso. */
   consultar(pagamentoId: string): Promise<SituacaoCobranca>;
-  /** Códigos das cobranças pagas entre os dois dias (AAAA-MM-DD), para a conciliação diária. */
+  /**
+   * Códigos das cobranças do T3jus mexidas entre os dois dias (AAAA-MM-DD): pagas, estornadas ou
+   * contestadas. Para a conciliação diária.
+   */
   recebidas(de: string, ate: string): Promise<string[]>;
   /**
    * Tira do aviso recebido só os códigos das cobranças citadas. Devolve null se o aviso não for
-   * deste meio (chave errada). A situação de cada uma é lida de novo com `consultar`.
+   * deste meio (assinatura errada) e lista vazia se ele não for de pagamento. A situação de cada
+   * uma é lida de novo com `consultar`.
    */
-  codigosDoAviso(pedido: Request, corpo: unknown): string[] | null;
+  codigosDoAviso(pedido: Request, corpo: unknown): Promise<string[] | null>;
+}
+
+/** O meio não conhece o pagamento consultado (a simulação de aviso do painel do Mercado Pago). */
+export class PagamentoInexistente extends Error {
+  constructor(readonly pagamentoId: string) {
+    super(`Pagamento ${pagamentoId} não existe no meio de pagamento`);
+    this.name = "PagamentoInexistente";
+  }
 }
 
 /** O meio desligado: a fila do banco vem vazia, então nada chega aqui; se chegar, recusa. */
@@ -89,217 +119,275 @@ export const meioDesligado: MeioPagamento = {
   cancelar: () => Promise.reject(new ErroDominio("VALIDATION_ERROR", { motivo: "MEIO_DE_PAGAMENTO_DESLIGADO" })),
   consultar: () => Promise.reject(new ErroDominio("VALIDATION_ERROR", { motivo: "MEIO_DE_PAGAMENTO_DESLIGADO" })),
   recebidas: () => Promise.reject(new ErroDominio("VALIDATION_ERROR", { motivo: "MEIO_DE_PAGAMENTO_DESLIGADO" })),
-  codigosDoAviso: () => null,
+  codigosDoAviso: () => Promise.resolve(null),
 };
 
-/** Comparação em tempo constante da chave do aviso. */
-function chaveConfere(recebida: string | null, esperada: string): boolean {
-  if (!recebida || !esperada) return false;
-  const a = new TextEncoder().encode(recebida);
-  const b = new TextEncoder().encode(esperada);
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
-  return diff === 0;
-}
-
-const reais = (centavos: number) => Number((centavos / 100).toFixed(2));
-const centavos = (v: unknown) => Math.round(Number(v ?? 0) * 100);
-
 // -------------------------------------------------------------------------------------------
-// Inter Empresas: API Cobrança (Boleto com Pix) v3 e Token OAuth v2.
+// Mercado Pago: API de Pagamentos (POST/GET/PUT /v1/payments, GET /v1/payments/search).
 //
-// Tudo exige o certificado da integração (mTLS): o `buscar` recebido já vem com o certificado e a
-// chave (Deno.createHttpClient no index.ts). O token vale 60 min e o Inter só dá 5 por minuto: ele
-// fica guardado no isolado da função.
+// Conferido nas páginas oficiais em 05/12/2026 (revisão do plano): o Pix vale de 30 min a 30 dias
+// e só sai com chave Pix na conta; o aviso vai para a URL de "Suas integrações", com x-signature,
+// e precisa de resposta em até 22 s (o Mercado Pago repete a cada 15 min). Sem notification_url
+// no pagamento: ela passaria na frente da URL do painel e sem garantia de assinatura.
 
-/** Os limites do OpenAPI do Inter (EmitirCobrancaRequestBody, Pagador, Mensagem), conferidos em 29/11/2026. */
-export const LIMITES_INTER = {
-  seuNumero: 15, nome: 100, email: 50, endereco: 100, numero: 10, complemento: 30, bairro: 60, cidade: 60,
-  mensagem: 78, motivoCancelamento: 50, valorMinimoCentavos: 250, numDiasAgenda: 60,
+export const LIMITES_MERCADO_PAGO = {
+  /** Validade mínima do Pix exigida lá (30 min), com folga. */
+  validadeMinimaMs: 35 * 60_000,
+  /** Validade máxima do Pix lá. */
+  validadeMaximaMs: 30 * 86_400_000,
+  /** A 2ª via do Pix vencido vale 7 dias (desenho aprovado, sem multa nem juros). */
+  segundaViaMs: 7 * 86_400_000,
+  descricao: 200,
+  /** Tempo de cada chamada: o aviso inteiro precisa caber nos 22 s do Mercado Pago. */
+  tempoMs: 8000,
+  paginasConciliacao: 20,
 } as const;
 
-export const BASES_INTER = {
-  producao: "https://cdpj.partners.bancointer.com.br",
-  sandbox: "https://cdpj-sandbox.partners.uatinter.co",
-} as const;
-
-export interface ConfigInter {
-  clientId: string;
-  clientSecret: string;
-  /** Número da conta corrente (cabeçalho x-conta-corrente), quando a integração tem mais de uma. */
-  conta?: string | null;
-  /** Chave que vai no endereço do aviso (?chave=...), para descartar chamada que não é do Inter. */
-  chaveAviso: string;
-  /** Sem padrão de propósito: credencial de sandbox nunca cai em produção por esquecimento. */
-  ambiente: keyof typeof BASES_INTER;
+export interface ConfigMercadoPago {
+  /** Token de acesso da aplicação do T3jus (MP_ACCESS_TOKEN). */
+  accessToken: string;
+  /** Chave secreta da assinatura dos avisos (MP_WEBHOOK_SECRET). */
+  segredoAviso: string;
 }
 
-const ESCOPOS_INTER = "boleto-cobranca.read boleto-cobranca.write";
-
-/** O cabeçalho x-conta-corrente aceita só números, com o dígito, sem zeros à esquerda. */
-export function contaInter(conta: string | null | undefined): string | null {
-  const so = (conta ?? "").replace(/\D/g, "").replace(/^0+/, "");
-  return so || null;
+/** 2026-12-10T23:59:59.000-03:00 (o formato de data do Mercado Pago, no horário de Brasília). */
+export function dataMercadoPago(d: Date): string {
+  const local = new Date(d.getTime() - 3 * 3600_000);
+  return `${local.toISOString().slice(0, 23)}-03:00`;
 }
 
-/** Os códigos do Inter são UUID; o aviso só leva adiante o que tem essa cara. */
-const CODIGO_INTER = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
-
-/** A referência curta do T3jus (seuNumero, até 15): T3 + F (fatura) ou P (parcela) + 12 do id. */
-export function seuNumeroInter(p: Pick<PedidoCobranca, "acao" | "id">): string {
-  return `T3${p.acao === "EMITIR_FATURA" ? "F" : "P"}${p.id.replace(/-/g, "").slice(0, 12)}`;
+/**
+ * Até quando o Pix vale: 23h59 de Brasília do dia do vencimento. Se isso estiver a menos de 35 min
+ * (vencido, ou emitido no fim do dia), é a 2ª via: 7 dias a partir de agora.
+ */
+export function validadePix(vencimento: string, agora = new Date()): Date {
+  const fimDoDia = new Date(`${vencimento}T23:59:59.000-03:00`);
+  const L = LIMITES_MERCADO_PAGO;
+  if (fimDoDia.getTime() - agora.getTime() >= L.validadeMinimaMs) {
+    return new Date(Math.min(fimDoDia.getTime(), agora.getTime() + L.validadeMaximaMs));
+  }
+  return new Date(agora.getTime() + L.segundaViaMs);
 }
 
-const cortar = (v: string | null | undefined, n: number) => (v ?? "").trim().slice(0, n);
+/** A referência do T3jus lá (external_reference e chave de idempotência): t3:F:<id>:<reemissão>. */
+export function referenciaMercadoPago(p: Pick<PedidoCobranca, "acao" | "id" | "reemissao">): string {
+  return `t3:${p.acao === "EMITIR_FATURA" ? "F" : "P"}:${p.id}:${p.reemissao ?? 0}`;
+}
 
-/** O corpo da emissão no Inter, já dentro dos limites dele. */
-export function corpoEmissaoInter(p: PedidoCobranca) {
-  const e = p.pagador.endereco;
-  if (!p.pagador.cnpj) throw new ErroDominio("VALIDATION_ERROR", { motivo: "PAGADOR_SEM_CNPJ" });
-  if (!e) throw new ErroDominio("VALIDATION_ERROR", { motivo: "PAGADOR_SEM_ENDERECO" });
-  if (p.valorCentavos < LIMITES_INTER.valorMinimoCentavos) throw new ErroDominio("VALIDATION_ERROR", { motivo: "VALOR_ABAIXO_DO_MINIMO" });
+const REFERENCIA = /^t3:([FP]):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):\d{1,4}$/i;
+
+export function lerReferencia(ref: string | null | undefined): ReferenciaCobranca | null {
+  const m = REFERENCIA.exec(ref ?? "");
+  return m ? { item: m[1].toUpperCase() === "F" ? "FATURA" : "PARCELA", id: m[2].toLowerCase() } : null;
+}
+
+/** O corpo da criação do Pix. */
+export function corpoPixMercadoPago(p: PedidoCobranca, agora = new Date()) {
   const email = (p.pagador.email ?? "").trim();
+  if (!email) throw new ErroDominio("VALIDATION_ERROR", { motivo: "PAGADOR_SEM_EMAIL" });
+  const cnpj = (p.pagador.cnpj ?? "").replace(/\D/g, "");
   return {
-    seuNumero: seuNumeroInter(p),
-    valorNominal: reais(p.valorCentavos),
-    dataVencimento: p.vencimento,
-    numDiasAgenda: LIMITES_INTER.numDiasAgenda,
-    pagador: {
-      cpfCnpj: p.pagador.cnpj.replace(/\D/g, ""), tipoPessoa: "JURIDICA",
-      nome: cortar(p.pagador.nome, LIMITES_INTER.nome),
-      // O e-mail não é obrigatório lá: o que não cabe não vai (cortado, viraria outro endereço).
-      email: email.length <= LIMITES_INTER.email ? email : "",
-      endereco: cortar(e.logradouro, LIMITES_INTER.endereco), numero: cortar(e.numero, LIMITES_INTER.numero),
-      complemento: cortar(e.complemento, LIMITES_INTER.complemento), bairro: cortar(e.bairro, LIMITES_INTER.bairro),
-      cidade: cortar(e.cidade, LIMITES_INTER.cidade), uf: e.uf.toUpperCase(), cep: e.cep.replace(/\D/g, ""),
-    },
-    mensagem: { linha1: cortar(p.descricao, LIMITES_INTER.mensagem) },
+    transaction_amount: Number((p.valorCentavos / 100).toFixed(2)),
+    description: p.descricao.trim().slice(0, LIMITES_MERCADO_PAGO.descricao),
+    payment_method_id: "pix",
+    payer: { email, ...(cnpj.length === 14 ? { identification: { type: "CNPJ", number: cnpj } } : {}) },
+    external_reference: referenciaMercadoPago(p),
+    date_of_expiration: dataMercadoPago(validadePix(p.vencimento, agora)),
   };
 }
 
-export function meioInter(cfg: ConfigInter, buscar: typeof fetch = fetch): MeioPagamento {
-  const base = BASES_INTER[cfg.ambiente];
-  if (!base) throw new Error("INTER_AMBIENTE precisa ser sandbox ou producao");
-  const conta = contaInter(cfg.conta);
-  let token: { valor: string; ate: number } | null = null;
+interface PagamentoMp {
+  id: number | string;
+  status: string;
+  status_detail?: string | null;
+  date_approved?: string | null;
+  date_of_expiration?: string | null;
+  transaction_amount?: number;
+  transaction_amount_refunded?: number;
+  currency_id?: string;
+  payment_method_id?: string;
+  payment_type_id?: string;
+  external_reference?: string | null;
+  collector_id?: number | string | null;
+  point_of_interaction?: { transaction_data?: { qr_code?: string; ticket_url?: string } };
+}
 
-  async function autenticar(): Promise<string> {
-    if (token && token.ate > Date.now() + 60_000) return token.valor;
-    const r = await buscar(`${base}/oauth/v2/token`, {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ client_id: cfg.clientId, client_secret: cfg.clientSecret, grant_type: "client_credentials", scope: ESCOPOS_INTER }),
-      signal: AbortSignal.timeout(8000),
-    });
-    // 429: o Inter dá só 5 tokens por minuto. A falha fica para a próxima rodada (e o Inter repete o aviso).
-    if (!r.ok) throw new Error(`Inter recusou o token (${r.status})`);
-    const j = await r.json() as { access_token: string; expires_in?: number };
-    token = { valor: j.access_token, ate: Date.now() + (j.expires_in ?? 3600) * 1000 };
-    return token.valor;
-  }
+/**
+ * x-signature do aviso: "ts=…,v1=…", HMAC-SHA256 do manifesto id:<data.id>;request-id:<x-request-id>;ts:<ts>;
+ * com a chave secreta. Recusa ts com mais de 5 min e compara em tempo constante. (Do T-shirt Club.)
+ */
+export async function assinaturaMercadoPagoValida(
+  cabecalho: string | null, requestId: string | null, dataId: string, segredo: string, agora: Date = new Date(),
+): Promise<boolean> {
+  if (!cabecalho || !segredo || !dataId) return false;
+  const partes = Object.fromEntries(cabecalho.split(",").map((p) => p.trim().split("=") as [string, string]));
+  const ts = Number(partes.ts);
+  if (!partes.ts || !partes.v1 || !Number.isFinite(ts)) return false;
+  const tsMs = ts > 1e12 ? ts : ts * 1000;
+  if (Math.abs(agora.getTime() - tsMs) > 5 * 60_000) return false;
+  const id = /^[a-z0-9]+$/i.test(dataId) ? dataId.toLowerCase() : dataId;
+  const manifesto = `id:${id};${requestId ? `request-id:${requestId};` : ""}ts:${partes.ts};`;
+  const chave = await crypto.subtle.importKey("raw", new TextEncoder().encode(segredo), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const esperado = [...new Uint8Array(await crypto.subtle.sign("HMAC", chave, new TextEncoder().encode(manifesto)))]
+    .map((b) => b.toString(16).padStart(2, "0")).join("");
+  const recebido = partes.v1.toLowerCase();
+  let diff = esperado.length ^ recebido.length;
+  for (let i = 0; i < Math.max(esperado.length, recebido.length); i++) diff |= (esperado.charCodeAt(i) || 0) ^ (recebido.charCodeAt(i) || 0);
+  return diff === 0;
+}
 
-  async function chamar<T>(metodo: string, caminho: string, corpo?: unknown): Promise<T> {
+const SEM_CODIGOS = { pixCopiaCola: null, linhaBoleto: null, codigoBarras: null, boletoUrl: null };
+const VIVOS = new Set(["pending", "in_process", "authorized"]);
+const ESTORNOS = new Set(["refunded", "charged_back", "in_mediation"]);
+
+export function meioMercadoPago(cfg: ConfigMercadoPago, buscar: typeof fetch = fetch, relogio: () => Date = () => new Date()): MeioPagamento {
+  const base = "https://api.mercadopago.com";
+  let conta: string | null = null;
+
+  async function chamar<T>(metodo: string, caminho: string, op: { corpo?: unknown; idempotencia?: string; inexistente?: string } = {}): Promise<T> {
     const r = await buscar(`${base}${caminho}`, {
       method: metodo,
       headers: {
-        authorization: `Bearer ${await autenticar()}`,
+        authorization: `Bearer ${cfg.accessToken}`,
         "content-type": "application/json",
-        ...(conta ? { "x-conta-corrente": conta } : {}),
+        ...(op.idempotencia ? { "x-idempotency-key": op.idempotencia } : {}),
       },
-      ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }),
-      signal: AbortSignal.timeout(10000),
+      ...(op.corpo === undefined ? {} : { body: JSON.stringify(op.corpo) }),
+      signal: AbortSignal.timeout(LIMITES_MERCADO_PAGO.tempoMs),
     });
-    if (!r.ok) throw new Error(`Inter respondeu ${r.status} em ${metodo} ${caminho.split("?")[0]}`);
-    const texto = await r.text();
-    return (texto ? JSON.parse(texto) : {}) as T;
+    if (r.status === 404 && op.inexistente) throw new PagamentoInexistente(op.inexistente);
+    if (!r.ok) {
+      const e = new Error(`Mercado Pago respondeu ${r.status} em ${metodo} ${caminho.split("?")[0]}`) as Error & { status?: number };
+      e.status = r.status;
+      throw e;
+    }
+    return await r.json() as T;
   }
 
-  interface CobrancaInter {
-    cobranca?: { codigoSolicitacao?: string; seuNumero?: string; situacao?: string; valorTotalRecebido?: number | string; dataSituacao?: string | null; origemRecebimento?: string };
-    boleto?: { linhaDigitavel?: string; codigoBarras?: string };
-    pix?: { pixCopiaECola?: string };
+  /** O User ID da conta do token (collector_id dos pagamentos dela), lido uma vez por isolado. */
+  async function minhaConta(): Promise<string> {
+    if (!conta) conta = String((await chamar<{ id: number | string }>("GET", "/users/me")).id);
+    return conta;
   }
 
-  const MORTAS = new Set(["FALHA_EMISSAO", "CANCELADO", "EXPIRADO"]);
+  function codigosDe(p: PagamentoMp) {
+    const qr = p.point_of_interaction?.transaction_data?.qr_code ?? null;
+    return { ...SEM_CODIGOS, pixCopiaCola: qr, expiraEm: p.date_of_expiration ?? null };
+  }
 
-  function codigosDe(j: CobrancaInter) {
-    const c = { pixCopiaCola: j.pix?.pixCopiaECola ?? null, linhaBoleto: j.boleto?.linhaDigitavel ?? null,
-                codigoBarras: j.boleto?.codigoBarras ?? null, boletoUrl: null };
-    return c.pixCopiaCola || c.linhaBoleto ? c : null;
+  async function ler(p: PagamentoMp): Promise<SituacaoCobranca> {
+    const pagamentoId = String(p.id);
+    const referencia = lerReferencia(p.external_reference);
+    if (!referencia) return { pagamentoId, situacao: "ALHEIA" };
+    const status = (p.status ?? "").toLowerCase();
+    const recebido = status === "approved" || ESTORNOS.has(status);
+    if (recebido) {
+      const diferente = String(p.collector_id ?? "") !== await minhaConta() ? "CONTA"
+        : (p.currency_id ?? "").toUpperCase() !== "BRL" ? "MOEDA"
+        : !["pix", "bolbradesco"].includes((p.payment_method_id ?? "").toLowerCase()) ? "FORMA" : null;
+      if (diferente) return { pagamentoId, situacao: "DIVERGENTE", referencia, detalhe: diferente };
+    }
+    if (ESTORNOS.has(status) || (status === "approved" && (p.transaction_amount_refunded ?? 0) > 0)) {
+      return { pagamentoId, situacao: "ESTORNADA", referencia, detalhe: status };
+    }
+    if (status === "approved") {
+      return {
+        pagamentoId, situacao: "PAGA", referencia,
+        pagoEm: diaBrasilia(p.date_approved ?? ""),
+        valorPagoCentavos: Math.round((p.transaction_amount ?? 0) * 100),
+        forma: (p.payment_method_id ?? "").toLowerCase() === "pix" ? "PIX" : "BOLETO",
+      };
+    }
+    if (status === "cancelled") {
+      return { pagamentoId, situacao: (p.status_detail ?? "").toLowerCase() === "expired" ? "EXPIRADA" : "CANCELADA", referencia };
+    }
+    if (status === "rejected") return { pagamentoId, situacao: "FALHA", referencia };
+    // pending, in_process, authorized: ainda a pagar.
+    const c = codigosDe(p);
+    return { pagamentoId, situacao: "A_PAGAR", referencia, codigos: c.pixCopiaCola ? c : null };
   }
 
   async function consultar(pagamentoId: string): Promise<SituacaoCobranca> {
-    const j = await chamar<CobrancaInter>("GET", `/cobranca/v3/cobrancas/${encodeURIComponent(pagamentoId)}`);
-    const s = (j.cobranca?.situacao ?? "").toUpperCase();
-    if (s === "RECEBIDO") {
-      return {
-        pagamentoId, situacao: "PAGA",
-        // dataSituacao é data pura no OpenAPI; se vier instante, sai o dia de Brasília (F3.182).
-        pagoEm: diaBrasilia(j.cobranca?.dataSituacao ?? ""),
-        valorPagoCentavos: centavos(j.cobranca?.valorTotalRecebido),
-        forma: (j.cobranca?.origemRecebimento ?? "").toUpperCase() === "PIX" ? "PIX" : "BOLETO",
-      };
+    return await ler(await chamar<PagamentoMp>("GET", `/v1/payments/${encodeURIComponent(pagamentoId)}`, { inexistente: pagamentoId }));
+  }
+
+  function emitida(p: PagamentoMp): CobrancaEmitida {
+    const c = codigosDe(p);
+    const status = (p.status ?? "").toLowerCase();
+    if (!VIVOS.has(status) && status !== "approved") {
+      return { pagamentoId: String(p.id), ...SEM_CODIGOS, falha: true, erro: `${status}${p.status_detail ? `/${p.status_detail}` : ""}` };
     }
-    if (s === "MARCADO_RECEBIDO") return { pagamentoId, situacao: "MARCADA" };
-    if (s === "CANCELADO") return { pagamentoId, situacao: "CANCELADA" };
-    if (s === "EXPIRADO") return { pagamentoId, situacao: "EXPIRADA" };
-    if (s === "FALHA_EMISSAO") return { pagamentoId, situacao: "FALHA" };
-    // A_RECEBER, ATRASADO, EM_PROCESSAMENTO, PROTESTO: ainda a pagar.
-    return { pagamentoId, situacao: "A_PAGAR", codigos: codigosDe(j) };
+    return { pagamentoId: String(p.id), ...c };
   }
 
-  async function codigos(pagamentoId: string): Promise<CobrancaEmitida> {
-    const j = await chamar<CobrancaInter>("GET", `/cobranca/v3/cobrancas/${encodeURIComponent(pagamentoId)}`);
-    const s = (j.cobranca?.situacao ?? "").toUpperCase();
-    const c = codigosDe(j);
-    if (MORTAS.has(s) && !c) return { pagamentoId, pixCopiaCola: null, linhaBoleto: null, codigoBarras: null, boletoUrl: null, falha: true };
-    return { pagamentoId, ...(c ?? { pixCopiaCola: null, linhaBoleto: null, codigoBarras: null, boletoUrl: null }) };
-  }
-
-  /** A cobrança viva com o mesmo seuNumero e vencimento, se a gravação de uma emissão anterior se perdeu. */
-  async function jaEmitida(p: PedidoCobranca): Promise<string | null> {
-    const q = new URLSearchParams({ seuNumero: seuNumeroInter(p), dataInicial: p.vencimento, dataFinal: p.vencimento, filtrarDataPor: "VENCIMENTO" });
-    const j = await chamar<{ cobrancas?: CobrancaInter[] }>("GET", `/cobranca/v3/cobrancas?${q}`);
-    const viva = (j.cobrancas ?? []).find((x) => x.cobranca?.seuNumero === seuNumeroInter(p) && x.cobranca?.codigoSolicitacao
-      && !MORTAS.has((x.cobranca?.situacao ?? "").toUpperCase()));
-    return viva?.cobranca?.codigoSolicitacao ?? null;
+  /** O pagamento com a mesma referência, se a gravação de uma emissão anterior se perdeu. */
+  async function jaEmitido(ref: string): Promise<PagamentoMp | null> {
+    const q = new URLSearchParams({ external_reference: ref, sort: "date_created", criteria: "desc" });
+    const j = await chamar<{ results?: PagamentoMp[] }>("GET", `/v1/payments/search?${q}`);
+    return (j.results ?? []).find((x) => x.external_reference === ref) ?? null;
   }
 
   return {
-    nome: "inter",
+    nome: "mercadopago",
     async emitir(p) {
-      if (p.pagamentoId) return await codigos(p.pagamentoId);
-      const corpo = corpoEmissaoInter(p);
-      const existente = await jaEmitida(p);
-      const codigoSolicitacao = existente
-        ?? (await chamar<{ codigoSolicitacao: string }>("POST", "/cobranca/v3/cobrancas", corpo)).codigoSolicitacao;
-      // A emissão é assíncrona no Inter: os códigos vêm na consulta (ou no aviso). Se ainda não
-      // vierem, o código fica gravado e a próxima rodada busca só os códigos, sem emitir de novo.
-      return await codigos(codigoSolicitacao).catch(() => ({ pagamentoId: codigoSolicitacao, pixCopiaCola: null, linhaBoleto: null, codigoBarras: null, boletoUrl: null }));
+      if (p.pagamentoId) {
+        const lido = await chamar<PagamentoMp>("GET", `/v1/payments/${encodeURIComponent(p.pagamentoId)}`);
+        return emitida(lido);
+      }
+      const corpo = corpoPixMercadoPago(p, relogio());
+      const existente = await jaEmitido(corpo.external_reference);
+      if (existente) {
+        const vivo = VIVOS.has((existente.status ?? "").toLowerCase())
+          && Date.parse(existente.date_of_expiration ?? "") - relogio().getTime() >= 30 * 60_000;
+        // Pago (a gravação se perdeu depois do pagamento) ou ainda valendo: é esse. Morto com a mesma
+        // referência: falha, e a Administração confere (a reemissão muda a referência).
+        if (vivo || (existente.status ?? "").toLowerCase() === "approved") return emitida(existente);
+        return { pagamentoId: String(existente.id), ...SEM_CODIGOS, falha: true, erro: `referencia_morta/${existente.status}` };
+      }
+      try {
+        return emitida(await chamar<PagamentoMp>("POST", "/v1/payments", { corpo, idempotencia: corpo.external_reference }));
+      } catch (e) {
+        // 400 e 422: o Mercado Pago recusou os dados (não adianta repetir a cada hora). O resto
+        // (rede, 5xx, 429) fica para a próxima rodada.
+        const status = (e as { status?: number }).status;
+        if (status === 400 || status === 422) return { pagamentoId: "", ...SEM_CODIGOS, falha: true, erro: `recusado_${status}` };
+        throw e;
+      }
     },
-    async cancelar(pagamentoId, motivo) {
-      await chamar("POST", `/cobranca/v3/cobrancas/${encodeURIComponent(pagamentoId)}/cancelar`,
-        { motivoCancelamento: cortar(motivo, LIMITES_INTER.motivoCancelamento) });
+    async cancelar(pagamentoId) {
+      await chamar("PUT", `/v1/payments/${encodeURIComponent(pagamentoId)}`, { corpo: { status: "cancelled" } });
     },
     consultar,
     async recebidas(de, ate) {
-      const saida: string[] = [];
-      for (let pagina = 0; pagina < 20; pagina++) {
-        const q = new URLSearchParams({ dataInicial: de, dataFinal: ate, filtrarDataPor: "PAGAMENTO", situacao: "RECEBIDO",
-          "paginacao.itensPorPagina": "100", "paginacao.paginaAtual": String(pagina) });
-        const j = await chamar<{ cobrancas?: CobrancaInter[]; ultimaPagina?: boolean; totalPaginas?: number }>("GET", `/cobranca/v3/cobrancas?${q}`);
-        for (const x of j.cobrancas ?? []) if (x.cobranca?.codigoSolicitacao) saida.push(x.cobranca.codigoSolicitacao);
-        if (j.ultimaPagina !== false || (j.totalPaginas !== undefined && pagina + 1 >= j.totalPaginas)) break;
+      const saida = new Set<string>();
+      const L = LIMITES_MERCADO_PAGO;
+      for (let pagina = 0; pagina < L.paginasConciliacao; pagina++) {
+        const q = new URLSearchParams({
+          sort: "date_last_updated", criteria: "desc", range: "date_last_updated",
+          begin_date: `${de}T00:00:00.000-03:00`, end_date: `${ate}T23:59:59.999-03:00`,
+          limit: "50", offset: String(pagina * 50),
+        });
+        const j = await chamar<{ results?: PagamentoMp[]; paging?: { total?: number } }>("GET", `/v1/payments/search?${q}`);
+        const lista = j.results ?? [];
+        for (const x of lista) {
+          const s = (x.status ?? "").toLowerCase();
+          if (lerReferencia(x.external_reference) && (s === "approved" || ESTORNOS.has(s))) saida.add(String(x.id));
+        }
+        if (lista.length < 50 || (j.paging?.total !== undefined && (pagina + 1) * 50 >= j.paging.total)) break;
       }
-      return saida;
+      return [...saida];
     },
-    codigosDoAviso(pedido, corpo) {
-      if (!chaveConfere(new URL(pedido.url).searchParams.get("chave"), cfg.chaveAviso)) return null;
-      const lista = Array.isArray(corpo) ? corpo : [corpo];
-      return [...new Set(lista
-        .map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>).codigoSolicitacao : null))
-        .filter((c): c is string => typeof c === "string" && CODIGO_INTER.test(c)))]
-        .slice(0, 50);
+    async codigosDoAviso(pedido, corpo) {
+      const url = new URL(pedido.url);
+      const c = (corpo && typeof corpo === "object" ? corpo : {}) as { type?: unknown; data?: { id?: unknown } };
+      const doCorpo = c.data?.id === undefined || c.data?.id === null ? null : String(c.data.id);
+      const dataId = url.searchParams.get("data.id") ?? doCorpo ?? "";
+      const ok = await assinaturaMercadoPagoValida(pedido.headers.get("x-signature"), pedido.headers.get("x-request-id"), dataId, cfg.segredoAviso, relogio());
+      if (!ok) return null;
+      if (doCorpo !== null && doCorpo !== dataId) return null;
+      const tipo = String(url.searchParams.get("type") ?? c.type ?? "");
+      if (tipo !== "payment") return [];
+      return /^\d{1,20}$/.test(dataId) ? [dataId] : [];
     },
   };
 }

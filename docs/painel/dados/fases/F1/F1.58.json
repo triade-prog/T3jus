@@ -1,0 +1,12 @@
+{
+  "id": "F1.58",
+  "texto": "Pix da cobrança dos escritórios pelo Mercado Pago no servidor, no lugar do Inter: emissão dentro da janela do Pix, 2ª via do Pix vencido com referência nova, aviso com assinatura conferida, conciliação diária e os pagamentos estranhos (código antigo, em dobro, estorno, contestação, dados diferentes, sem cobrança) para conferir",
+  "peca": "C1",
+  "refs": [
+    "CO-06"
+  ],
+  "status": "feito",
+  "ordem": 67.678,
+  "nota": "Plano do especialista em Mercado Pago revisado por outro (14 mudanças) em project-files t3jus/f1-21-mercado-pago/plano.md. O meio de pagamento continua DESLIGADO; a 1190 não foi aplicada e a api-console não foi publicada (P41). Ficam de fora: o boleto (F1.59), os textos das telas e PDFs (F1.60) e a troca para a API Orders (F1.61).",
+  "evidencia": "Migration 1190_cobranca_mercado_pago.sql (no lugar da 0697: janela cobranca_janela_dias de 25 dias, valor mínimo, REEMITIR_* com pagamento_ids_antigos e pagamento_reemissao, aviso com falha e Pix morto, cobranca_pagamento_conferir e cobranca_pagamento_sem_cobranca, baixa automática com PAGA_EM_DOBRO e PAGAMENTO_DE_COBRANCA_ANTIGA, pg_cron t3jus-cobranca-conciliar); _shared/pagamento.ts reescrito (meioMercadoPago com busca pela referência antes de emitir, conta, moeda e forma conferidas, x-signature HMAC-SHA256, 8 s por chamada; código do Inter removido); api-console com MP_ACCESS_TOKEN e MP_WEBHOOK_SECRET. Testes: api-console/pagamento_test.ts (18), pgTAP 199_f121_mercado_pago_test.sql (31), 114, 115 e 117 ajustados; Deno inteiro (416) e scripts/test-db.sh inteiro (171 arquivos, 5779 testes, e os de concorrência) passam."
+}
