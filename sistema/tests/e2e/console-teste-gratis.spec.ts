@@ -367,6 +367,31 @@ test.describe("Console: o teste no histórico e nas notas", () => {
     await semViolacoes(page);
   });
 
+  test("F1.52: o dia 8 na ordem do desenho e a assinatura preparada", async ({ page }) => {
+    await simular(page, rotas(bloco({ pedido: PEDIDO }), {}, {
+      // Como o servidor manda (por id): o "só consulta" (id 4) foi gravado às 8h com a hora da 0h.
+      [`/v1/clientes/${RIBEIRO.id}/historico`]: { corpo: { eventos: [
+        ev(6, "teste.aviso_enviado", { tipo: "TESTE_ACABOU", fim: dia(-1), pessoa_id: MARINA.pessoaId }, as(dia(0), "08:00")),
+        ev(5, "teste.sino_equipe", { tipo: "TESTE_ACABOU", fim: dia(-1), pessoas: 2, proposta: "ENCERRAR" }, as(dia(0), "08:00")),
+        ev(4, "teste.acabou", { inicio: dia(-7), fim: dia(-1), so_consulta_desde: dia(0) }, as(dia(0), "00:00")),
+        ev(3, "teste.quer_assinar", { situacao: "ACABOU", fim: dia(-1), com_recado: false }, as(dia(0), "07:10"), { id: MARINA.pessoaId, nome: MARINA.nome }),
+        ev(2, "teste.aviso_enviado", { tipo: "TESTE_ACABANDO", fim: dia(-1), pessoa_id: MARINA.pessoaId, assinatura_preparada: true, faltam_dias: 3 }, as(dia(-3), "08:00")),
+        ev(1, "teste.assinatura_preparada", { plano: "Escritório", dia: 10, forma: "PIX" }, as(dia(-4), "11:30"), { id: "carol", nome: "Carol Andrade" }),
+      ] } },
+    }));
+    await abrir(page, RIBEIRO, "historico");
+    const hoje = page.locator(".eventos-dia").first().locator(".eventos > li");
+    await expect(hoje).toHaveCount(4);
+    await expect(hoje.nth(0)).toContainText("mandou o aviso do fim do teste");
+    await expect(hoje.nth(1)).toContainText("avisou a Administração e a Implantação no sino");
+    await expect(hoje.nth(2)).toContainText("apertou “Quero assinar”");
+    await expect(hoje.nth(3)).toContainText(`deixou o Portal da ${RIBEIRO.nome} só para consulta`);
+    await expect(hoje.nth(3).locator("time")).toHaveText("0h00");
+    await expect(page.getByText("Faltam 3 dias. A assinatura já estava preparada.")).toBeVisible();
+    await expect(page.getByText("Plano Escritório, todo dia 10, Pix. Ainda sem confirmação.")).toBeVisible();
+    await semViolacoes(page);
+  });
+
   test("notas: o teste não escreve notas", async ({ page }) => {
     await simular(page, rotas(bloco()));
     await abrir(page, RIBEIRO, "notas");
