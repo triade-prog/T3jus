@@ -44,9 +44,17 @@ describe("teste grátis (CO-09)", () => {
   it("CO-09: confirmar e Quero assinar só conferem o formato; o tamanho do detalhe e do recado é do banco", () => {
     expect(confirmarAssinaturaSchema.safeParse({ versao: 2, como: "PORTAL", detalhe: "x".repeat(301) }).success).toBe(true);
     expect(confirmarAssinaturaSchema.safeParse({ como: "PORTAL", detalhe: "Ligação" }).success).toBe(false);
-    expect(queroAssinarSchema.safeParse({}).success).toBe(true);
-    expect(queroAssinarSchema.safeParse({ recado: null }).success).toBe(true);
-    expect(queroAssinarSchema.safeParse({ recado: 12 }).success).toBe(false);
+    const v = { versaoTermos: 1, versaoPrivacidade: 1 };
+    expect(queroAssinarSchema.safeParse(v).success).toBe(true);
+    expect(queroAssinarSchema.safeParse({ ...v, recado: null }).success).toBe(true);
+    expect(queroAssinarSchema.safeParse({ ...v, recado: 12 }).success).toBe(false);
+    // SC-04 (F2.29): as versões são obrigatórias desde o primeiro dia, inteiras e positivas.
+    expect(queroAssinarSchema.safeParse({}).success).toBe(false);
+    expect(queroAssinarSchema.safeParse({ recado: "Depois das 18h" }).success).toBe(false);
+    expect(queroAssinarSchema.safeParse({ versaoTermos: 1 }).success).toBe(false);
+    expect(queroAssinarSchema.safeParse({ ...v, versaoTermos: 0 }).success).toBe(false);
+    expect(queroAssinarSchema.safeParse({ ...v, versaoPrivacidade: 1.5 }).success).toBe(false);
+    expect(queroAssinarSchema.safeParse({ ...v, versaoTermos: "1" }).success).toBe(false);
   });
   it("CO-09: os nomes da tela e os motivos novos têm texto", () => {
     expect(Object.keys(COMO_CONFIRMOU)).toEqual(["PORTAL", "EMAIL", "WHATSAPP", "REUNIAO_OU_LIGACAO", "OUTRO"]);

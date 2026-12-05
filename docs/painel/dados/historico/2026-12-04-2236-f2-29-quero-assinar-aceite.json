@@ -1,0 +1,14 @@
+{
+  "data": "04/12/2026",
+  "inicio": "22:36",
+  "fim": "22:53",
+  "texto": "Caixa do aceite no \"Quero assinar\" do Portal (F2.29, D49): a 1212 faz o pedido exigir as versões em vigor e gravar o aceite ASSINATURA com a frase do servidor (TERMOS_DESATUALIZADOS como no convite), GET /v1/sessao/documentos na api-portal, a janela com a caixa e a linha \"Em vigor\" e os links sem ?de; publicação no P43 (merge) e no P45 (1212 e api-portal depois da 1215).",
+  "refs": [
+    "F2.29",
+    "F2.14",
+    "P43",
+    "P45",
+    "SC-04",
+    "CO-09"
+  ]
+}

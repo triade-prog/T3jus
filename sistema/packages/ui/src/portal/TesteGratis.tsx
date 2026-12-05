@@ -4,9 +4,14 @@
 // Carol, 27/11/2026): a faixa do teste no alto de todas as páginas, a janela "Quero assinar", as
 // boas-vindas do Início, os atalhos do só consulta e o lado do teste em Plano e faturas. O
 // escritório é sempre o da sessão (o servidor confere); o banco decide quem pode pedir (`podePedir`).
+// A caixa do aceite no "Quero assinar" (F2.29, SC-04) segue o desenho D49, aprovado em
+// docs/design/aprovadas/teste-ligar (Carol, 04/12/2026, DC22), irmã da caixa do convite (CriarSenha.tsx).
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { CONTATO_T3JUS, diaComSemana, diaMesTeste, mesPorExtenso, type PortalImplantacao, type QueroAssinarResposta, type TestePortal } from "@t3jus/domain";
+import {
+  CONTATO_T3JUS, diaComSemana, diaMesTeste, linkDocumento, mesPorExtenso, TEXTOS_MOTIVO, type DocumentosVigentes, type PortalImplantacao, type QueroAssinarResposta,
+  type TestePortal,
+} from "@t3jus/domain";
 import { textoDoErro, type ErroApi } from "../api.ts";
 import { Icone } from "../Icone.tsx";
 import { Aviso, descritoPor, ErroCampo, Janela } from "../console/pecas.tsx";
@@ -16,7 +21,7 @@ import { chamarPortal, recarregarEscritorio, ROTAS_PORTAL, type EscritorioPortal
 import type { PlanoFaturasPortal } from "./PlanoFaturas.tsx";
 import {
   chaveBoasVindas, dentroDoTeste, diaCurto, diaLongoPortal, diasEntre, falarCom, linhaDosDias, peSemFatura, primeiraFatura, quandoPediu,
-  textoBoasVindas, tiraDoTeste, type LadoPlanoTeste,
+  partesFraseAceite, textoBoasVindas, tiraDoTeste, versoesVigentes, type LadoPlanoTeste, type VersoesAceite,
 } from "./testeGratis.ts";
 
 const ABRIR = "t3jus:quero-assinar";
@@ -105,6 +110,37 @@ function usePlano(ligado: boolean) {
   return plano;
 }
 
+type Versoes = VersoesAceite;
+type EstadoVersoes = { estado: "carregando" } | { estado: "falha" } | { estado: "pronto"; versoes: Versoes };
+
+/**
+ * As versões em vigor dos Termos e da Política (GET /v1/sessao/documentos). Cada leitura tem um número
+ * (`vez`): enquanto a resposta da vez atual não chega, a janela está carregando. `recarregar` pede de
+ * novo (a cada abertura e no "Tentar de novo").
+ */
+function useVersoes(ligado: boolean): [EstadoVersoes, (v: Versoes) => void, () => void] {
+  const [vez, setVez] = useState(0);
+  const [lido, setLido] = useState<{ vez: number; estado: EstadoVersoes } | null>(null);
+  useEffect(() => {
+    if (!ligado) return;
+    let vivo = true;
+    void chamarPortal<DocumentosVigentes>("/v1/sessao/documentos").then((r) => {
+      if (!vivo) return;
+      const versoes = r.ok ? versoesVigentes(r.dados) : null;
+      setLido({ vez, estado: versoes ? { estado: "pronto", versoes } : { estado: "falha" } });
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [ligado, vez]);
+  const recarregar = useCallback(() => setVez((n) => n + 1), []);
+  const estado: EstadoVersoes = lido && lido.vez === vez ? lido.estado : { estado: "carregando" };
+  return [estado, (versoes) => setLido({ vez, estado: { estado: "pronto", versoes } }), recarregar];
+}
+
+/** O texto do convite, com "janela" no lugar de "página" (desenho D49.5). */
+const TEXTO_VERSAO_NOVA = (TEXTOS_MOTIVO.TERMOS_DESATUALIZADOS ?? "").replace("esta página", "esta janela");
+
 /**
  * Quem da equipe T3jus acompanha a implantação (F1.48, GET /v1/escritorio/implantacao); sem ninguém,
  * a equipe. A leitura é daqui, e não de ImplantacaoPortal.tsx, porque a moldura carrega este arquivo.
@@ -126,7 +162,8 @@ function useQuemAcompanha(ligado: boolean): string | null {
 
 /**
  * A janela "Quero assinar" (tg-quero) e o aviso de pedido enviado (tg-pedido). Fica na moldura e
- * abre pelo evento de `abrirQueroAssinar`. Manda só o recado: o escritório é o da sessão.
+ * abre pelo evento de `abrirQueroAssinar`. Manda o recado e as versões dos Termos e da Política que
+ * a caixa mostrou (F2.29); a frase vem do servidor, e o escritório é o da sessão.
  */
 export function QueroAssinar({ e }: { e: EscritorioPortal }) {
   const t = e.cobranca?.teste;
@@ -136,43 +173,67 @@ export function QueroAssinar({ e }: { e: EscritorioPortal }) {
   const [enviando, setEnviando] = useState(false);
   const [falha, setFalha] = useState<ErroApi | null>(null);
   const [erroRecado, setErroRecado] = useState(false);
+  const [aceite, setAceite] = useState(false);
+  const [erroAceite, setErroAceite] = useState(false);
+  const [versaoNova, setVersaoNova] = useState(false);
   const [feito, setFeito] = useState<{ titulo: string; texto: string } | null>(null);
   const plano = usePlano(aberta && e.dono);
+  const [docs, trocarVersoes, recarregarVersoes] = useVersoes(aberta);
   const quem = useQuemAcompanha(aberta);
   const corpo = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const abrir = () => {
       setFalha(null);
       setErroRecado(false);
+      setAceite(false);
+      setErroAceite(false);
+      setVersaoNova(false);
       setFeito(null);
+      recarregarVersoes();
       setAberta(true);
     };
     window.addEventListener(ABRIR, abrir);
     return () => window.removeEventListener(ABRIR, abrir);
-  }, []);
+  }, [recarregarVersoes]);
   const fechar = useCallback(() => setAberta(false), []);
   if (!t || t.situacao === "AGUARDANDO_LIBERACAO" || !t.souSocio || !t.fim) return feito ? <Toast {...feito} aoFechar={() => setFeito(null)} /> : null;
   const fim = t.fim;
   const acabou = t.situacao === "ACABOU";
+  const versoes = docs.estado === "pronto" ? docs.versoes : null;
+  const focarCaixa = () => corpo.current?.querySelector<HTMLElement>('input[type="checkbox"]')?.focus();
 
   async function enviar() {
-    if (enviando) return;
-    if (recado.trim().length > MAX_RECADO) {
-      setErroRecado(true);
-      corpo.current?.querySelector<HTMLElement>("textarea")?.focus();
-      return;
-    }
+    // Sem as versões (carregando ou falha), não há o que aceitar: o botão fica indisponível (D49.2, D49.6).
+    if (enviando || !versoes) return;
+    const recadoLongo = recado.trim().length > MAX_RECADO;
+    setErroRecado(recadoLongo);
+    setErroAceite(!aceite);
+    if (recadoLongo) return corpo.current?.querySelector<HTMLElement>("textarea")?.focus();
+    // D49.3: o erro preso à caixa, com o foco nela; nada é enviado.
+    if (!aceite) return focarCaixa();
     setFalha(null);
-    setErroRecado(false);
     setEnviando(true);
-    const r = await chamarPortal<QueroAssinarResposta>("/v1/escritorio/assinatura/quero-assinar", { corpo: { recado: recado.trim() || null } });
+    const r = await chamarPortal<QueroAssinarResposta>("/v1/escritorio/assinatura/quero-assinar", {
+      corpo: { recado: recado.trim() || null, versaoTermos: versoes.termos, versaoPrivacidade: versoes.privacidade },
+    });
     setEnviando(false);
     if (!r.ok) {
       const campos = r.erro.detalhes?.campos;
       if (Array.isArray(campos) && campos.includes("recado")) {
         setErroRecado(true);
         corpo.current?.querySelector<HTMLElement>("textarea")?.focus();
-      } else setFalha(r.erro);
+        return;
+      }
+      // D49.5: a versão mudou com a janela aberta. Links e linha "Em vigor" pela versão nova, a caixa
+      // desmarcada para ler e marcar de novo; o recado continua.
+      if (r.erro.detalhes?.motivo === "TERMOS_DESATUALIZADOS") {
+        const novas = versoesVigentes(r.erro.detalhes);
+        if (novas) trocarVersoes(novas);
+        else recarregarVersoes();
+        setAceite(false);
+        setVersaoNova(true);
+      }
+      setFalha(r.erro);
       return;
     }
     setAberta(false);
@@ -193,7 +254,8 @@ export function QueroAssinar({ e }: { e: EscritorioPortal }) {
             <button className="btn btn-fantasma" type="button" onClick={fechar} disabled={enviando}>
               Cancelar
             </button>
-            <button className="btn btn-pri" type="submit" aria-busy={enviando || undefined}>
+            <button className="btn btn-pri" type="submit" aria-busy={enviando || undefined} aria-disabled={versoes ? undefined : true}
+              aria-describedby={versoes ? undefined : docs.estado === "falha" ? `${ids}-vf` : `${ids}-vv`}>
               <Icone nome="enviar" className="ico" />
               {enviando ? "Enviando…" : "Enviar o pedido"}
             </button>
@@ -203,7 +265,7 @@ export function QueroAssinar({ e }: { e: EscritorioPortal }) {
           <p id={`${ids}-d`}>Você pede, e a equipe do T3jus confirma a assinatura com você.</p>
           {falha ? (
             <Aviso tom="urgencia" titulo="Não deu para enviar o pedido.">
-              {textoDoErro(falha)}
+              {falha.detalhes?.motivo === "TERMOS_DESATUALIZADOS" ? TEXTO_VERSAO_NOVA : textoDoErro(falha)}
             </Aviso>
           ) : null}
           <ul className="tg-conta">
@@ -263,16 +325,91 @@ export function QueroAssinar({ e }: { e: EscritorioPortal }) {
               Recado para a equipe <span className="opcional">(opcional)</span>
             </label>
             <textarea className="entrada" id={`${ids}-r`} name="recado" rows={2} maxLength={MAX_RECADO} value={recado} onChange={(x) => setRecado(x.target.value)}
-              data-foco aria-invalid={erroRecado || undefined} aria-describedby={descritoPor(erroRecado && `${ids}-re`, `${ids}-ra`)} />
+              data-foco readOnly={enviando} aria-invalid={erroRecado || undefined} aria-describedby={descritoPor(erroRecado && `${ids}-re`, `${ids}-ra`)} />
             {erroRecado ? <ErroCampo id={`${ids}-re`}>O recado vai até {MAX_RECADO} caracteres.</ErroCampo> : null}
             <p className="ajuda" id={`${ids}-ra`}>
               Por exemplo, o melhor horário para falar com você.
             </p>
           </div>
+          {docs.estado === "falha" ? (
+            <Aviso tom="urgencia" id={`${ids}-vf`} titulo="Não deu para carregar os Termos de uso e a Política de privacidade."
+              acoes={
+                <button className="btn btn-sec btn-compacto" type="button" onClick={recarregarVersoes}>
+                  <Icone nome="reenviar" className="ico" />
+                  Tentar de novo
+                </button>
+              }>
+              Sem eles, o pedido não pode ser enviado. O recado que você escreveu continua aqui.
+            </Aviso>
+          ) : null}
+          <CaixaAceite id={ids} versoes={versoes} carregando={docs.estado === "carregando"} marcada={aceite} erro={erroAceite && !aceite}
+            travada={enviando} versaoNova={versaoNova} aoMarcar={(v) => {
+              setAceite(v);
+              if (v) setErroAceite(false);
+            }} />
         </div>
       </Janela>
       {feito ? <Toast {...feito} aoFechar={() => setFeito(null)} /> : null}
     </>
+  );
+}
+
+/**
+ * A caixa do aceite (D49): a frase aprovada (FRASE_ACEITE_ASSINATURA, DC22) com os links da versão em
+ * vigor, em aba nova e sem a marca do convite, e a linha "Em vigor" embaixo. Sem as versões
+ * (carregando ou falha), a caixa fica indisponível e os nomes ficam sem link.
+ */
+export function CaixaAceite({ id, versoes, carregando, marcada, erro, travada, versaoNova, aoMarcar }: {
+  id: string;
+  versoes: Versoes | null;
+  carregando: boolean;
+  marcada: boolean;
+  erro: boolean;
+  travada: boolean;
+  versaoNova: boolean;
+  aoMarcar: (v: boolean) => void;
+}) {
+  const frase = partesFraseAceite();
+  const doc = (d: "termos" | "privacidade", nome: string) =>
+    versoes ? (
+      <a href={linkDocumento(d, versoes[d], null)} target="_blank" rel="noopener">
+        {nome}
+        <span className="sr-only"> (abre em nova aba)</span>
+      </a>
+    ) : (
+      <b>{nome}</b>
+    );
+  return (
+    <div className={`tg-aceite${versoes ? "" : " tg-aceite-off"}`}>
+      <label>
+        <input type="checkbox" name="aceite" checked={marcada && Boolean(versoes)} disabled={!versoes || travada} onChange={(x) => aoMarcar(x.target.checked)}
+          aria-invalid={erro || undefined} aria-describedby={descritoPor(erro && `${id}-ae`, `${id}-vv`)} />
+        <span>
+          {frase.antes}
+          {doc("termos", frase.termos)}
+          {frase.meio}
+          {doc("privacidade", frase.privacidade)}
+          {frase.depois}
+        </span>
+      </label>
+      {erro ? <ErroCampo id={`${id}-ae`}>Marque a caixa para enviar o pedido.</ErroCampo> : null}
+      {versoes ? (
+        <p className="tg-versoes" id={`${id}-vv`}>
+          {versaoNova ? (
+            <span className="selo selo-atencao">
+              <Icone nome="historico" className="ico" />
+              Versão nova
+            </span>
+          ) : null}
+          Em vigor: Termos de uso, versão {versoes.termos} · Política de privacidade, versão {versoes.privacidade}
+        </p>
+      ) : carregando ? (
+        <p className="tg-versoes" id={`${id}-vv`} role="status">
+          <span className="fc-giro" aria-hidden="true" />
+          Carregando as versões em vigor dos Termos e da Política…
+        </p>
+      ) : null}
+    </div>
   );
 }
 

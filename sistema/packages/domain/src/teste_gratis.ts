@@ -81,8 +81,16 @@ export const prorrogarTesteSchema = z.object({ versao, fim: dataIso, motivo });
 export const motivoTesteSchema = z.object({ versao, motivo });
 /** POST /v1/clientes/:id/assinatura/confirmar: `versao` é a da assinatura. O banco confere "como" e o detalhe. */
 export const confirmarAssinaturaSchema = z.object({ versao, como: z.string().max(30), detalhe: z.string().max(2000) });
-/** POST /v1/escritorio/assinatura/quero-assinar: o recado é opcional; o banco confere o tamanho. */
-export const queroAssinarSchema = z.object({ recado: z.string().max(2000).nullable().optional() });
+/**
+ * POST /v1/escritorio/assinatura/quero-assinar: o recado é opcional (o banco confere o tamanho); as
+ * versões dos Termos e da Política que a janela mostrou são obrigatórias desde o primeiro dia (F2.29,
+ * SC-04). A frase não vem do navegador: o servidor manda FRASE_ACEITE_ASSINATURA.
+ */
+export const queroAssinarSchema = z.object({
+  recado: z.string().max(2000).nullable().optional(),
+  versaoTermos: z.number().int().min(1).max(999),
+  versaoPrivacidade: z.number().int().min(1).max(999),
+});
 
 export type ProrrogarTesteEntrada = z.infer<typeof prorrogarTesteSchema>;
 export type ConfirmarAssinaturaEntrada = z.infer<typeof confirmarAssinaturaSchema>;

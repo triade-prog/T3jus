@@ -153,7 +153,7 @@ select is((select a.dados ->> 'faltamDias' from avisos_sino a, ids, c where a.pe
 
 -- "Quero assinar" no dia 5: o sino do Console avisa também o Financeiro.
 select pg_temp.relogio('2026-12-01 16:20-03');
-select portal_quero_assinar(marina, ribeiro, '{"recado":"Prefiro falar depois das 18h"}') from ids, c;
+select portal_quero_assinar(marina, ribeiro, teste.quero_assinar_dados('Prefiro falar depois das 18h')) from ids, c;
 select is((select pg_temp.console(adm, ribeiro) || ' / ' || pg_temp.console(impl, ribeiro) || ' / ' || pg_temp.console(fin, ribeiro)
                   || ' / ' || pg_temp.console(sup, ribeiro) from ids, c),
   'TESTE_COMECOU TESTE_ACABANDO TESTE_QUER_ASSINAR / TESTE_COMECOU TESTE_ACABANDO TESTE_QUER_ASSINAR / TESTE_QUER_ASSINAR / -',
@@ -161,7 +161,7 @@ select is((select pg_temp.console(adm, ribeiro) || ' / ' || pg_temp.console(impl
 select is((select a.dados ->> 'quem' || ' ' || (a.dados ->> 'comRecado') || ' ' || (a.dados ->> 'urgente') || ' ' || (a.dados ? 'recado')
              from avisos_console a, ids where a.pessoa_id = fin and a.tipo = 'TESTE_QUER_ASSINAR'),
   'Marina Ribeiro true false false', 'o aviso diz quem pediu e se há recado, sem o texto; no dia 5 não é urgente');
-select portal_quero_assinar(marina, ribeiro, '{}') from ids, c;
+select portal_quero_assinar(marina, ribeiro, teste.quero_assinar_dados()) from ids, c;
 select is((select count(*)::int from avisos_console, ids where pessoa_id = fin and tipo = 'TESTE_QUER_ASSINAR'), 1,
   'apertar de novo não avisa de novo');
 

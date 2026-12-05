@@ -2495,6 +2495,21 @@
 .co .tg-conta{list-style:none;margin:0;padding:12px 14px;border-radius:var(--raio);border:1px solid var(--borda-folha);display:grid;gap:6px;font-size:13px}
 .co .tg-conta li{display:flex;justify-content:space-between;gap:12px}
 .co .tg-conta li b{font-weight:600;text-align:right}
+/* A caixa do aceite no "Quero assinar" (F2.29, D49): irmã da .ac-aceite do convite */
+.co .tg-aceite{border-top:1px solid var(--borda-folha);padding-top:18px;display:grid;gap:4px}
+.co .tg-aceite label{display:flex;align-items:flex-start;gap:12px;min-height:44px;font-size:14px;line-height:1.55;cursor:pointer}
+.co .tg-aceite input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--vinho);cursor:pointer}
+.co .tg-aceite input[aria-invalid="true"]{outline:2px solid var(--vinho-3);outline-offset:1px}
+.co .tg-aceite input:focus-visible{outline:3px solid var(--vinho-3);outline-offset:3px}
+.co .tg-aceite a{color:var(--vinho);font-weight:500;padding:2px 0;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.co .tg-aceite-off label,.co .tg-aceite input:disabled{color:var(--texto-2);cursor:default}
+.co .tg-aceite-off b{font-weight:500}
+.co .tg-aceite .erro-msg{margin-left:34px}
+.co .tg-versoes{margin-left:34px;font-size:12.5px;line-height:1.5;color:var(--texto-2);display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.co .tg-versoes .selo{height:22px}
+.co .tg-versoes .fc-giro{width:14px;height:14px;animation:t3-giro .8s linear infinite}
+.co dialog .btn-pri[aria-disabled="true"]{background:var(--ambar-3);color:var(--vinho-escuro);border:1px solid transparent;box-shadow:none;cursor:not-allowed}
+.co dialog .btn-pri[aria-disabled="true"] .ico{color:currentColor}
 /* Carteira: chips do teste */
 .co .tg-chips button .ico{width:16px;height:16px}
 .co .ferramentas:has(.tg-chips){flex-wrap:wrap}

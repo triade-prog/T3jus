@@ -60,7 +60,7 @@ create function pg_temp.preparar(p_esc uuid) returns jsonb language sql as $$
     'forma', 'PIX', 'emailCobranca', 'financeiro@exemplo.com.br')) $$;
 create function pg_temp.motivo(p jsonb) returns text language sql as $$ select coalesce(p -> 'detalhe' ->> 'motivo', p ->> 'codigo', 'ok') $$;
 create function pg_temp.quero(p_pessoa uuid, p_esc uuid, p_recado text default null) returns jsonb language sql as $$
-  select teste.erro(format('select portal_quero_assinar(%L, %L, %L)', p_pessoa, p_esc, jsonb_build_object('recado', p_recado))) $$;
+  select teste.erro(format('select portal_quero_assinar(%L, %L, %L)', p_pessoa, p_esc, teste.quero_assinar_dados(p_recado))) $$;
 create function pg_temp.pt(p_pessoa uuid, p_esc uuid) returns jsonb language sql as $$ select portal_teste(p_pessoa, p_esc) $$;
 create function pg_temp.ct(p_pessoa uuid, p_esc uuid) returns jsonb language sql as $$ select console_teste(p_pessoa, p_esc) $$;
 create temp sequence tel_186;
@@ -135,14 +135,14 @@ select pg_temp.relogio('2026-12-01 16:20-03');
 select is((select pg_temp.quero(marina, ribeiro, repeat('x', 301)) -> 'detalhe' -> 'campos' from ids, c), '["recado"]'::jsonb,
   'CO-09: o recado vai até 300 letras, preso ao campo');
 select is((select (pg_temp.t(ribeiro)).quer_assinar_em from c), null, 'a recusa não grava nada');
-select is((select (portal_quero_assinar(marina, ribeiro, '{"recado":"  Prefiro falar depois das 18h  "}') ->> 'novo') from ids, c), 'true',
+select is((select (portal_quero_assinar(marina, ribeiro, teste.quero_assinar_dados('  Prefiro falar depois das 18h  ')) ->> 'novo') from ids, c), 'true',
   'CO-09: a sócia pede para assinar');
 select is((select (t.quer_assinar_por = marina) || ' ' || t.quer_assinar_recado || ' ' || (t.quer_assinar_em = '2026-12-01 16:20-03'::timestamptz)
              from ids, c, pg_temp.t(ribeiro) t), 'true Prefiro falar depois das 18h true', 'o pedido guarda quando, quem e o recado');
 select pg_temp.relogio('2026-12-01 17:00-03');
-select is((select portal_quero_assinar(marina, ribeiro, '{"recado":"outro recado"}') -> 'teste' -> 'pedido' ->> 'em' from ids, c)::timestamptz,
+select is((select portal_quero_assinar(marina, ribeiro, teste.quero_assinar_dados('outro recado')) -> 'teste' -> 'pedido' ->> 'em' from ids, c)::timestamptz,
   '2026-12-01 16:20-03'::timestamptz, 'CO-09: apertar de novo devolve o mesmo pedido (idempotente)');
-select is((select (portal_quero_assinar(marina, ribeiro, '{}') ->> 'novo') || ' ' || t.quer_assinar_recado from ids, c, pg_temp.t(ribeiro) t),
+select is((select (portal_quero_assinar(marina, ribeiro, teste.quero_assinar_dados()) ->> 'novo') || ' ' || t.quer_assinar_recado from ids, c, pg_temp.t(ribeiro) t),
   'false Prefiro falar depois das 18h', 'e não troca o recado');
 select is((select count(*)::int || ' ' || bool_and(interno) || ' ' || bool_and(autor_id = marina) || ' ' || max(dados ->> 'com_recado')
              from historico, ids, c where escritorio_id = ribeiro and acao = 'teste.quer_assinar'),

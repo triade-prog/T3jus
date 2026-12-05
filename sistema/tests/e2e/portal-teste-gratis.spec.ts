@@ -3,6 +3,7 @@
 // assinar" e o pedido feito, as boas-vindas do Início, o só consulta do dia 8 (para a sócia dona e
 // para a equipe, com os botões à vista e travados), o repetido e Plano e faturas antes da
 // assinatura. A API é simulada; aqui se testa a tela, a acessibilidade e o que ela manda ao servidor.
+// A caixa do aceite no "Quero assinar" (F2.29, SC-04) segue o desenho D49 (docs/design/aprovadas/teste-ligar).
 import { expect, test, type Page } from "@playwright/test";
 import { diaIso, fixarRelogio, semViolacoes, simular } from "./console-dados.ts";
 
@@ -44,6 +45,15 @@ const ASSINATURA = {
 };
 const faturas = (t: unknown) => ({ hoje, assinatura: ASSINATURA, faturas: [], carne: null, teste: t });
 
+/** As versões em vigor (documentos_vigentes, GET /v1/sessao/documentos). */
+const vigentes = (termos = 1, privacidade = 1) => ({
+  termos: { versao: termos, vigencia: "2026-12-01", sha256: "a".repeat(64) },
+  privacidade: { versao: privacidade, vigencia: "2026-12-01", sha256: "b".repeat(64) },
+});
+// A frase da caixa (FRASE_ACEITE_ASSINATURA, DC22). No nome acessível, cada link leva "(abre em nova
+// aba)"; sem as versões (carregando ou falha), os nomes ficam sem link.
+const FRASE = /^Li e aceito os Termos de uso( \(abre em nova aba\))? em nome do escritório e li a Política de privacidade( \(abre em nova aba\) )?\.$/;
+
 type Rotas = Parameters<typeof simular>[1];
 function rotas(esc: unknown, extra: Rotas = {}): Rotas {
   return {
@@ -51,6 +61,7 @@ function rotas(esc: unknown, extra: Rotas = {}): Rotas {
     "/v1/escritorio/inicio/resumo": { corpo: RESUMO_VAZIO },
     "/v1/escritorio/implantacao": { corpo: IMPLANTACAO },
     "/v1/escritorio/avisos": { corpo: { novos: 0, total: 0, itens: [] } },
+    "/v1/sessao/documentos": { corpo: vigentes() },
     ...extra,
   };
 }
@@ -121,19 +132,36 @@ test.describe("Portal: o teste grátis no Início e a faixa", () => {
     await expect(j).toContainText(`A cobrança começa no dia seguinte ao fim, ${dm(t.soConsultaDesde)}.`);
     const recado = j.getByRole("textbox", { name: "Recado para a equipe (opcional)" });
     await expect(recado).toBeFocused();
+    // A caixa do aceite (D49.1): a frase gravada com o aceite, os links da versão em vigor em aba nova
+    // e sem a marca do convite, e a linha "Em vigor".
+    const caixa = j.getByRole("checkbox", { name: FRASE });
+    await expect(caixa).not.toBeChecked();
+    await expect(j.getByRole("link", { name: "Termos de uso (abre em nova aba)" })).toHaveAttribute("href", "https://t3jus.pro/termos/v1");
+    await expect(j.getByRole("link", { name: "Política de privacidade (abre em nova aba)" })).toHaveAttribute("href", "https://t3jus.pro/privacidade/v1");
+    await expect(j.getByRole("link", { name: /Termos de uso/ })).toHaveAttribute("target", "_blank");
+    await expect(j).toContainText("Em vigor: Termos de uso, versão 1 · Política de privacidade, versão 1");
     await semViolacoes(page);
     await recado.fill("De manhã, antes das 11h.");
+    // D49.3: sem marcar, o erro preso à caixa e o foco nela; nada é enviado.
+    await j.getByRole("button", { name: "Enviar o pedido" }).click();
+    await expect(j.getByText("Marque a caixa para enviar o pedido.")).toBeVisible();
+    await expect(caixa).toBeFocused();
+    await expect(caixa).toHaveAttribute("aria-invalid", "true");
+    expect(pedidos.filter((p) => p.metodo === "POST")).toHaveLength(0);
+    await semViolacoes(page);
+    await caixa.check();
+    await expect(j.getByText("Marque a caixa para enviar o pedido.")).toHaveCount(0);
     await j.getByRole("button", { name: "Enviar o pedido" }).click();
     await expect(j).toBeHidden();
     await expect(page.getByRole("status").filter({ hasText: "Pedido enviado." })).toContainText(
       `A equipe do T3jus vai falar com você para confirmar o plano. O teste continua até ${comSemana(t.fim)}.`);
-    expect(pedidos.find((p) => p.metodo === "POST")?.corpo).toEqual({ recado: "De manhã, antes das 11h." });
+    expect(pedidos.find((p) => p.metodo === "POST")?.corpo).toEqual({ recado: "De manhã, antes das 11h.", versaoTermos: 1, versaoPrivacidade: 1 });
     await expect(faixa(page)).toContainText(`Você pediu para assinar em ${dm(hoje)}, às 15h00. A equipe do T3jus confirma o plano com você.`);
     await expect(faixa(page).getByRole("button", { name: "Quero assinar" })).toHaveCount(0);
     await semViolacoes(page);
   });
 
-  test("o pedido recusado: o motivo do servidor na janela, sem fechar", async ({ page }) => {
+  test("o pedido recusado: o motivo do servidor na janela, sem fechar, com a caixa marcada (D49.7)", async ({ page }) => {
     const t = teste(3);
     await simular(page, rotas({ ...ESC, cobranca: cobranca(t) }, {
       "/v1/escritorio/faturas": { corpo: faturas(t) },
@@ -142,9 +170,70 @@ test.describe("Portal: o teste grátis no Início e a faixa", () => {
     await page.goto(P);
     await faixa(page).getByRole("button", { name: "Quero assinar" }).click();
     const j = page.getByRole("dialog", { name: "Quero assinar o T3jus" });
+    await j.getByRole("checkbox", { name: FRASE }).check();
     await j.getByRole("button", { name: "Enviar o pedido" }).click();
     await expect(j.getByRole("alert")).toContainText("A assinatura deste escritório já foi confirmada.");
     await expect(j).toBeVisible();
+    await expect(j.getByRole("checkbox", { name: FRASE })).toBeChecked();
+  });
+
+  test("a versão mudou com a janela aberta: links novos, a caixa desmarcada e o recado guardado (D49.5)", async ({ page }) => {
+    const t = teste(6);
+    const novas = vigentes(2, 2);
+    const pedidos = await simular(page, rotas({ ...ESC, cobranca: cobranca(t) }, {
+      "/v1/escritorio/faturas": { corpo: faturas(t) },
+      "POST /v1/escritorio/assinatura/quero-assinar": [
+        { status: 422, corpo: { erro: { codigo: "VALIDATION_ERROR", detalhes: { motivo: "TERMOS_DESATUALIZADOS", ...novas } } } },
+        { corpo: { novo: true, teste: { ...t, pedido: { em: as(hoje, "15:00"), por: "Marina Ribeiro" }, podePedir: false } } },
+      ],
+    }));
+    await page.goto(P);
+    await faixa(page).getByRole("button", { name: "Quero assinar" }).click();
+    const j = page.getByRole("dialog", { name: "Quero assinar o T3jus" });
+    const caixa = j.getByRole("checkbox", { name: FRASE });
+    await j.getByRole("textbox", { name: "Recado para a equipe (opcional)" }).fill("Depois das 14h.");
+    await caixa.check();
+    await j.getByRole("button", { name: "Enviar o pedido" }).click();
+    await expect(j.getByRole("alert")).toContainText(
+      "Os Termos de uso ou a Política de privacidade mudaram enquanto esta janela estava aberta. Leia a versão nova nos links abaixo e marque a caixa de novo.");
+    await expect(caixa).not.toBeChecked();
+    await expect(j.getByRole("link", { name: /Termos de uso/ })).toHaveAttribute("href", "https://t3jus.pro/termos/v2");
+    await expect(j.getByRole("link", { name: /Política de privacidade/ })).toHaveAttribute("href", "https://t3jus.pro/privacidade/v2");
+    await expect(j).toContainText("Versão novaEm vigor: Termos de uso, versão 2 · Política de privacidade, versão 2");
+    await expect(j.getByRole("textbox", { name: "Recado para a equipe (opcional)" })).toHaveValue("Depois das 14h.");
+    await semViolacoes(page);
+    await caixa.check();
+    await j.getByRole("button", { name: "Enviar o pedido" }).click();
+    await expect(j).toBeHidden();
+    expect(pedidos.filter((p) => p.metodo === "POST").map((p) => p.corpo)).toEqual([
+      { recado: "Depois das 14h.", versaoTermos: 1, versaoPrivacidade: 1 },
+      { recado: "Depois das 14h.", versaoTermos: 2, versaoPrivacidade: 2 },
+    ]);
+  });
+
+  test("não deu para carregar as versões: a caixa e o envio indisponíveis até Tentar de novo (D49.6)", async ({ page }) => {
+    const t = teste(6);
+    const pedidos = await simular(page, rotas({ ...ESC, cobranca: cobranca(t) }, {
+      "/v1/escritorio/faturas": { corpo: faturas(t) },
+      "/v1/sessao/documentos": [{ status: 500, corpo: { erro: { codigo: "INTERNAL" } } }, { corpo: vigentes() }],
+    }));
+    await page.goto(P);
+    await faixa(page).getByRole("button", { name: "Quero assinar" }).click();
+    const j = page.getByRole("dialog", { name: "Quero assinar o T3jus" });
+    await expect(j.getByRole("alert")).toContainText("Não deu para carregar os Termos de uso e a Política de privacidade.");
+    await expect(j.getByRole("alert")).toContainText("Sem eles, o pedido não pode ser enviado. O recado que você escreveu continua aqui.");
+    await expect(j.getByRole("checkbox", { name: FRASE })).toBeDisabled();
+    await expect(j.getByRole("link", { name: /Termos de uso/ })).toHaveCount(0);
+    const enviar = j.getByRole("button", { name: "Enviar o pedido" });
+    await expect(enviar).toHaveAttribute("aria-disabled", "true");
+    await enviar.click({ force: true });
+    expect(pedidos.filter((p) => p.metodo === "POST")).toHaveLength(0);
+    await semViolacoes(page);
+    await j.getByRole("button", { name: "Tentar de novo" }).click();
+    await expect(j.getByRole("checkbox", { name: FRASE })).toBeEnabled();
+    await expect(j).toContainText("Em vigor: Termos de uso, versão 1 · Política de privacidade, versão 1");
+    await expect(enviar).not.toHaveAttribute("aria-disabled", "true");
+    await expect(j.getByRole("alert")).toHaveCount(0);
   });
 
   test("a equipe no teste: a faixa sem botões e com quem assina; sem boas-vindas", async ({ page }) => {

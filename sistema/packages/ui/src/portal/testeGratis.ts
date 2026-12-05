@@ -5,7 +5,7 @@
 // testes. O gênero do sócio dono não é conhecido: onde o desenho diz "a sócia dona", a tela usa o
 // nome com "quem cuida do escritório", como as faixas da cobrança (F1.20).
 
-import { diaComSemana, diaMesTeste, diaSeguinte, mesPorExtenso, somarDias, type TestePortal } from "@t3jus/domain";
+import { diaComSemana, diaMesTeste, diaSeguinte, FRASE_ACEITE_ASSINATURA, mesPorExtenso, somarDias, type DocumentosVigentes, type TestePortal } from "@t3jus/domain";
 import type { NomeIcone } from "../Icone.tsx";
 import { dataBr } from "../console/cobranca.ts";
 import { hora } from "../console/tempo.ts";
@@ -192,4 +192,33 @@ export function peSemFatura(lado: LadoPlanoTeste, t: Datado): string {
     return `Nenhuma fatura ainda. A primeira, de ${mesPorExtenso(t.cobranca.primeiraCompetencia)}, é emitida em ${dataBr(t.cobranca.primeiraEmitidaEm)}.`;
   }
   return "Nenhuma fatura ainda. Durante o teste, nada é cobrado; as faturas aparecem aqui depois da assinatura.";
+}
+
+// ---------------------------------------------------------------------------------------
+// A caixa do aceite no "Quero assinar" (F2.29, SC-04, desenho D49)
+
+export type VersoesAceite = { termos: number; privacidade: number };
+
+/** As versões de um DocumentosVigentes (ou do detalhe do TERMOS_DESATUALIZADOS); sem as duas, null. */
+export function versoesVigentes(x: unknown): VersoesAceite | null {
+  const v = (d: unknown) => {
+    const n = typeof d === "object" && d !== null ? (d as { versao?: unknown }).versao : null;
+    return typeof n === "number" && Number.isInteger(n) && n >= 1 ? n : null;
+  };
+  const o = (typeof x === "object" && x !== null ? x : {}) as Partial<Record<keyof DocumentosVigentes, unknown>>;
+  const termos = v(o.termos);
+  const privacidade = v(o.privacidade);
+  return termos && privacidade ? { termos, privacidade } : null;
+}
+
+/**
+ * A frase da caixa em pedaços, para os dois nomes virarem links: sai da mesma constante que o
+ * servidor grava com o aceite (FRASE_ACEITE_ASSINATURA), então o que a pessoa lê é o que fica gravado.
+ */
+export function partesFraseAceite(): { antes: string; termos: string; meio: string; privacidade: string; depois: string } {
+  const termos = "Termos de uso";
+  const privacidade = "Política de privacidade";
+  const [antes = "", resto = ""] = FRASE_ACEITE_ASSINATURA.split(termos);
+  const [meio = "", depois = ""] = resto.split(privacidade);
+  return { antes, termos, meio, privacidade, depois };
 }
