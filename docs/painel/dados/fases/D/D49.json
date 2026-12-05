@@ -1,0 +1,12 @@
+{
+  "id": "D49",
+  "texto": "Desenho da caixa do aceite na janela \"Quero assinar\" do Portal (F2.29): a caixa com a frase aprovada, a linha \"Em vigor\" com as versões, carregando, sem marcar, enviando, versão nova (TERMOS_DESATUALIZADOS), falha ao carregar e recusa com a caixa marcada",
+  "peca": "S7",
+  "refs": [
+    "SC-04",
+    "CO-09"
+  ],
+  "status": "feito",
+  "ordem": 99,
+  "evidencia": "docs/design/aprovadas/teste-ligar/ (index.html, NOTAS.md e capturas em WebP, no computador e no celular); aprovado pela Carol em 04/12/2026 22h26 (horário da Bahia), com as 4 recomendações do NOTAS.md (DC22). Frase aprovada: \"Li e aceito os Termos de uso em nome do escritório e li a Política de privacidade.\""
+}

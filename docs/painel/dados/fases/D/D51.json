@@ -1,0 +1,12 @@
+{
+  "id": "D51",
+  "texto": "Desenho do site com os Termos v2: a linha do tempo do teste em 5 passos e o aviso estático da v1 durante a transição para quem já era cliente",
+  "peca": "W1",
+  "refs": [
+    "SC-04",
+    "CO-09"
+  ],
+  "status": "feito",
+  "ordem": 101,
+  "evidencia": "docs/design/aprovadas/teste-ligar/ (index.html, NOTAS.md e capturas em WebP, no computador e no celular); aprovado pela Carol em 04/12/2026 22h26 (horário da Bahia), com as 4 recomendações do NOTAS.md (DC22)."
+}
