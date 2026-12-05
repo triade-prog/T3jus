@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CaixaDoFinanceiro, EmprestimoFinanceiro, PagarFinanceiro, ParcelasContratoFinanceiro, RecorrenteFinanceiro, ReceberFinanceiro, RelatoriosFinanceiro, RepasseFinanceiro, RepassesFinanceiro, ResumoDoFinanceiro } from "@t3jus/ui";
+import { CaixaDoFinanceiro, EmprestimoFinanceiro, PagarFinanceiro, ParcelasContratoFinanceiro, RecorrenteFinanceiro, ReformaFinanceiro, ReceberFinanceiro, RelatoriosFinanceiro, RepasseFinanceiro, RepassesFinanceiro, ResumoDoFinanceiro } from "@t3jus/ui";
 
 // Área Financeiro do Portal. A receber (FI-01 a FI-04, FI-14, FI-17): a lista e as parcelas de
 // um contrato. A pagar (FI-01, FI-02, FI-07, FI-13, FI-20) e a ficha da conta que repete. Repasses (FI-05, FI-06, FI-12): a
@@ -8,7 +8,8 @@ import { CaixaDoFinanceiro, EmprestimoFinanceiro, PagarFinanceiro, ParcelasContr
 // Relatórios do sócio (F3.70, IN-15): visão geral, por cliente, um cliente, por área e por
 // responsável; só a sócia dona (a tela confere e o servidor confere de novo). O
 // escritório vem da sessão; um contrato de outro escritório responde como não encontrado. A tela
-// confere a área; o servidor confere de novo.
+// confere a área; o servidor confere de novo. Reforma tributária (F3.209, FI-26): só a sócia dona e
+// só com a calculadora ligada (DC20); desligada, o endereço direto mostra o estado "desligada".
 export const metadata: Metadata = { title: "Financeiro" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -43,6 +44,7 @@ export default async function Pagina({ params }: { params: Promise<{ secao?: str
     if ((a === "areas" || a === "responsaveis") && !b) return <RelatoriosFinanceiro visao={a} />;
     notFound();
   }
+  if (secao === "reforma-tributaria" && s.length === 1) return <ReformaFinanceiro />;
   if (s.length === 0 || (secao === "resumo" && s.length === 1)) return <ResumoDoFinanceiro />;
   notFound();
 }

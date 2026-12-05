@@ -7,8 +7,11 @@ import type { NomeIcone } from "../Icone.tsx";
 export const ORDEM_AREAS = Object.keys(AREAS_PORTAL) as AreaPortal[];
 
 /** Seções de cada área (barra de seções no alto da área). */
-/** As seções de cada área. "soDono": só a sócia dona vê (os Relatórios, decisão 1 do F3.70). */
-export const SECOES_AREA: Record<AreaPortal, { chave: string; nome: string; soDono?: boolean }[]> = {
+/**
+ * As seções de cada área. "soDono": só a sócia dona vê (os Relatórios, decisão 1 do F3.70).
+ * "soLigada": só aparece com a chave ligada no servidor (a Reforma tributária, DC20, com reforma_ligada).
+ */
+export const SECOES_AREA: Record<AreaPortal, { chave: string; nome: string; soDono?: boolean; soLigada?: "reforma" }[]> = {
   COMERCIAL: [
     { chave: "atendimentos", nome: "Atendimentos" },
     { chave: "propostas", nome: "Propostas" },
@@ -27,6 +30,7 @@ export const SECOES_AREA: Record<AreaPortal, { chave: string; nome: string; soDo
     { chave: "repasses", nome: "Repasses" },
     { chave: "caixa", nome: "Caixa" },
     { chave: "relatorios", nome: "Relatórios", soDono: true },
+    { chave: "reforma-tributaria", nome: "Reforma tributária", soDono: true, soLigada: "reforma" },
   ],
   JURIDICO: [
     { chave: "casos", nome: "Casos e processos" },

@@ -619,8 +619,38 @@ export function MolduraPortal({
   );
 }
 
+/*
+ * A Reforma tributária (F3.209; FI-26) só aparece na barra com a calculadora ligada (DC20): a
+ * moldura pergunta uma vez por aba (GET …/reforma/situacao) e guarda. Sem resposta, não aparece.
+ */
+export interface SituacaoReformaPortal { ligada: boolean; podeVer: boolean }
+let situacaoReforma: Promise<SituacaoReformaPortal | null> | null = null;
+export function buscarSituacaoReforma(): Promise<SituacaoReformaPortal | null> {
+  situacaoReforma ??= chamarApi<SituacaoReformaPortal>("/v1/escritorio/financeiro/reforma/situacao").then((r) => {
+    if (!r.ok) situacaoReforma = null;
+    return r.ok ? r.dados : null;
+  });
+  return situacaoReforma;
+}
+
+function useReformaNaBarra(pergunta: boolean): boolean {
+  const [ligada, setLigada] = useState(false);
+  useEffect(() => {
+    if (!pergunta) return;
+    let vivo = true;
+    void buscarSituacaoReforma().then((s) => {
+      if (vivo) setLigada(!!s?.ligada && s.podeVer);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [pergunta]);
+  return pergunta && ligada;
+}
+
 /** Barra de seções da área, no alto: o nome da área e as seções. */
 function BarraArea({ area, secao, dono }: { area: AreaPortal; secao?: string; dono: boolean }) {
+  const reforma = useReformaNaBarra(dono && SECOES_AREA[area].some((s) => s.soLigada === "reforma"));
   return (
     <div className="pt-barra-area">
       <p className="pt-area-nome">
@@ -628,7 +658,7 @@ function BarraArea({ area, secao, dono }: { area: AreaPortal; secao?: string; do
         {AREAS_PORTAL[area]}
       </p>
       <nav className="pt-secoes" aria-label={`Seções do ${AREAS_PORTAL[area]}`}>
-        {SECOES_AREA[area].filter((s) => dono || !s.soDono).map((s) => (
+        {SECOES_AREA[area].filter((s) => (dono || !s.soDono) && (s.soLigada !== "reforma" || reforma)).map((s) => (
           <a key={s.chave} href={rotaArea(area, s.chave)} aria-current={s.chave === secao ? "page" : undefined}>
             {s.nome}
           </a>
