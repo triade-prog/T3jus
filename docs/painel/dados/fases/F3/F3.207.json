@@ -5,7 +5,8 @@
   "refs": [
     "CO-13"
   ],
-  "status": "pendente",
+  "status": "feito",
   "ordem": 1610,
-  "proximo": "Programar os parâmetros por migration (PR 2 do plano)"
+  "evidencia": "Migrations sistema/supabase/migrations/1220_reforma_parametros.sql (tabelas globais só de inserção: reforma_parametros_versoes, reforma_parametros_chaves com as chaves de CHAVES_REFORMA e o tipo, reforma_parametros com vale_de/vale_ate por data sem sobreposição, situação PREMISSA/LEI/OFICIAL e fonte na norma, municipios_ibge e reforma_iss_municipios; carregador reforma_carregar_parametros, só para migrations; leitura reforma_parametros_json, reforma_iss_json e reforma_municipios_json no formato do motor, sem acesso do service_role) e 1221_reforma_parametros_carga.sql (versão 1: LC 214/2025 com a transição e o art. 127, LC 123/2006 Anexo IV com a partilha, LC 224/2025 alterada pela LC 239/2026, IRPJ/CSLL, PIS/Cofins 2026, CPP e FGTS como lei; CBS e IBS de 2027 em diante, RAT, patronal e crédito do fornecedor do Simples como premissa; Porto Alegre com 35 UFM de R$ 6,0411). As duas podem ser coladas de novo no SQL Editor sem duplicar. Testes: pgTAP 202 (48 testes) e tests/reforma_carga.test.ts (13 testes: chaves iguais às do motor, série de 2026 a 2033 e o cenário de referência de 2027 e 2033 rodando o motor com a carga). Documentado no sistema/README.md.",
+  "nota": "A tela do Console para os parâmetros fica na F1.56 (CO-13). Premissas a rever com a E8: a CBS de 2027 espera a resolução do Senado (prazo 15/12/2026), a UFM de Porto Alegre de 2027 e a alíquota de 5% fora do DAS. Só Porto Alegre tem ISS carregado; os outros municípios entram por migration, com a lei municipal."
 }
