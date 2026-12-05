@@ -2,11 +2,13 @@
 // com o cenário de referência (o mesmo do desenho aprovado D46). Os números de 2027 e de 2033 são
 // os do desenho; o resto sai da mesma conta.
 import { describe, expect, it } from "vitest";
-import { calcularReforma, type CalculoReforma } from "@t3jus/domain";
+import { calcularReforma, montarEmissaoReforma, type CalculoReforma, type EmissaoReforma, type EmissoesReforma } from "@t3jus/domain";
 import { CENARIO, FIN, LEITURA } from "../../../domain/src/reforma_teste_leitura.ts";
+import { PARAMETROS_TESTE } from "../../../domain/src/reforma_teste_parametros.ts";
 import {
   cartoesDoAno, classeDaCategoria, corpoCenario, itensDoFinanceiro, juntar, lerPercentual, linhaMemoria, naUnidade, notaCartao, opcoesSimples, oQueMuda,
   ordenados, premissaNoAno, quandoBr, reaisInteiros, resumoDoAno, taxaCurta, textoClasse, textoConferir, textoDeclaracao, textoDetalhe, textoIss, textoVariacao,
+  avisoParametrosNovos, calculoDaEmissao, linhasParametros, rotaRelatorio, textoDeclaracaoEmissao, textoEmissao, textoErroEmissao, textoVersaoParametros,
 } from "./reforma.ts";
 
 const C: CalculoReforma = calcularReforma(LEITURA);
@@ -169,5 +171,88 @@ describe("FI-26: dados da calculadora na tela", () => {
     const parcial = { ...CENARIO, art127: { ...CENARIO.art127, condicoes: [true, true, false, true, true] as [boolean, boolean, boolean, boolean, boolean] } };
     expect(textoDeclaracao(parcial)).toEqual({ ok: false, texto: "Falta 1 condição: sem as cinco, a redução não entra no cálculo." });
     expect(textoDeclaracao(null).texto).toBe("Nenhuma condição marcada: a redução não entra no cálculo.");
+  });
+});
+
+// ---------------------------------------------------------------------------------------
+// O relatório emitido (F3.210): a emissão guardada reabre com as mesmas peças, sem recalcular.
+
+const LEITURA_V1 = { ...LEITURA, parametros: { ...PARAMETROS_TESTE, versaoId: "1", publicadaEm: "2026-12-04" } };
+const CORPO = montarEmissaoReforma(LEITURA_V1);
+const MARINA = { id: "2d9e5b2a-7f3c-4e4d-9a0b-3c4d5e6f7a8b", nome: "Marina Ribeiro" };
+const EMISSAO: EmissaoReforma = {
+  id: "5a2b8e5d-0c6f-4b70-8d3e-6f7a8b9c0d1e", numero: 3, emitidoEm: "2026-12-05T14:00:00Z", emitidoPor: MARINA,
+  versaoParametros: { numero: 1, publicadaEm: "2026-12-04" }, versaoMotor: CORPO.versaoMotor, regimeAtual: "SIMPLES_UNIFICADO",
+  melhor2027: { id: "SIMPLES_UNIFICADO", rotulo: "Simples unificado" },
+  escritorio: { nome: "Ribeiro & Matos", razaoSocial: "Ribeiro & Matos Sociedade de Advogados", cnpj: "12345678000190" },
+  entradas: CORPO.entradas,
+  art127: { condicoes: [true, true, true, true, true], declaradoPor: MARINA, declaradoEm: "2026-12-02T13:14:00Z" },
+  despesasTotal: 24_600_000, semClassificacao: 0,
+  parametros: { versaoId: "1", publicadaEm: "2026-12-04", itens: [...PARAMETROS_TESTE.itens] },
+  resultado: CORPO.resultado,
+};
+
+describe("FI-26: relatório emitido", () => {
+  it("FI-26: a emissão leva o retrato e o resultado do motor, na versão dos parâmetros, sem os parâmetros no retrato", () => {
+    expect([CORPO.versaoCenario, CORPO.versaoParametros, CORPO.versaoMotor]).toEqual([LEITURA.cenario!.versao, 1, "reforma-1.0.0"]);
+    expect(CORPO.resultado.map((a) => a.ano)).toEqual([2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033]);
+    expect(CORPO.resultado.every((a) => a.versaoParametros === "1")).toBe(true);
+    expect("parametros" in CORPO.entradas).toBe(false);
+    expect(CORPO.entradas.entrada.receitaServicoCentavos).toBe(FIN.receitaServico);
+  });
+
+  it("FI-26: acima de 5% sem classificação ou com dado faltando, a emissão não é montada", () => {
+    const sem = { nivel: "CATEGORIA" as const, chave: "FORNECEDORES", tipo: "SEM_CLASSIFICACAO" as const, reducao: 0 as const, creditavel: "0", pisCofins2026: false, versao: 1 };
+    expect(() => montarEmissaoReforma({ ...LEITURA_V1, classificacoes: [...LEITURA_V1.classificacoes, sem] })).toThrow("VALIDATION_ERROR");
+    expect(() => montarEmissaoReforma({ ...LEITURA_V1, cenario: { ...LEITURA_V1.cenario!, regimeAtual: null } })).toThrow("VALIDATION_ERROR");
+  });
+
+  it("FI-26: reabrir usa o resultado guardado, igual ao emitido, com as peças da calculadora", () => {
+    const c = calculoDaEmissao(EMISSAO);
+    expect(c.resultado).toBe(EMISSAO.resultado);
+    expect(c.pendencias).toEqual([]);
+    expect(c.parametros).toEqual({ versaoId: "1", publicadaEm: "2026-12-04" });
+    const cs = cartoesDoAno(c.resultado!.find((a) => a.ano === 2027)!, c.cenario);
+    expect(cs.map((k) => reaisInteiros(k.r.resultado.centavos))).toEqual(["R$ 534.300", "R$ 487.613", "R$ 453.762", "R$ 403.520"]);
+    expect(itensDoFinanceiro(c)[0]!.valor).toBe("R$ 1.440.000,00");
+  });
+
+  it("FI-26: a lista diz quem emitiu, quando (Brasília) e com que parâmetros; a página abre a impressão sozinha só ao emitir", () => {
+    expect(textoEmissao(EMISSAO)).toBe("Relatório nº 3, emitido em 05/12/2026, às 11h00, por Marina Ribeiro");
+    expect(textoVersaoParametros(EMISSAO.versaoParametros)).toBe("Parâmetros da versão 1, de 04/12/2026.");
+    expect(rotaRelatorio(EMISSAO.id)).toBe("/financeiro/reforma-tributaria/relatorios/5a2b8e5d-0c6f-4b70-8d3e-6f7a8b9c0d1e");
+    expect(rotaRelatorio(EMISSAO.id, true)).toMatch(/\?imprimir=1$/);
+  });
+
+  it("FI-26: avisa quando há versão de parâmetros mais nova que a da última emissão", () => {
+    const lista: EmissoesReforma = { versaoAtual: { numero: 1, publicadaEm: "2026-12-04" }, emissoes: [EMISSAO] };
+    expect(avisoParametrosNovos(lista)).toBeNull();
+    expect(avisoParametrosNovos({ ...lista, emissoes: [] })).toBeNull();
+    expect(avisoParametrosNovos({ ...lista, versaoAtual: { numero: 2, publicadaEm: "2026-12-22" } })).toBe(
+      "Saiu a versão 2 dos parâmetros, de 22/12/2026. O relatório nº 3, de 05/12/2026, usou a versão 1 e continua igual. "
+      + "Os números desta página já usam a versão nova: emita de novo para levar ao seu contador.");
+  });
+
+  it("FI-26: a declaração do art. 127 sai como guardada: aplicada por declaração do escritório, ou não aplicada", () => {
+    expect(textoDeclaracaoEmissao(EMISSAO)).toEqual({ aplicada: true, texto: "Redução aplicada por declaração do escritório: Marina Ribeiro, em 02/12/2026, às 10h14." });
+    expect(textoDeclaracaoEmissao({ ...EMISSAO, art127: { condicoes: [true, false, true, true, true], declaradoPor: null, declaradoEm: null } }).aplicada).toBe(false);
+  });
+
+  it("FI-26: os parâmetros saem na ordem do motor, com valor, vigência, situação e fonte", () => {
+    const ls = linhasParametros(EMISSAO.parametros!.itens);
+    const cbs = ls.find((l) => l.chave === "cbs")!;
+    expect(cbs.rotulo).toBe("CBS do ano");
+    expect(cbs.valor).toMatch(/%$/);
+    expect(cbs.vigencia).toMatch(/^(desde )?\d{2}\/\d{2}\/\d{4}/);
+    expect(["premissa", "lei", "oficial"]).toContain(cbs.situacao);
+    expect(ls[0]!.chave).toBe("cbs");
+    const teto = ls.find((l) => l.chave === "simples_teto")!;
+    expect(teto.valor).toBe("R$ 4.800.000,00");
+  });
+
+  it("FI-26: por que a emissão não saiu, em palavras", () => {
+    expect(textoErroEmissao({ codigo: "VALIDATION_ERROR", detalhes: { motivo: "SEM_CLASSIFICACAO" } })).toMatch(/Mais de 5% das despesas/);
+    expect(textoErroEmissao({ codigo: "VALIDATION_ERROR", detalhes: { motivo: "PARAMETROS_MUDARAM" } })).toMatch(/versão nova dos parâmetros/);
+    expect(textoErroEmissao({ codigo: "VERSION_CONFLICT" })).toMatch(/Os dados mudaram/);
   });
 });

@@ -13,6 +13,7 @@ const RIBEIRO = "3e0f6c3b-8a4d-4f5e-8b1c-4d5e6f7a8b9c";
 const IPE = "4f1a7d4c-9b5e-4a6f-9c2d-5e6f7a8b9c0d";
 const ENTRAR = { email: "marina@exemplo.invalid", senha: "senha-da-socia" };
 const ano = (reais: number) => reais * 100 * 12;
+const EMISSAO = "5a2b8e5d-0c6f-4b70-8d3e-6f7a8b9c0d1e";
 
 // O Financeiro do cenário de referência, como portal_reforma (1223) devolve.
 const LEITURA: LeituraReforma = {
@@ -49,7 +50,7 @@ const LEITURA: LeituraReforma = {
   iss: [ISS_PORTO_ALEGRE],
 };
 
-function montar(opcoes: { desligada?: boolean; naoDono?: boolean } = {}) {
+function montar(opcoes: { desligada?: boolean; naoDono?: boolean; leitura?: LeituraReforma } = {}) {
   const sessoes = new Map<string, string>();
   const falso = authFalso([{ id: MARINA, email: ENTRAR.email, senha: ENTRAR.senha }]);
   const recusar = () => {
@@ -70,7 +71,20 @@ function montar(opcoes: { desligada?: boolean; naoDono?: boolean } = {}) {
     portal_reforma_situacao: () => ({ ligada: !opcoes.desligada, podeVer: !opcoes.naoDono }),
     portal_reforma: () => {
       recusar();
-      return LEITURA;
+      return opcoes.leitura ?? LEITURA;
+    },
+    portal_reforma_emitir: (a) => {
+      recusar();
+      return { id: EMISSAO, numero: 1, versaoParametros: { numero: (a.p_dados as { versaoParametros: number }).versaoParametros } };
+    },
+    portal_reforma_emissoes: () => {
+      recusar();
+      return { versaoAtual: { numero: 2, publicadaEm: "2026-12-20" }, emissoes: [] };
+    },
+    portal_reforma_emissao: (a) => {
+      recusar();
+      if (a.p_id !== EMISSAO) erroBanco("TC404");
+      return { id: EMISSAO, numero: 1 };
     },
     portal_reforma_municipios: (a) => {
       recusar();
@@ -190,4 +204,61 @@ Deno.test("FI-26: sem login ou sem escritório escolhido, a calculadora não abr
 // O cenário direto do motor e o da leitura dão o mesmo Presumido (sanidade do teste acima).
 Deno.test("FI-26: o conjunto de teste é o cenário de referência do motor", () => {
   assertEquals(CENARIO_REFERENCIA.receitaServicoCentavos, LEITURA.financeiro.receitaServico);
+});
+
+// ---------------------------------------------------------------------------------------
+// O relatório emitido (F3.210; 1224).
+
+const LEITURA_V1: LeituraReforma = { ...LEITURA, parametros: { ...PARAMETROS_TESTE, versaoId: "1", publicadaEm: "2026-12-04" } };
+
+Deno.test("FI-26: emitir lê os dados de agora, roda o motor no servidor e ignora o resultado vindo do navegador", async () => {
+  const m = montar({ leitura: LEITURA_V1 });
+  const cookie = await noEscritorio(m);
+  const falso = { escritorioId: IPE, versaoParametros: 9, resultado: [{ ano: 2027, melhor: "REAL" }] };
+  const r = await m.pedir(`${BASE}/emissoes`, { metodo: "POST", corpo: falso, cookie });
+  assertEquals(r.status, 201);
+  assertEquals((await r.json()).numero, 1);
+  const a = m.chamadas.find((c) => c.funcao === "portal_reforma_emitir")!.args;
+  assertEquals([a.p_pessoa, a.p_escritorio], [MARINA, RIBEIRO]);
+  const d = a.p_dados as { versaoCenario: number; versaoParametros: number; versaoMotor: string; entradas: Record<string, unknown>; resultado: { ano: number; melhor: string; versaoParametros: string }[] };
+  assertEquals([d.versaoCenario, d.versaoParametros, d.versaoMotor], [2, 1, "reforma-1.0.0"]);
+  assertEquals(d.resultado.map((x) => x.ano), [2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033]);
+  assertEquals(d.resultado[1]!.melhor, "SIMPLES_UNIFICADO");
+  assert(d.resultado.every((x) => x.versaoParametros === "1"));
+  assertEquals(Object.keys(d.entradas).sort(), ["cenario", "classificacoes", "entrada", "financeiro", "hoje", "iss", "municipio", "origens"]);
+  assertEquals("parametros" in d.entradas, false);
+});
+
+Deno.test("FI-26: acima de 5% sem classificação, o servidor não emite nem chama o banco", async () => {
+  const sem: ClassificacaoReforma = { nivel: "CATEGORIA", chave: "FORNECEDORES", tipo: "SEM_CLASSIFICACAO", reducao: 0, creditavel: "0", pisCofins2026: false, versao: 1 };
+  const m = montar({ leitura: { ...LEITURA_V1, classificacoes: [...LEITURA_V1.classificacoes, sem] } });
+  const cookie = await noEscritorio(m);
+  const e = await erro(await m.pedir(`${BASE}/emissoes`, { metodo: "POST", corpo: {}, cookie }));
+  assertEquals(e, { codigo: "VALIDATION_ERROR", detalhes: { motivo: "SEM_CLASSIFICACAO" } });
+  assertEquals(m.chamadas.some((c) => c.funcao === "portal_reforma_emitir"), false);
+});
+
+Deno.test("FI-26: com dado faltando, não emite e diz o que falta", async () => {
+  const m = montar({ leitura: { ...LEITURA_V1, cenario: { ...LEITURA_V1.cenario!, regimeAtual: null } } });
+  const cookie = await noEscritorio(m);
+  const e = await erro(await m.pedir(`${BASE}/emissoes`, { metodo: "POST", corpo: {}, cookie }));
+  assertEquals(e, { codigo: "VALIDATION_ERROR", detalhes: { motivo: "PENDENCIAS", pendencias: ["REGIME"] } });
+});
+
+Deno.test("FI-26: a lista e o reabrir usam o escritório da sessão; id inválido nem chega ao banco", async () => {
+  const m = montar();
+  const cookie = await noEscritorio(m);
+  assertEquals((await (await m.pedir(`${BASE}/emissoes?escritorioId=${IPE}`, { cookie })).json()).versaoAtual.numero, 2);
+  assertEquals((await m.pedir(`${BASE}/emissoes/${EMISSAO.toUpperCase()}`, { cookie })).status, 200);
+  assertEquals(m.chamadas.find((c) => c.funcao === "portal_reforma_emissao")!.args, { p_pessoa: MARINA, p_escritorio: RIBEIRO, p_id: EMISSAO });
+  assertEquals((await erro(await m.pedir(`${BASE}/emissoes/nao-e-id`, { cookie }))).codigo, "NOT_FOUND");
+  assertEquals(m.chamadas.filter((c) => c.funcao === "portal_reforma_emissao").length, 1);
+  assertEquals(m.chamadas.find((c) => c.funcao === "portal_reforma_emissoes")!.args, { p_pessoa: MARINA, p_escritorio: RIBEIRO });
+});
+
+Deno.test("FI-26: com a chave desligada, emitir e reabrir recusam com REFORMA_DESLIGADA", async () => {
+  const m = montar({ desligada: true });
+  const cookie = await noEscritorio(m);
+  assertEquals((await erro(await m.pedir(`${BASE}/emissoes`, { metodo: "POST", corpo: {}, cookie }))).detalhes, { motivo: "REFORMA_DESLIGADA" });
+  assertEquals((await erro(await m.pedir(`${BASE}/emissoes/${EMISSAO}`, { cookie }))).detalhes, { motivo: "REFORMA_DESLIGADA" });
 });
