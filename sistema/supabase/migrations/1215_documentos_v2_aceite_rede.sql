@@ -102,6 +102,6 @@ update configuracoes set valor = '"2026-12-15"' where chave = 'termos_vigencia';
 update configuracoes set valor = '"6900b601c0cede4be717d0ab49ab2d6a543e808f359a40505d1801fdb5afafd8"' where chave = 'termos_sha256';
 update configuracoes set valor = '2' where chave = 'privacidade_versao';
 update configuracoes set valor = '"2026-12-15"' where chave = 'privacidade_vigencia';
-update configuracoes set valor = '"a6676c790da5baae5a35bdacd8761279f130b01a20b1ba55111da82fe7830119"' where chave = 'privacidade_sha256';
+update configuracoes set valor = '"f15ba8866f766710045059cee01116b51a0de38520dd1a07b7f7ad921fbcef7e"' where chave = 'privacidade_sha256';
 
 call fechar_acesso();

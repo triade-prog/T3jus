@@ -1,23 +1,10 @@
 // Termos de uso e Política de privacidade (F2.4, F2.30, SC-04): o texto publicado não tem ponto a
 // confirmar nem frase condicionada, as âncoras são fixas e as remissões levam a lugares que existem.
-//
-// Enquanto a Política v2 tiver os [A CONFIRMAR] que esperam a Carol (o provedor da caixa de e-mail e
-// o Grupo Tríade), a montagem dela falha de propósito e a build do site também. Aqui, a v2 da Política
-// é trocada por uma cópia em que cada ponto a confirmar vira o texto da v1 (semPendencias), para o
-// resto ser conferido. O documentos-pendencias.test.ts confere que a build falha só por isso; quando
-// os pontos forem preenchidos, os dois arquivos avisam (veja os comentários lá).
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { documentosVigencia } from "../config";
-import type * as Arquivos from "./arquivos";
 import { documento, somarDias, transicao, versaoAtual, versoes } from "./documentos";
-
-vi.mock("./arquivos", async (original) => {
-  const { ARQUIVOS } = await original<typeof Arquivos>();
-  const { semPendencias } = await import("./pendencias-teste");
-  return { ARQUIVOS: Object.fromEntries(Object.entries(ARQUIVOS).map(([k, v]) => [k, semPendencias(v)])) };
-});
 
 const VIG2 = "15 de dezembro de 2026";
 
