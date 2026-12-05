@@ -4,10 +4,11 @@
 // arredonda para a tela e se escreve em palavras. Sem "use client": os testes rodam no Node.
 
 import {
-  formatarPercentual, reais, ROTULO_CATEGORIA_REFORMA,
-  type CalculoReforma, type CenarioInformado, type ClassificacaoReforma, type ConfirmacaoReforma, type DespesaCategoriaReforma,
+  CHAVES_REFORMA, CLASSIFICACAO_PADRAO, formatarPercentual, parametrosMaisNovos, reais, ROTULO_CATEGORIA_REFORMA,
+  type CalculoReforma, type EmissaoReforma, type EmissaoReformaResumo, type EmissoesReforma, type ParametroReforma, type CenarioInformado, type ClassificacaoReforma, type ConfirmacaoReforma, type DespesaCategoriaReforma,
   type LinhaMemoria, type RegimeReforma, type ResultadoAnoReforma, type ResultadoRegime, type SalvarCenarioReforma, type TipoFornecedor,
 } from "@t3jus/domain";
+import { textoDoErro, type ErroApi } from "../api.ts";
 
 export const ROTA_REFORMA = "/financeiro/reforma-tributaria";
 export const API_REFORMA = "/v1/escritorio/financeiro/reforma";
@@ -441,3 +442,84 @@ export function textoIss(c: CalculoReforma): string | null {
 
 /** "Porto Alegre (RS) · IBGE 4314902". */
 export const textoMunicipio = (m: { nome: string; uf: string; codigoIbge: string }) => `${m.nome} (${m.uf}) · IBGE ${m.codigoIbge}`;
+
+// ------------------------------------------------------------------------- relatório emitido (F3.210)
+
+/** A página de impressão de uma emissão; com imprimir, abre a impressão do navegador sozinha. */
+export const rotaRelatorio = (id: string, imprimir = false) => `${ROTA_REFORMA}/relatorios/${id}${imprimir ? "?imprimir=1" : ""}`;
+
+/** "Relatório nº 3, emitido em 05/12/2026, às 11h00, por Marina Ribeiro". */
+export function textoEmissao(e: EmissaoReformaResumo): string {
+  return `Relatório nº ${e.numero}, emitido em ${quandoBr(e.emitidoEm)}${e.emitidoPor ? `, por ${e.emitidoPor.nome}` : ""}`;
+}
+
+/** "Parâmetros da versão 1, de 04/12/2026." */
+export const textoVersaoParametros = (v: { numero: number | string; publicadaEm: string }) => `Parâmetros da versão ${v.numero}, de ${dataBr(v.publicadaEm)}.`;
+
+/** O aviso quando saiu uma versão de parâmetros mais nova que a da última emissão; nulo sem aviso. */
+export function avisoParametrosNovos(es: EmissoesReforma): string | null {
+  const n = parametrosMaisNovos(es);
+  if (!n) return null;
+  return `Saiu a versão ${n.atual.numero} dos parâmetros, de ${dataBr(n.atual.publicadaEm)}. O relatório nº ${n.ultima.numero}, de ${dataBr(n.ultima.emitidoEm.slice(0, 10))}, `
+    + `usou a versão ${n.ultima.versaoParametros.numero} e continua igual. Os números desta página já usam a versão nova: emita de novo para levar ao seu contador.`;
+}
+
+/** Por que a emissão não saiu, em palavras. */
+export function textoErroEmissao(erro: ErroApi): string {
+  const motivo = erro.detalhes?.motivo;
+  if (erro.codigo === "VERSION_CONFLICT") return "Os dados mudaram enquanto você emitia. Carregamos a versão nova: confira e emita de novo.";
+  if (motivo === "SEM_CLASSIFICACAO") return "Mais de 5% das despesas estão sem classificação. Classifique em “Despesas e fornecedores” e emita de novo.";
+  if (motivo === "PARAMETROS_MUDARAM") return "Saiu uma versão nova dos parâmetros enquanto você emitia. Carregamos os números novos: confira e emita de novo.";
+  if (motivo === "PENDENCIAS" || motivo === "CENARIO_INCOMPLETO") return "Falta um dado para comparar os regimes. Complete o que a página pede e emita de novo.";
+  if (motivo === "ERRO_NO_CALCULO") return "A conta não fechou com estes dados. Fale com a Equipe T3jus pela Ajuda.";
+  if (motivo === "REFORMA_DESLIGADA") return "A calculadora foi desligada. Os relatórios já emitidos continuam guardados.";
+  return textoDoErro(erro);
+}
+
+/** A emissão no formato da tela, para reaproveitar as peças da calculadora (sem recalcular). */
+export function calculoDaEmissao(e: EmissaoReforma): CalculoReforma {
+  const r = e.entradas;
+  return {
+    hoje: r.hoje, financeiro: r.financeiro, cenario: r.cenario, classificacoes: r.classificacoes, municipio: r.municipio, iss: r.iss,
+    parametros: { versaoId: String(e.versaoParametros.numero), publicadaEm: e.versaoParametros.publicadaEm },
+    padroes: CLASSIFICACAO_PADRAO, origens: r.origens, pendencias: [], faltaConfirmar: [], resultado: e.resultado, erro: null,
+  };
+}
+
+export interface LinhaParametro {
+  chave: string;
+  rotulo: string;
+  valor: string;
+  vigencia: string;
+  situacao: string;
+  fonte: string;
+  link: string | null;
+}
+
+/** Os parâmetros da versão guardada, na ordem das chaves do motor, com valor, vigência, situação e fonte. */
+export function linhasParametros(itens: readonly ParametroReforma[]): LinhaParametro[] {
+  const ordem = Object.keys(CHAVES_REFORMA);
+  return [...itens]
+    .sort((a, b) => ordem.indexOf(a.chave) - ordem.indexOf(b.chave) || a.valeDe.localeCompare(b.valeDe))
+    .map((p) => {
+      const tipo = CHAVES_REFORMA[p.chave]?.tipo;
+      return {
+        chave: p.chave,
+        rotulo: CHAVES_REFORMA[p.chave]?.rotulo ?? p.chave,
+        valor: tipo === "CENTAVOS" ? reais(Number(p.valor)) : taxaCurta(String(p.valor)),
+        vigencia: p.valeAte ? `${dataBr(p.valeDe)} a ${dataBr(p.valeAte)}` : `desde ${dataBr(p.valeDe)}`,
+        situacao: SITUACAO[p.situacao] ?? p.situacao,
+        fonte: [p.fonte.norma, p.fonte.artigo].filter(Boolean).join(", "),
+        link: p.fonte.link ?? null,
+      };
+    });
+}
+
+/** A declaração do art. 127 guardada com a emissão, em palavras. */
+export function textoDeclaracaoEmissao(e: EmissaoReforma): { aplicada: boolean; texto: string } {
+  const todas = e.art127.condicoes.every(Boolean);
+  if (todas && e.art127.declaradoPor && e.art127.declaradoEm) {
+    return { aplicada: true, texto: `Redução aplicada por declaração do escritório: ${e.art127.declaradoPor.nome}, em ${quandoBr(e.art127.declaradoEm)}.` };
+  }
+  return { aplicada: false, texto: "Redução não aplicada: o escritório não declarou as cinco condições." };
+}

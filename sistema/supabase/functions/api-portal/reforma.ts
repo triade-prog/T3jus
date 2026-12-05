@@ -4,11 +4,13 @@
 // e os parâmetros em vigor e grava o cenário; aqui a leitura vira a entrada do motor
 // (packages/domain/src/reforma_dados.ts) e a resposta leva a série de 2026 a 2033 com a memória.
 // O escritório vem sempre da sessão; o que vier no pedido é ignorado. O cálculo não grava nada.
+// O relatório emitido (F3.210; 1224_reforma_emissoes.sql): o servidor lê os dados de agora, roda o
+// motor e grava a emissão com o retrato; o resultado nunca vem do navegador. Reabrir lê o retrato.
 
 import type { Context, Hono } from "hono";
 import {
-  calcularReforma, classificacaoReformaSchema, removerClassificacaoReformaSchema, salvarCenarioReformaSchema,
-  type CalculoReforma, type CenarioInformado, type ClassificacaoReforma, type LeituraReforma, type MunicipioReforma, type SituacaoReforma,
+  calcularReforma, classificacaoReformaSchema, ErroDominio, montarEmissaoReforma, removerClassificacaoReformaSchema, salvarCenarioReformaSchema,
+  type CalculoReforma, type EmissaoReforma, type EmissaoReformaResumo, type EmissoesReforma, type CenarioInformado, type ClassificacaoReforma, type LeituraReforma, type MunicipioReforma, type SituacaoReforma,
 } from "@t3jus/domain";
 import { lerCorpo } from "../_shared/validar.ts";
 import type { DepsPortal, VarsPortal } from "./app.ts";
@@ -48,4 +50,24 @@ export function rotasReforma(app: Hono<VarsPortal>, deps: DepsPortal) {
     const d = await lerCorpo(c, removerClassificacaoReformaSchema);
     return c.json(await deps.banco.rpc<{ nivel: string; chave: string }>("portal_reforma_classificacao_remover", { ...quem(c), p_dados: d }));
   });
+
+  // Emite o relatório: lê os dados de agora, roda o motor aqui e grava o retrato com o resultado.
+  // O corpo do pedido é ignorado. O banco confere de novo a versão, o cenário e a trava dos 5%.
+  app.post(`${base}/emissoes`, async (c) => {
+    const leitura = await deps.banco.rpc<LeituraReforma>("portal_reforma", quem(c));
+    const corpo = montarEmissaoReforma(leitura);
+    return c.json(await deps.banco.rpc<EmissaoReformaResumo>("portal_reforma_emitir", { ...quem(c), p_dados: corpo }, 20000), 201);
+  });
+
+  // As emissões anteriores e a versão dos parâmetros em vigor (para o aviso de parâmetros novos).
+  app.get(`${base}/emissoes`, async (c) => c.json(await deps.banco.rpc<EmissoesReforma>("portal_reforma_emissoes", quem(c))));
+
+  // Uma emissão, para reabrir igual ao emitido (o retrato guardado, sem recalcular).
+  app.get(`${base}/emissoes/:id`, async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) throw new ErroDominio("NOT_FOUND");
+    return c.json(await deps.banco.rpc<EmissaoReforma>("portal_reforma_emissao", { ...quem(c), p_id: id.toLowerCase() }));
+  });
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

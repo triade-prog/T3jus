@@ -6,9 +6,10 @@
 
 import { z } from "zod";
 import type { PessoaRef } from "./clientes.ts";
+import { ErroDominio } from "./erros.ts";
 import { calcularSerie } from "./reforma.ts";
 import {
-  ErroReforma, REDUCOES_FORNECEDOR, type CenarioReforma, type DespesaReforma, type EscolhaSimples, type IssMunicipio,
+  ErroReforma, REDUCOES_FORNECEDOR, VERSAO_MOTOR_REFORMA, type CenarioReforma, type DespesaReforma, type EscolhaSimples, type IssMunicipio, type ParametroReforma,
   type ParametrosReforma, type ReducaoFornecedor, type RegimeReforma, type ResultadoAnoReforma, type TipoFornecedor,
 } from "./reforma_tipos.ts";
 
@@ -353,4 +354,99 @@ export const removerClassificacaoReformaSchema = z.object({
 export interface SituacaoReforma {
   ligada: boolean;
   podeVer: boolean;
+}
+
+// ---------------------------------------------------------------------------------------
+// O relatório emitido (F3.210; migration 1224). A api-portal lê portal_reforma, roda o motor aqui
+// e manda ao banco o retrato e o resultado; o banco confere a versão dos parâmetros, a versão do
+// cenário e a trava dos 5% de novo, e grava. Reabrir lê o retrato guardado: não recalcula.
+
+/** O retrato das entradas que o motor usou, guardado com a emissão. */
+export interface RetratoReforma {
+  hoje: string;
+  financeiro: FinanceiroReforma;
+  cenario: CenarioInformado;
+  classificacoes: ClassificacaoReforma[];
+  municipio: MunicipioReforma | null;
+  iss: IssMunicipio[];
+  origens: EntradaMontada["origens"];
+  /** A entrada do motor, como ele recebeu. */
+  entrada: CenarioReforma;
+}
+
+/** O corpo de portal_reforma_emitir. */
+export interface CorpoEmissaoReforma {
+  versaoCenario: number;
+  versaoParametros: number;
+  versaoMotor: string;
+  entradas: RetratoReforma;
+  resultado: ResultadoAnoReforma[];
+}
+
+/** Por que não dá para emitir agora (a tela explica cada um). */
+export type MotivoSemEmissao = "PENDENCIAS" | "ERRO_NO_CALCULO" | "SEM_CLASSIFICACAO";
+
+/**
+ * Monta o corpo da emissão a partir da leitura do banco, rodando o motor aqui (nunca com o
+ * resultado vindo do navegador). Sem cálculo, com erro do motor ou acima de 5% sem classificação,
+ * recusa com VALIDATION_ERROR e o motivo.
+ */
+export function montarEmissaoReforma(l: LeituraReforma): CorpoEmissaoReforma {
+  const m = montarEntradaReforma(l);
+  const calculo = calcularReforma(l);
+  if (!m.entrada || !l.parametros || !l.cenario || m.pendencias.length > 0) {
+    throw new ErroDominio("VALIDATION_ERROR", { motivo: "PENDENCIAS" satisfies MotivoSemEmissao, pendencias: m.pendencias });
+  }
+  if (!calculo.resultado) throw new ErroDominio("VALIDATION_ERROR", { motivo: "ERRO_NO_CALCULO" satisfies MotivoSemEmissao });
+  if (calculo.resultado.some((a) => a.semClassificacao.emissaoTravada)) {
+    throw new ErroDominio("VALIDATION_ERROR", { motivo: "SEM_CLASSIFICACAO" satisfies MotivoSemEmissao });
+  }
+  const versao = Number(l.parametros.versaoId);
+  if (!Number.isInteger(versao) || versao < 1) throw new ErroDominio("VALIDATION_ERROR", { motivo: "ERRO_NO_CALCULO" satisfies MotivoSemEmissao });
+  return {
+    versaoCenario: l.cenario.versao,
+    versaoParametros: versao,
+    versaoMotor: VERSAO_MOTOR_REFORMA,
+    entradas: {
+      hoje: l.hoje, financeiro: l.financeiro, cenario: l.cenario, classificacoes: l.classificacoes, municipio: l.municipio, iss: l.iss,
+      origens: m.origens, entrada: m.entrada,
+    },
+    resultado: calculo.resultado,
+  };
+}
+
+/** Uma emissão na lista (portal_reforma_emissoes). */
+export interface EmissaoReformaResumo {
+  id: string;
+  numero: number;
+  emitidoEm: string;
+  emitidoPor: PessoaRef | null;
+  versaoParametros: { numero: number; publicadaEm: string };
+  versaoMotor: string;
+  regimeAtual: RegimeReforma | null;
+  melhor2027: { id: string; rotulo: string | null } | null;
+}
+
+export interface EmissoesReforma {
+  /** A versão dos parâmetros em vigor; nula sem parâmetros publicados. */
+  versaoAtual: { numero: number; publicadaEm: string } | null;
+  emissoes: EmissaoReformaResumo[];
+}
+
+/** Uma emissão para reabrir (portal_reforma_emissao): o retrato e o resultado guardados. */
+export interface EmissaoReforma extends EmissaoReformaResumo {
+  escritorio: { nome: string; razaoSocial: string | null; cnpj: string | null };
+  entradas: RetratoReforma;
+  art127: { condicoes: [boolean, boolean, boolean, boolean, boolean]; declaradoPor: PessoaRef | null; declaradoEm: string | null };
+  despesasTotal: number;
+  semClassificacao: number;
+  parametros: { versaoId: string; publicadaEm: string; itens: ParametroReforma[] } | null;
+  resultado: ResultadoAnoReforma[];
+}
+
+/** Há versão de parâmetros mais nova que a da última emissão (a tela avisa). */
+export function parametrosMaisNovos(e: EmissoesReforma): { ultima: EmissaoReformaResumo; atual: { numero: number; publicadaEm: string } } | null {
+  const ultima = e.emissoes[0];
+  if (!ultima || !e.versaoAtual || e.versaoAtual.numero <= ultima.versaoParametros.numero) return null;
+  return { ultima, atual: e.versaoAtual };
 }

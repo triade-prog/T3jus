@@ -7954,3 +7954,153 @@ aside.fi-col .rv-item .fi-lado{justify-items:start;text-align:left;grid-auto-flo
   .pt .rt-mem{break-inside:avoid}
   .pt .rt-mem:not([open]) table{display:table}
 }
+
+/* Relatórios emitidos na calculadora (F3.210): as mesmas peças da lista do semestre. */
+.pt .rt-emis li{padding:12px 0}
+.pt .rt-emis span{gap:2px}
+.pt .rt-emis .btn{flex:none}
+.pt .rt-emis-vazio{display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap;padding:0 24px 18px;font-size:13px;color:var(--texto-2)}
+@media (max-width:760px){
+  .pt .rt-emis li{flex-direction:column;align-items:stretch}
+  .pt .rt-emis .btn{width:100%}
+}
+
+/* ==========================================================================
+   Relatório da Reforma tributária, a página de impressão de uma emissão (F3.210; FI-26). Fora da
+   moldura, como o carnê e o recibo; as peças do D46 (folha, aviso âmbar, tabelas da memória e da
+   transição) em papel. Prefixo rr-. O aviso vai no pé de cada folha na tela e no pé de cada página
+   impressa (o tfoot da tabela de fora se repete em toda página).
+   ========================================================================== */
+.rr-pagina{--vinho:#692746;--vinho-2:#87335B;--vinho-3:#AC3F6B;--vinho-escuro:#4A1B31;--ambar:#DD9760;--ambar-3:#F2CDB3;--sal:#F1E6DF;--sal-2:#F2ECE8;
+  --tinta:#2A1A22;--tinta-2:#5E4A54;--linha:#E2D6DC;--serifa:var(--font-titulo);--sans:var(--font-sans)}
+.rr-pagina{min-height:100vh;background:#E7DCD5;color:var(--tinta);font-family:var(--sans);font-size:14px;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rr-pagina :is(p,dl,dd,h1,h2,h3,ul){margin:0}
+.rr-pagina ul{padding:0;list-style:none}
+.rr-pagina *{box-sizing:border-box}
+.rr-pagina .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rr-pagina .ico-s{width:16px;height:16px}
+.rr-pagina .num{font-variant-numeric:tabular-nums}
+.rr-pagina .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.rr-estado{max-width:640px;margin:0 auto;padding:32px 16px;display:grid;gap:16px}
+.rr-estado .btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--vinho);color:var(--vinho);text-decoration:none;font-weight:500}
+
+/* ---------- barra (só na tela) ---------- */
+.rr-barra{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;padding:10px 24px;background:var(--vinho);color:#fff}
+.rr-barra h1{font-family:var(--serifa);font-weight:500;font-size:22px;line-height:1.2}
+.rr-barra h1 small{display:block;font-family:var(--sans);font-size:12px;color:var(--ambar-3);letter-spacing:.02em}
+.rr-barra nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.rr-barra a,.rr-barra button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:22px;color:#fff;text-decoration:none;font:inherit;font-size:13px;font-weight:500;border:1px solid rgba(242,205,179,.45);background:transparent;cursor:pointer}
+.rr-barra button{background:#fff;color:var(--vinho);border-color:#fff}
+.rr-barra a:focus-visible,.rr-barra button:focus-visible{outline:3px solid var(--ambar-3);outline-offset:2px}
+.rr-barra .rr-dica{flex-basis:100%;font-size:12px;color:var(--ambar-3)}
+
+/* ---------- o documento ---------- */
+.rr-doc{width:100%;border-collapse:collapse}
+.rr-doc>tbody>tr>td,.rr-doc>tfoot>tr>td{padding:0}
+.rr-doc>tfoot{display:none}
+.rr-folhas{display:grid;gap:24px;justify-content:center;grid-template-columns:minmax(0,210mm);padding:24px 16px 48px}
+.rr-folha{background:#fff;box-shadow:0 10px 30px -12px rgba(42,26,34,.35);padding:14mm 14mm 10mm;display:grid;gap:14px;align-content:start;min-width:0}
+.rr-folha-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:8px;border-bottom:2px solid var(--vinho)}
+.rr-folha h2{display:flex;align-items:center;gap:10px;font-family:var(--serifa);font-weight:600;font-size:24px;line-height:1.2;color:var(--vinho)}
+.rr-n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ambar-3);color:var(--vinho-escuro);font-size:16px;flex:none}
+.rr-sub{display:flex;justify-content:space-between;gap:12px;font-family:var(--serifa);font-weight:600;font-size:17px;color:var(--vinho);margin-top:6px}
+.rr-sub .num{font-family:var(--sans);font-size:13px;font-weight:500;color:var(--tinta-2)}
+.rr-texto{color:var(--tinta-2)}
+.rr-nota{font-size:12px;color:var(--tinta-2)}
+.rr-destaque{font-family:var(--serifa);font-size:20px;line-height:1.3;color:var(--tinta)}
+.rr-lista{display:grid;gap:10px}
+.rr-lista li{display:flex;gap:10px;align-items:flex-start}
+.rr-lista .ico{color:var(--vinho);margin-top:2px}
+.rr-lista b,.rr-folha b{font-weight:600}
+.rr-pe{display:flex;gap:8px;align-items:flex-start;font-size:11px;line-height:1.45;color:var(--tinta-2)}
+.rr-pe .ico{color:var(--vinho);margin-top:1px}
+.rr-pe-folha{margin-top:auto;padding-top:10px;border-top:1px solid var(--linha)}
+.rr-chips{display:flex;flex-wrap:wrap;gap:6px}
+.rr-chips button{min-height:44px;min-width:44px;padding:0 12px;border-radius:22px;border:1px solid var(--linha);background:#fff;color:var(--tinta);font:inherit;font-size:13px;cursor:pointer}
+.rr-chips button[aria-pressed="true"]{background:var(--vinho);border-color:var(--vinho);color:#fff}
+.rr-chips button:focus-visible{outline:3px solid var(--vinho-3);outline-offset:2px}
+
+/* ---------- capa ---------- */
+.rr-capa{gap:18px}
+.rr-sobre{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--tinta-2)}
+.rr-titulo{font-family:var(--serifa);font-weight:600;font-size:34px!important;line-height:1.15;color:var(--vinho);display:block!important}
+.rr-lede{font-size:15px;color:var(--tinta-2);max-width:60ch}
+.rr-capa-dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:1px solid var(--linha)}
+.rr-capa-dl div{padding:10px 12px 10px 0;border-bottom:1px solid var(--linha)}
+.rr-capa-dl dt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--tinta-2)}
+.rr-capa-dl dd{font-weight:500}
+.rr-capa-dl small{display:block;font-weight:400;font-size:12px;color:var(--tinta-2)}
+.rr-aviso{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:10px;background:var(--ambar-3);color:var(--tinta)}
+.rr-aviso>.ico{color:var(--vinho-escuro);margin-top:2px}
+.rr-aviso h3{font-family:var(--serifa);font-size:18px;color:var(--vinho-escuro);margin-bottom:6px}
+.rr-aviso ul{list-style:disc;padding-left:18px;display:grid;gap:4px}
+
+/* ---------- tabelas ---------- */
+.rr-tab{width:100%;border-collapse:collapse;font-size:12.5px}
+.rr-tab th,.rr-tab td{padding:7px 8px;border-bottom:1px solid var(--linha);text-align:left;vertical-align:top}
+.rr-tab thead th{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;color:var(--tinta-2);border-bottom:1.5px solid var(--vinho)}
+.rr-tab tbody th{font-weight:500}
+.rr-tab .v{text-align:right;white-space:nowrap}
+.rr-tab small{display:block;font-size:11px;color:var(--tinta-2);font-weight:400}
+.rr-tab a{color:var(--vinho)}
+.rr-tab-cmp .rr-melhor th,.rr-tab-cmp .rr-melhor td{background:#FBF1EA}
+.rr-selo{display:inline-block;margin-left:6px;padding:0 7px;border-radius:10px;background:var(--vinho);color:#fff;font-size:10px;font-weight:600;vertical-align:2px}
+.rr-selo-hoje{background:var(--sal);color:var(--vinho-escuro)}
+.rr-tab-tr td.rr-best{background:#FBF1EA;box-shadow:inset 0 0 0 1px var(--ambar)}
+.rr-maior{display:inline-block;margin-left:4px;font-size:10px;font-weight:600;color:var(--vinho)}
+.rr-tab-mem{table-layout:fixed}
+.rr-tab-mem th,.rr-tab-mem td{overflow-wrap:anywhere}
+.rr-tab-mem .v{white-space:normal}
+.rr-tab-mem td:nth-child(2),.rr-tab-mem td:nth-child(4){font-size:11.5px;color:var(--tinta-2)}
+.rr-tab-par{table-layout:auto}
+.rr-mem{break-inside:auto}
+.rr-sem{display:grid}
+.rr-sem li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--linha)}
+.rr-sem span{display:grid}
+.rr-sem small{font-size:12px;color:var(--tinta-2)}
+.rr-sem .num{font-family:var(--serifa);font-size:17px;color:var(--vinho)}
+.rr-premissas{list-style:disc!important;padding-left:18px!important;display:grid;gap:4px;font-size:12.5px;color:var(--tinta-2)}
+.rr-cond{display:grid;gap:8px}
+.rr-cond li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--linha)}
+.rr-cond .ico{color:var(--vinho);margin-top:2px}
+.rr-cond small{display:block;font-size:12px;color:var(--tinta-2)}
+.rr-decl{display:flex;gap:8px;align-items:flex-start;padding:12px 14px;border-radius:10px;background:var(--sal-2);font-weight:500}
+.rr-decl .ico{color:var(--vinho);margin-top:3px}
+.rr-decl-nao{background:#fff;border:1px solid var(--linha)}
+
+/* ---------- celular: as tabelas viram blocos, sem rolagem lateral ---------- */
+@media screen and (max-width:760px){
+  .rr-barra{padding:10px 16px}
+  .rr-barra h1{font-size:19px}
+  .rr-barra nav{margin-left:0}
+  .rr-folhas{padding:16px 0 40px;gap:16px;grid-template-columns:minmax(0,1fr)}
+  .rr-folha{padding:20px 16px 14px;box-shadow:none}
+  .rr-titulo{font-size:26px!important}
+  .rr-folha h2{font-size:20px}
+  .rr-capa-dl{grid-template-columns:minmax(0,1fr)}
+  .rr-tab,.rr-tab thead,.rr-tab tbody,.rr-tab tr,.rr-tab th,.rr-tab td{display:block;width:auto}
+  .rr-tab thead{display:none}
+  .rr-tab tbody tr{padding:10px 0;border-bottom:1px solid var(--linha)}
+  .rr-tab tbody th,.rr-tab tbody td{border:0;padding:2px 0;text-align:left!important;white-space:normal!important}
+  .rr-tab tbody td[data-rot]::before{content:attr(data-rot);display:block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta-2);font-weight:500}
+  .rr-tab-tr tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px}
+  .rr-tab-tr tbody th,.rr-tab-tr tbody td:nth-child(2){grid-column:1/-1}
+  .rr-tab-tr td.v{padding:6px 8px!important;border-radius:8px;background:var(--sal-2)}
+}
+
+/* ---------- impressão ---------- */
+@page reforma{size:A4;margin:12mm 12mm 10mm}
+.rr-pagina{page:reforma}
+@media print{
+  html:has(.rr-pagina),html:has(.rr-pagina) body,.rr-pagina{background:#fff}
+  .rr-barra,.rr-so-tela,.rr-pe-folha{display:none!important}
+  .rr-doc>tfoot{display:table-footer-group}
+  .rr-rodape{padding-top:4mm;border-top:.3mm solid var(--linha)}
+  .rr-folhas{display:block;padding:0}
+  .rr-folha{box-shadow:none;padding:0 0 6mm;break-before:page}
+  .rr-folha:first-child{break-before:auto}
+  .rr-capa{min-height:240mm}
+  .rr-tab tr,.rr-cond li,.rr-sem li{break-inside:avoid}
+  .rr-sub{break-after:avoid}
+  .rr-tab a{color:inherit;text-decoration:none}
+}
