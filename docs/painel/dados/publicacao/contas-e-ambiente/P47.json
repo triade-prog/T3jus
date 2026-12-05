@@ -1,0 +1,10 @@
+{
+  "id": "P47",
+  "texto": "Eventos do teste no histórico do Console (F1.52): rodar a contagem de antes, colar a 1165 depois da 1215 e da 1212 e conferir, com o ok da Carol",
+  "refs": [
+    "CO-09"
+  ],
+  "status": "pendente",
+  "ordem": 470,
+  "nota": "Ordem: 1) só depois da 1215 e da 1212 estarem no banco (P45), rodar project-files t3jus/co-09/contagem-antes-1165.sql (só leitura): registro_*_no_ar true, *_ausente true, funcoes_novas_no_ar 0, trecho_aviso_enviado_vezes 1, teste_aviso_por_da_1163 true, testes_com_chave e eventos_novos_ja_gravados 0; GUARDAR o resultado da segunda consulta (os corpos de hoje de rotina_contrato_aviso_registrar e teste_aviso_por, para desfazer); 2) colar project-files t3jus/migrations-para-colar/1165_teste_eventos_historico_COLAR_NO_SQL_EDITOR.sql e rodar a conferência do fim da contagem (tudo true). Sem Edge Function: nenhum TS de supabase/functions nem de packages/domain mudou (a rota GET /v1/clientes/:id/historico repassa as linhas); o historico.ts vai com o Console na Vercel, no merge. A ordem entre o merge e a 1165 não importa: a tela antiga mostra os eventos novos como \"registrou uma ação\", e a nova lê os de antes sem as chaves (\"Faltam 3 dias.\"). Com com_teste = 0 em produção, nada é gravado até o F1.53 ligar a chave. Desfazer (o bloco do fim da contagem): drop do gatilho assinaturas_historico_teste e de assinatura_preparada_historico, drop do teste_aviso_por novo e rename de teste_aviso_por_sem_historico de volta, drop de historico_interno_em, recolar o corpo guardado de rotina_contrato_aviso_registrar e apagar o registro da 1165; os eventos já gravados ficam (o histórico é só de inserção)."
+}

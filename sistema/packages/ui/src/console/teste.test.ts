@@ -2,7 +2,7 @@
 // docs/design/aprovadas/teste-gratis (carteira e ficha), com os exemplos do desenho (02/12/2026).
 import { describe, expect, it } from "vitest";
 import type { TesteCarteira, TesteConsole } from "@t3jus/domain";
-import { fraseDoEvento, type EventoHistorico } from "./historico.ts";
+import { agruparPorDia, cursorMaisAntigo, fraseDoEvento, type EventoHistorico } from "./historico.ts";
 import { faltamInformacoes } from "./TesteGratis.tsx";
 import {
   antesDepois, diaLongo, diasDoTeste, fimNovoValido, linhasAvisos, noDia, selosCarteira, selosFicha, tarefasDoTeste,
@@ -166,5 +166,57 @@ describe("CO-09: o teste no histórico", () => {
     expect(fraseDoEvento(ev("teste.dispensado", { motivo: "Piloto." }, "Carol Andrade")).fez).toBe("dispensou o teste grátis");
     expect(fraseDoEvento(ev("assinatura.confirmada", { como: "PORTAL", detalhe: "Ligação.", cobranca_comeca_em: "2026-12-04" }, "Carol Andrade")).detalhe)
       .toBe("Pediu no Portal (Quero assinar) · “Ligação.” · A cobrança começa em 04/12/2026.");
+  });
+  it("F1.52: preparou a assinatura, com o Pix do desenho; outra forma não é citada", () => {
+    expect(fraseDoEvento(ev("teste.assinatura_preparada", { plano: "Escritório", dia: 10, forma: "PIX" }, "Carol Andrade"))).toEqual({
+      quem: "Carol Andrade", fez: "preparou a assinatura", detalhe: "Plano Escritório, todo dia 10, Pix. Ainda sem confirmação.",
+    });
+    expect(fraseDoEvento(ev("teste.assinatura_preparada", { plano: "Escritório", dia: 5, forma: "BOLETO" }, "Carol Andrade")).detalhe)
+      .toBe("Plano Escritório, todo dia 5. Ainda sem confirmação.");
+    expect(fraseDoEvento(ev("teste.assinatura_preparada", { plano: "Plano Sócio", dia: 10, forma: "CARNE" }, "Carol Andrade")).detalhe)
+      .toBe("Plano Sócio, todo dia 10. Ainda sem confirmação.");
+  });
+  it("F1.52: o Portal só para consulta e o sino da equipe no dia 8", () => {
+    expect(fraseDoEvento(ev("teste.acabou", { inicio: "2026-11-23", fim: "2026-11-29", so_consulta_desde: "2026-11-30" }), nomes, "Ipê")).toEqual({
+      quem: null, ponto: "sis", fez: "deixou o Portal da Ipê só para consulta",
+      detalhe: "O teste acabou em 29/11 sem assinatura. Ninguém do escritório cria nem muda nada; a leitura e a exportação continuam.",
+    });
+    expect(fraseDoEvento(ev("teste.acabou", { fim: "2026-11-29" })).fez).toBe("deixou o Portal só para consulta");
+    expect(fraseDoEvento(ev("teste.sino_equipe", { tipo: "TESTE_ACABOU", fim: "2026-11-29", pessoas: 2, proposta: "ENCERRAR" }))).toEqual({
+      quem: null, ponto: "sis", fez: "avisou a Administração e a Implantação no sino",
+      detalhe: "Proposta: encerrar como fim de contrato, com o motivo “teste não assinado”.",
+    });
+    expect(fraseDoEvento(ev("teste.sino_equipe", { tipo: "TESTE_ACABANDO" })).fez).toBe("registrou uma ação");
+  });
+  it("F1.52: o aviso do dia 5 diz se a assinatura estava preparada e quantos dias faltavam", () => {
+    const dia5 = (extra: Record<string, unknown>) => fraseDoEvento(ev("teste.aviso_enviado", { tipo: "TESTE_ACABANDO", fim: "2026-12-03", pessoa_id: "m", ...extra }), nomes);
+    expect(dia5({ assinatura_preparada: true, faltam_dias: 3 })).toEqual({
+      quem: null, ponto: "sis", fez: "mandou o aviso do dia 5 a Marina Ribeiro, por e-mail e no sino", detalhe: "Faltam 3 dias. A assinatura já estava preparada.",
+    });
+    expect(dia5({ assinatura_preparada: false, faltam_dias: 3 }).detalhe).toBe("Faltam 3 dias. A assinatura não estava preparada.");
+    expect(dia5({ assinatura_preparada: false, faltam_dias: 2 }).detalhe).toBe("Faltam 2 dias. A assinatura não estava preparada.");
+    expect(dia5({}).detalhe).toBe("Faltam 3 dias.");
+  });
+});
+
+describe("F1.52: a ordem do histórico na tela", () => {
+  const e = (id: number, ocorridoEm: string): EventoHistorico => ({ id, ocorridoEm, autor: null, acao: "teste.acabou", entidade: "testes_gratis", entidadeId: "t", dados: {} });
+  // Como o servidor manda: por id decrescente. O "só consulta" (id 12) foi gravado às 8h com a hora da 0h.
+  const lista = [e(13, "2026-11-30T11:00:00Z"), e(12, "2026-11-30T03:00:00Z"), e(11, "2026-11-30T10:00:00Z"), e(10, "2026-11-30T10:00:00Z"), e(9, "2026-11-29T15:00:00Z")];
+  it("ordena pela hora, com o id no empate, sem repetir o dia", () => {
+    const g = agruparPorDia(lista);
+    expect(g.map((x) => x.dia)).toEqual(["30/11/2026", "29/11/2026"]);
+    expect(g[0]!.eventos.map((x) => x.id)).toEqual([13, 11, 10, 12]);
+  });
+  it("o dia que a rotina recuperou não abre dois títulos", () => {
+    const g = agruparPorDia([e(20, "2026-12-11T11:00:00Z"), e(19, "2026-12-08T03:00:00Z"), e(18, "2026-12-07T11:00:00Z"), e(17, "2026-12-08T02:00:00Z")]);
+    expect(g.map((x) => x.dia)).toEqual(["11/12/2026", "08/12/2026", "07/12/2026"]);
+    expect(new Set(g.map((x) => x.dia)).size).toBe(g.length);
+  });
+  it("não muda a lista carregada, e o cursor é o menor id", () => {
+    agruparPorDia(lista);
+    expect(lista.map((x) => x.id)).toEqual([13, 12, 11, 10, 9]);
+    expect(cursorMaisAntigo([e(30, "2026-12-08T03:00:00Z"), e(31, "2026-12-11T11:00:00Z"), e(29, "2026-12-07T11:00:00Z")])).toBe(29);
+    expect(cursorMaisAntigo([])).toBeUndefined();
   });
 });

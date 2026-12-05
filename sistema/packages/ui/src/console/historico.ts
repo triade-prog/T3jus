@@ -45,8 +45,30 @@ function diaDoPasso(tipo: unknown, fim: unknown): string | null {
   return tipo === "TESTE_ACABANDO" ? somarDias(f, -2) : tipo === "TESTE_ULTIMO_DIA" ? f : tipo === "TESTE_ACABOU" ? diaSeguinte(f) : null;
 }
 
+/**
+ * O aviso do dia 5 (1165): quantos dias faltavam no envio e se a assinatura estava preparada. Os
+ * eventos de antes da 1165 não têm as chaves e ficam com "Faltam 3 dias." apenas.
+ */
+function detalheDoDia5(d: Record<string, unknown>): string {
+  const n = typeof d.faltam_dias === "number" && d.faltam_dias > 0 ? d.faltam_dias : 3;
+  const faltam = n === 1 ? "Falta 1 dia." : `Faltam ${n} dias.`;
+  return d.assinatura_preparada === true ? `${faltam} A assinatura já estava preparada.`
+    : d.assinatura_preparada === false ? `${faltam} A assinatura não estava preparada.`
+    : faltam;
+}
+
+/**
+ * "Plano Escritório, todo dia 10, Pix. Ainda sem confirmação." (desenho, tg-ribeiro). O desenho só
+ * tem o Pix, e a cobrança vai mudar (Mercado Pago, só Pix por enquanto): outra forma não é citada.
+ */
+function detalheDaAssinatura(d: Record<string, unknown>): string {
+  const plano = typeof d.plano === "string" && d.plano ? (/^plano\b/i.test(d.plano) ? d.plano : `Plano ${d.plano}`) : null;
+  const partes = [plano, typeof d.dia === "number" ? `todo dia ${d.dia}` : null, d.forma === "PIX" ? "Pix" : null].filter(Boolean);
+  return `${partes.length ? `${partes.join(", ")}. ` : ""}Ainda sem confirmação.`;
+}
+
 /** Os eventos do teste grátis (CO-09, F1.35), com as frases do desenho (ficha.html?aba=historico). */
-function fraseDoTeste(e: EventoHistorico, quem: string | null, nomeDe: (id: string) => string | null): FraseEvento | null {
+function fraseDoTeste(e: EventoHistorico, quem: string | null, nomeDe: (id: string) => string | null, escritorio?: string): FraseEvento | null {
   const d = e.dados ?? {};
   const autor = e.autor?.nome ?? null;
   switch (e.acao) {
@@ -77,7 +99,7 @@ function fraseDoTeste(e: EventoHistorico, quem: string | null, nomeDe: (id: stri
       const para = typeof d.pessoa_id === "string" ? nomeDe(d.pessoa_id) : null;
       const fim = typeof d.fim === "string" ? d.fim.slice(0, 10) : null;
       const detalhe = d.tipo === "TESTE_COMECOU" ? (fim ? `“Seu teste vai até ${diaComSemana(fim)}.”` : undefined)
-        : d.tipo === "TESTE_ACABANDO" ? "Faltam 3 dias."
+        : d.tipo === "TESTE_ACABANDO" ? detalheDoDia5(d)
         : d.tipo === "TESTE_ULTIMO_DIA" ? "“Hoje é o último dia do seu teste.”"
         : `“O teste terminou em ${dm(d.fim)}. Seus dados estão guardados.”`;
       return { quem: null, ponto: "sis", fez: `mandou o aviso ${TIPO_AVISO[String(d.tipo)] ?? "do teste"}${para ? ` a ${para}` : " ao sócio dono"}, por e-mail e no sino`, detalhe };
@@ -89,6 +111,18 @@ function fraseDoTeste(e: EventoHistorico, quem: string | null, nomeDe: (id: stri
         : MOTIVO_DESCARTE[String(d.motivo)] ?? "O teste mudou.";
       return { quem: null, ponto: "sis", fez: `descartou o aviso ${TIPO_AVISO[String(d.tipo)] ?? "do teste"}`, detalhe };
     }
+    case "teste.assinatura_preparada":
+      return { quem, fez: "preparou a assinatura", detalhe: detalheDaAssinatura(d) };
+    case "teste.acabou":
+      return {
+        quem: null, ponto: "sis", fez: `deixou o Portal${escritorio ? ` da ${escritorio}` : ""} só para consulta`,
+        detalhe: `O teste acabou em ${dm(d.fim)} sem assinatura. Ninguém do escritório cria nem muda nada; a leitura e a exportação continuam.`,
+      };
+    case "teste.sino_equipe":
+      // Por enquanto só o sino do dia 8 vai ao histórico (1165); outro passo cai em "registrou uma ação".
+      return d.tipo === "TESTE_ACABOU"
+        ? { quem: null, ponto: "sis", fez: "avisou a Administração e a Implantação no sino", detalhe: "Proposta: encerrar como fim de contrato, com o motivo “teste não assinado”." }
+        : null;
     case "teste.cobranca_comecou":
       return {
         quem: null, ponto: "sis", fez: "começou a cobrança",
@@ -118,12 +152,13 @@ export function dataDoEvento(v: unknown): string {
   return typeof v === "string" && /^\d{4}-\d{2}-\d{2}/.test(v) ? diaBrasilia(v).split("-").reverse().join("/") : "uma data";
 }
 
-export function fraseDoEvento(e: EventoHistorico, nomeDe: (id: string) => string | null = () => null): FraseEvento {
+/** `escritorio` é o nome do escritório da ficha, para "deixou o Portal da {escritório} só para consulta". */
+export function fraseDoEvento(e: EventoHistorico, nomeDe: (id: string) => string | null = () => null, escritorio?: string): FraseEvento {
   const quem = e.autor ? (e.autor.nome ?? "Alguém da equipe") : null;
   const d = e.dados ?? {};
   const pessoa = typeof d.pessoa_id === "string" ? nomeDe(d.pessoa_id) : null;
   const alvo = e.entidade === "pessoa" && e.entidadeId ? nomeDe(e.entidadeId) : null;
-  const teste = fraseDoTeste(e, quem, nomeDe);
+  const teste = fraseDoTeste(e, quem, nomeDe, escritorio);
   if (teste) return teste;
   switch (e.acao) {
     case "escritorio.cadastrado":
@@ -199,15 +234,26 @@ export function fraseDoEvento(e: EventoHistorico, nomeDe: (id: string) => string
   }
 }
 
-/** Agrupa os eventos por dia (horário de Brasília), mantendo a ordem. */
+/**
+ * Agrupa os eventos por dia (horário de Brasília), do mais novo para o mais antigo pela hora, e pelo
+ * id no empate. Ordena uma cópia: a lista carregada continua na ordem do servidor (id). O "só
+ * consulta" do dia 8 é gravado às 8h com a hora da 0h (1165) e precisa ficar abaixo do que
+ * aconteceu entre 0h e 8h.
+ */
 export function agruparPorDia(eventos: EventoHistorico[]): { dia: string; eventos: EventoHistorico[] }[] {
   const fmt = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" });
   const grupos: { dia: string; eventos: EventoHistorico[] }[] = [];
-  for (const e of eventos) {
+  const ordenados = [...eventos].sort((a, b) => Date.parse(b.ocorridoEm) - Date.parse(a.ocorridoEm) || b.id - a.id);
+  for (const e of ordenados) {
     const dia = fmt.format(new Date(e.ocorridoEm));
     const ultimo = grupos.at(-1);
     if (ultimo?.dia === dia) ultimo.eventos.push(e);
     else grupos.push({ dia, eventos: [e] });
   }
   return grupos;
+}
+
+/** O cursor do "Carregar mais antigos": o menor id carregado (a paginação do servidor é pelo id). */
+export function cursorMaisAntigo(eventos: EventoHistorico[]): number | undefined {
+  return eventos.length ? Math.min(...eventos.map((e) => e.id)) : undefined;
 }
