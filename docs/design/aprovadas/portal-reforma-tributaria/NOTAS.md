@@ -16,4 +16,4 @@ Padrões aprovados junto com o desenho (DC20):
 
 Os números de exemplo são do cenário de referência da OAB/RS. 2027 e 2033 batem com ela; 2028 a 2032 foram recalculados pela transição e pelas fórmulas do mapeamento. A redação das cinco condições do art. 127 da LC 214/2025 ainda será conferida no Planalto antes do código.
 
-Ids das decisões: o PLANO.md propunha DC19 a DC23. No painel ficaram DC18 (escopo), DC19 (prazo, março de 2027) e DC20 (os padrões acima). A base legal do pró-labore no inventário (a DC23 do plano: legítimo interesse, finalidade "simulação tributária") ainda vai à Carol antes do PR de dados (F3.208).
+Ids das decisões: o PLANO.md propunha DC19 a DC23. No painel ficaram DC18 (escopo), DC19 (prazo, março de 2027) e DC20 (os padrões acima). A base legal do pró-labore no inventário (a DC23 do plano) a Carol decidiu em 04/12/2026 e ficou como DC21: legítimo interesse do escritório, finalidade "simulação tributária", sem guardar a distribuição de lucros.

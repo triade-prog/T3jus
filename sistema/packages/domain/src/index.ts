@@ -50,3 +50,4 @@ export * from "./escritorio_dados.ts";
 export * from "./timbrado.ts";
 export * from "./aceite_termos.ts";
 export * from "./reforma.ts";
+export * from "./reforma_dados.ts";

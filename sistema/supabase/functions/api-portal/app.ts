@@ -59,6 +59,7 @@ import { rotasContratosOab } from "./contratos_oab.ts";
 import { rotasPropostaDocx } from "./proposta_docx.ts";
 import { rotasPagoAntesLogo } from "./pago_antes_logo.ts";
 import { rotasBaixaParcela } from "./baixa_parcela.ts";
+import { rotasReforma } from "./reforma.ts";
 import { planejarResposta } from "../_shared/atendimento.ts";
 import { montarSugestao } from "../_shared/montar_fluxo.ts";
 import type { Cerebro } from "../_shared/ia.ts";
@@ -1733,6 +1734,8 @@ export function criarApiPortal(segredo: string | undefined, deps: DepsPortal) {
   rotasPropostaDocx(app, deps);
   rotasPagoAntesLogo(app, deps);
   rotasBaixaParcela(app, deps);
+  // Calculadora da Reforma Tributária, só da sócia dona e com a chave ligada (F3.208; FI-26).
+  rotasReforma(app, deps);
 
   return app;
 }
