@@ -1,0 +1,11 @@
+{
+  "data": "04/12/2026",
+  "inicio": "19:30",
+  "fim": "21:20",
+  "texto": "P42: registro da versão aceita no ar (1210 e 1211 no banco, api-portal v52 e api-console v23).",
+  "refs": [
+    "P42",
+    "F2.14",
+    "SC-04"
+  ]
+}
