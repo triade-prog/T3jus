@@ -277,7 +277,7 @@ Batem com o cenário do mapeamento, e a revisão refez as contas.
 - **Dinheiro.** Centavos inteiros. Dentro do motor, a conta usa BigInt; na saída, converte para `Dinheiro`. É um padrão novo no repositório, então fica documentado no `sistema/README.md`.
 - **Taxas.** Inteiros de 10⁻⁸, iguais ao `numeric(12,8)`.
 - **Quando arredondar.** Meio para cima, em centavos, uma vez por linha da memória. As linhas seguintes usam o valor arredondado, e os totais são somas de linhas.
-- **Na tela.** Carga e margem com 1 casa. Crédito por R$ 100 com 2 casas, truncado como na referência (a conferir no F3.211).
+- **Na tela.** Carga e margem com 1 casa. Crédito por R$ 100 com 2 casas, meio para cima, como na referência (conferido no F3.211: 7,2785 aparece como 7,28).
 - **Diferença conhecida.** A OAB/RS mostra R$ 96.324,75, e a política dá R$ 96.324,76. O teste aceita ±R$ 0,05 nas linhas internas e ±R$ 1 nos cards, com o motivo escrito no teste.
 
 ---
@@ -297,7 +297,7 @@ O cenário da seção 5 do mapeamento roda com um **conjunto de parâmetros de t
 | Presumido | 291.717 | 324.078 | 453.762 | 22,5% | 31,5% | 7,28 |
 | Real | 395.852 | 374.320 | 403.520 | 26,0% | 28,0% | 7,28 |
 
-O Real de 2026 entra como `it.todo` até o F3.211.
+O Real de 2026 diverge de propósito: o teste fixa R$ 390.452,61 e reconstrói os R$ 395.852 da referência (5.3).
 
 **Linhas internas de 2027, tolerância de ±R$ 0,05:**
 
@@ -336,14 +336,20 @@ O Real de 2026 entra como `it.todo` até o F3.211.
 
 ### 5.3 Paridade ainda não garantida (F3.211)
 
-- **Lucro Real 2026.** A referência é R$ 395.852. As contas com PIS/Cofins de 9,25% dão entre R$ 390,5 mil (revisão) e R$ 394,7 mil (v1). A conta usada fica escrita no teste.
-- **Crédito do fornecedor do Simples.** A hipótese `4% × τ_ano/τ_pleno` fecha em 2027 e falta outro cenário.
-- **Partilha do DAS nas outras faixas e de 2029 a 2033.** A parte do ISS vira IBS, e o crédito PJ do unificado e do híbrido muda.
-- **Acréscimo acima de R$ 5 mi.** Os cortes trimestrais e a receita sem IBS/CBS para o limite.
-- **Sublimite e teto cruzados durante o ano.**
+**Fechados em 06/12/2026 (testes FI-26 do `reforma.test.ts`, sem mudar cálculo nem parâmetros):**
+
+- **Lucro Real 2026.** O motor dá R$ 390.452,61 e segue a lei. A referência (R$ 395.852) só se reproduz com duas coisas que a lei não faz: o crédito de PIS/Cofins contado duas vezes no lucro (deduz o PIS/Cofins líquido e as compras sem o crédito) e crédito só para aluguel e energia, ignorando a marcação das outras compras. Dá R$ 395.851,65, e o teste reconstrói a conta com o próprio motor. O crédito só serve para deduzir a contribuição e não é receita (Lei 10.833/2003, art. 3º, § 10). Divergência intencional.
+- **Arredondamento.** A referência guarda a conta inteira e só arredonda na tela (96.324,7530 → R$ 96.324,75). A política da 4.4 arredonda por linha e dá R$ 96.324,76. Divergência intencional de 1 centavo, escrita no teste.
+- **Crédito por R$ 100.** A referência arredonda, não trunca: 7,2785 aparece como 7,28. O motor faz igual.
+
+**Ainda abertos (cada um pede texto da norma ou número da referência que não temos):**
+
+- **Crédito do fornecedor do Simples.** A hipótese `4% × τ_ano/τ_pleno` fecha em 2027 e falta outro cenário e o texto da LC 214/2025 sobre o crédito na compra de optante.
+- **Partilha do DAS nas outras faixas e de 2029 a 2033.** A parte do ISS vira IBS, e o crédito PJ do unificado e do híbrido muda. A regra do motor (ISS × `iss_mantido` no DAS do híbrido; a parte que sai gera crédito no unificado) está travada em teste para 2029, sem número da referência.
+- **Acréscimo acima de R$ 5 mi.** Por trimestre ou pelo excedente acumulado no ano, e a receita sem IBS/CBS para o limite. Muda a CSLL de janeiro e fevereiro de 2027.
+- **Sublimite e teto cruzados durante o ano.** Pede receita mês a mês (com a FI-27).
 - **Crescimento projetado**, que vai para FI-27.
-- **ISS fixo no Simples acima do sublimite** (tese).
-- **Arredondamento interno da OAB/RS** e o truncamento do crédito por R$ 100.
+- **ISS fixo no Simples acima do sublimite** (tese, fora da v1, seção 8).
 
 O crédito PJ do unificado saiu da lista: fecha com a partilha de 23,00%.
 
