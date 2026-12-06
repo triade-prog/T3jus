@@ -5,8 +5,8 @@
   "refs": [
     "CO-06"
   ],
-  "status": "andamento",
+  "status": "feito",
   "ordem": 67.6805,
-  "nota": "AbaAssinatura.tsx, _shared/cobranca_pdf.ts e o e2e console-cobranca ainda falam do Banco Inter e do boleto. O redesenho está com a especialista de frontend (project-files t3jus/telas/cobranca-mercado-pago/) e vai à aprovação da Carol antes de ser programado.",
-  "proximo": "Levar o redesenho à aprovação da Carol e, aprovado, programar os textos num PR à parte."
+  "nota": "Desenho docs/design/aprovadas/cobranca-mercado-pago, aprovado pela Carol em 06/12/2026 com as três recomendações: a opção Boleto sai do editar (a assinatura que estava como Boleto aparece e é cobrada como Pix), a parcela do carnê só é paga antes de o Pix chegar pelo registro à mão, e o endereço de cobrança fica opcional, sem aviso de falta. O nome que o app do banco mostra ao pagar um Pix do Mercado Pago ainda precisa ser conferido no teste com a conta do T3jus (P41).",
+  "evidencia": "Migration 1191_cobranca_pix_validade.sql (expiraEm nos códigos da fatura, do carnê e do Portal; meioLigado no carnê); _shared/cobranca_pdf.ts (Pix · Mercado Pago até 23h59, 2ª via de 7 dias, sem boleto nem endereço obrigatório, carnê como calendário com \"O Pix desta parcela chega em\"); AbaAssinatura.tsx (só Pix e Carnê, endereço opcional, sem o aviso de falta), PecasCobranca.tsx (Pix em DD/MM na folha do carnê do Portal), PlanoFaturas.tsx, FaturaCobranca.tsx, Cobranca.tsx, cobranca.ts, TesteGratis.tsx, RegraImplantacao.tsx, Sino.tsx, implantacao.ts e textos.ts sem \"boleto\" nem \"Banco Inter\". Testes: cobranca_pdf_test.ts (3 novos, com o texto lido do PDF), pgTAP 117 e 199 com a 1191, e2e console-cobranca, portal-plano-faturas, portal-implantacao e console-implantacao; vitest, Deno e scripts/test-db.sh inteiros passam."
 }

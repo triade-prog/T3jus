@@ -1,0 +1,349 @@
+{
+ "capturas": [
+  {
+   "nome": "fatura-padrao",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "fatura-padrao",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "fatura-atraso",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "fatura-atraso",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "fatura-sem-endereco",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "fatura-sem-endereco",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "fatura-carne",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "fatura-carne",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "fatura-sem-codigos",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "fatura-sem-codigos",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "fatura-cancelada",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "fatura-cancelada",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "recibo-padrao",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "recibo-padrao",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "recibo-carne",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "recibo-carne",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "carne-padrao",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "carne-padrao",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "carne-hoje",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "carne-hoje",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "carne-sem-codigos",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "carne-sem-codigos",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "endereco-ver",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "endereco-ver",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "endereco-falta",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "endereco-falta",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "endereco-editar",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "endereco-editar",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "assinatura-editar-carne",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "assinatura-editar-carne",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "nasce-console-carne",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "nasce-console-carne",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "portal-plano",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "portal-plano",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "portal-pagar",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "portal-pagar",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "portal-atraso",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "portal-atraso",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "portal-carne",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "portal-carne",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": []
+  },
+  {
+   "nome": "index",
+   "tam": "computador",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": [],
+   "obs": "reconferido depois de as imagens existirem: 0 alvo pequeno"
+  },
+  {
+   "nome": "index",
+   "tam": "celular",
+   "rolagem": 0,
+   "viol": [],
+   "erros": [],
+   "pequenos": [],
+   "obs": "reconferido depois de as imagens existirem: 0 alvo pequeno"
+  }
+ ],
+ "resumo": {
+  "capturas": 42,
+  "violacoes_axe": 0,
+  "rolagem_lateral": 0,
+  "erros_de_script": 0,
+  "alvos_pequenos": 0
+ }
+}

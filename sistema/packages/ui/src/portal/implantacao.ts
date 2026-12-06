@@ -89,7 +89,7 @@ export function origemImportacao(o: string | null): string {
 
 /** A condição, para o sócio (sem valor: o valor e a isenção ficam em Plano e faturas). */
 export function custoImplantacao(condicao: "ISENTA" | "COBRADA", texto: string | null): { forte: string; resto: string } {
-  if (condicao === "COBRADA") return { forte: "À vista na 1ª fatura", resto: ", por Pix ou boleto." };
+  if (condicao === "COBRADA") return { forte: "À vista na 1ª fatura", resto: ", por Pix." };
   const t = texto?.trim();
   return { forte: "Sem custo para o escritório", resto: t ? `, na ${t.charAt(0).toLowerCase()}${t.slice(1)} do T3jus.` : "." };
 }

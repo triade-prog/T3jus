@@ -249,7 +249,7 @@ test.describe("Console: cobrança dos escritórios", () => {
     await page.goto(`${C}/clientes/${AROEIRA.id}/assinatura`);
     const baixar = page.getByRole("button", { name: "Baixar o carnê (PDF)" });
     await expect(baixar).not.toHaveAttribute("aria-disabled");
-    await expect(page.getByText("Até o Banco Inter ser ligado, sai sem os códigos e o escritório não o vê no Portal.")).toBeVisible();
+    await expect(page.getByText(/Até a cobrança pelo Mercado Pago ser ligada, sai sem os códigos e o escritório não o vê no Portal\./)).toBeVisible();
     await baixar.click();
     const erro = page.getByRole("alert").filter({ hasText: "Não deu para preparar o PDF do carnê 2026/2027." });
     await expect(erro).toContainText("Nada mudou no carnê.");
@@ -305,11 +305,13 @@ test.describe("Console: cobrança dos escritórios", () => {
 
     await page.getByLabel("E-mail de cobrança").fill("financeiro@aroeira.exemplo.com.br");
     await page.getByLabel("Motivo do desconto").fill("Desconto de implantação.");
-    await page.getByRole("radio", { name: /^Boleto/ }).check();
+    // Só Pix e Carnê (F1.60): o Boleto saiu do editar até a fase 2 do Mercado Pago.
+    await expect(page.getByRole("radio", { name: /^Boleto/ })).toHaveCount(0);
+    await page.getByRole("radio", { name: /^Pix/ }).check();
     await page.getByRole("button", { name: "Salvar a assinatura" }).click();
     await expect(page.getByText("Assinatura salva.")).toBeVisible();
     const put = pedidos.find((p) => p.metodo === "PUT")?.corpo as Record<string, unknown>;
-    expect(put).toMatchObject({ versao: 3, diaVencimento: 10, forma: "BOLETO", emailCobranca: "financeiro@aroeira.exemplo.com.br", cnpjNota: "22914870000166", parcelasPorCarne: null });
+    expect(put).toMatchObject({ versao: 3, diaVencimento: 10, forma: "PIX", emailCobranca: "financeiro@aroeira.exemplo.com.br", cnpjNota: "22914870000166", parcelasPorCarne: null });
     expect(put.desconto).toMatchObject({ pct: 20, motivo: "Desconto de implantação." });
   });
 
@@ -362,7 +364,7 @@ test.describe("Console: cobrança dos escritórios", () => {
       [`PUT /v1/clientes/${AROEIRA.id}/assinatura`]: [{ corpo: { id: "x", versao: 4 } }, { corpo: { id: "x", versao: 5 } }],
     });
     await page.goto(`${C}/clientes/${AROEIRA.id}/assinatura`);
-    await expect(page.getByText(/o mesmo da sede, vai no boleto/)).toBeVisible();
+    await expect(page.getByText(/o mesmo da sede, sai na fatura/)).toBeVisible();
     await page.getByRole("button", { name: "Editar" }).click();
     const grupo = page.getByRole("group", { name: "Endereço de cobrança" });
     await expect(grupo.getByRole("checkbox", { name: /O mesmo endereço da sede/ })).toBeChecked();
@@ -386,7 +388,7 @@ test.describe("Console: cobrança dos escritórios", () => {
     expect(put2.endereco).toEqual({ ...END, cep: "45240-000", numero: "120" });
   });
 
-  test("sem endereço de cobrança: o aviso, a sugestão da ficha e o salvar que não trava", async ({ page }) => {
+  test("sem endereço de cobrança: sem aviso (o Pix não precisa dele), a sugestão da ficha e o salvar que não trava", async ({ page }) => {
     const pedidos = await simular(page, {
       "/v1/sessao": { corpo: ADM },
       [`/v1/clientes/${AROEIRA.id}`]: { corpo: ficha(AROEIRA, PERMISSOES) },
@@ -397,12 +399,12 @@ test.describe("Console: cobrança dos escritórios", () => {
       [`PUT /v1/clientes/${AROEIRA.id}/assinatura`]: { corpo: { id: "x", versao: 4 } },
     });
     await page.goto(`${C}/clientes/${AROEIRA.id}/assinatura`);
-    await expect(page.getByText("Falta o endereço: sem ele o boleto não sai, só o Pix.")).toBeVisible();
-    await expect(page.getByText("Só Pix por enquanto")).toBeVisible();
+    await expect(page.getByText(/Falta o endereço/)).toHaveCount(0);
+    await expect(page.getByText(/Não é preciso para cobrar por Pix\./)).toBeVisible();
     await expect(page.getByText(/A ficha tem a rua, mas não tem o CEP\./)).toBeVisible();
     await semViolacoes(page);
 
-    await page.getByRole("button", { name: "Preencher o endereço" }).first().click();
+    await page.getByRole("button", { name: "Preencher o endereço" }).click();
     const grupo = page.getByRole("group", { name: "Endereço de cobrança" });
     await expect(grupo.getByLabel("Rua, avenida ou travessa")).toHaveValue("Av. Conselheiro Aguiar, 1200");
     await expect(grupo.getByLabel("CEP")).toHaveValue("");
@@ -510,7 +512,7 @@ test.describe("Console: cobrança dos escritórios", () => {
     await page.getByRole("button", { name: "Salvar a assinatura" }).click();
     await expect(page.getByText("Não deu para salvar: Carnê não combina com a implantação cobrada.")).toBeVisible();
     await expect(page.getByRole("radio", { name: /^Carnê/ })).toBeFocused();
-    await expect(page.getByText(/a 1ª fatura sai por Pix ou boleto/).first()).toBeVisible();
+    await expect(page.getByText(/a 1ª fatura sai por Pix\./).first()).toBeVisible();
     await semViolacoes(page);
     expect(pedidos.filter((p) => p.metodo === "PUT")).toHaveLength(1);
   });

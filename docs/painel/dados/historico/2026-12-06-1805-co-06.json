@@ -1,0 +1,9 @@
+{
+  "data": "06/12/2026",
+  "inicio": "18:05",
+  "fim": "18:25",
+  "texto": "F1.60 feito: telas e PDFs da cobrança falam só do Pix do Mercado Pago, com o desenho cobranca-mercado-pago aprovado pela Carol em 06/12. Migration 1191 (validade do Pix e meioLigado nos documentos e no Portal, não aplicada; vai junto com a 1190 no P41), fatura com 2ª via de 7 dias, carnê como calendário (\"O Pix desta parcela chega em\"), Assinatura só com Pix e Carnê e endereço opcional.",
+  "refs": [
+    "CO-06"
+  ]
+}

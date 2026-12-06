@@ -151,7 +151,7 @@ function JanelaRegra({ dados, aoFechar, aoSalvar }: { dados: RegraImplantacaoRes
           <fieldset className="grupo-opcoes im-grupo im-inteira" aria-describedby={erros.has("condicaoPadrao") ? `${ids}-c-e` : undefined}>
             <legend>Condição para as implantações que abrirem daqui em diante</legend>
             {([["ISENTA", "Isenta", "O valor aparece na 1ª fatura junto com a isenção, e as duas linhas somam zero."],
-              ["COBRADA", "Cobrada à vista", "O valor entra inteiro na 1ª fatura, por Pix ou boleto."]] as const).map(([k, t, s]) => (
+              ["COBRADA", "Cobrada à vista", "O valor entra inteiro na 1ª fatura, por Pix."]] as const).map(([k, t, s]) => (
               <label className="opcao" key={k}>
                 <input className="marcar" type="radio" name={`${ids}-cond`} checked={cond === k} onChange={() => setCond(k)} />
                 <span>
@@ -206,7 +206,7 @@ function JanelaRegra({ dados, aoFechar, aoSalvar }: { dados: RegraImplantacaoRes
         {cobrada ? (
           <Aviso tom="atencao" titulo="Antes de cobrar, resolva a nota fiscal com o contador.">
             Hoje o T3jus não emite nota pelo sistema (F1.24), e a 1ª fatura passa de R$ 1.800,00 com a mensalidade. Cobrado, o carnê não leva a implantação: quem paga
-            por carnê precisa da 1ª fatura por Pix ou boleto.
+            por carnê precisa da 1ª fatura por Pix.
           </Aviso>
         ) : null}
         <div className="im-efeito">

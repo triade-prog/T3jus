@@ -2,8 +2,9 @@
 // Portal › Escritório › "Plano e faturas" (F1.20, CO-06), tela aprovada em
 // docs/design/aprovadas/console-cobranca/portal-escritorio.html (estados 44 a 51): só o sócio
 // dono vê o plano, a próxima fatura (ou parcela do carnê) e a lista das faturas, com "Pagar"
-// nas abertas. Mudar de plano é "fale com o T3jus". O Pix e o boleto são um lugar reservado
-// até o meio de pagamento ser ligado (F1.21); o PDF da fatura, o recibo e o do carnê também.
+// nas abertas. Mudar de plano é "fale com o T3jus". O Pix (Mercado Pago, só Pix; desenho
+// cobranca-mercado-pago, aprovado em 06/12/2026) é um lugar reservado até a cobrança ser ligada
+// (F1.21); o PDF da fatura, o recibo e o do carnê também.
 // As faixas de atraso e de só consulta, que aparecem em todas as páginas, ficam na moldura.
 
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -216,11 +217,22 @@ function ListaFaturas({ faturas, hoje, aoPagar, nota }: { faturas: FaturaCb[]; h
   );
 }
 
+/** Até quando o Pix vale (F1.60): 23h59 do vencimento, ou da 2ª via (1191, pagamento.expiraEm). */
+function validadePix(x: FaturaPortal): string {
+  const expira = x.pagamento.expiraEm ? diaBrasilia(x.pagamento.expiraEm) : null;
+  if (x.situacao === "EM_ATRASO") {
+    return expira && expira > x.vencimento
+      ? `Venceu em ${dataBr(x.vencimento)}. O Pix novo da 2ª via vale até as 23h59 de ${dataBr(expira)}.`
+      : `Venceu em ${dataBr(x.vencimento)}. O Pix novo da 2ª via vale 7 dias, sem multa nem juros.`;
+  }
+  return `Vence em ${dataBr(x.vencimento)}. O Pix vale até as 23h59 desse dia. Pago por Pix, a fatura aparece como paga na hora.`;
+}
+const diaBrasilia = (em: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(em));
+
 function JanelaPagar({ f, aoFechar }: { f: FaturaPortal | null; aoFechar: () => void }) {
   const [ultima, setUltima] = useState<FaturaPortal | null>(f);
   if (f && f !== ultima) setUltima(f);
   const x = f ?? ultima;
-  const atrasada = x?.situacao === "EM_ATRASO";
   return (
     <Janela id="janela-pagar-pt" aberta={!!f} aoFechar={aoFechar} sobretitulo="Plano e faturas" descricao="janela-pagar-pt-d"
       titulo={x ? `Pagar a fatura de ${mesPorExtenso(x.competencia, true)}` : "Pagar a fatura"} aoEnviar={aoFechar}
@@ -232,11 +244,11 @@ function JanelaPagar({ f, aoFechar }: { f: FaturaPortal | null; aoFechar: () => 
       {x ? (
         <>
           <p id="janela-pagar-pt-d" className="sr">
-            {atrasada ? `Venceu em ${dataBr(x.vencimento)}.` : `Vence em ${dataBr(x.vencimento)}.`} Pago por Pix, aparece como paga na hora; por boleto, em até 1 dia útil.
+            {validadePix(x)}
           </p>
           <p className="cb-peq" aria-hidden="true">
-            {atrasada ? `Venceu em ${dataBr(x.vencimento)}.` : `Vence em ${dataBr(x.vencimento)}.`} Pago por Pix, aparece como paga na hora; por boleto, em até 1 dia útil.
-            {x.parcela ? ` São os mesmos códigos da parcela ${x.parcela.numero} do carnê.` : ""}
+            {validadePix(x)}
+            {x.parcela ? ` É o mesmo Pix da parcela ${x.parcela.numero} do carnê.` : ""}
           </p>
           <ul className="cb-conta">
             {(x.itens?.length ? x.itens : [{ tipo: "MENSALIDADE", descricao: `Mensalidade do plano ${x.plano}, ${mesPorExtenso(x.competencia)}`, quantidade: 1, valorCentavos: x.totalCentavos }]).map(
@@ -314,7 +326,7 @@ function LadoDaFatura({ d, abertas, aoPagar, nota }: { d: PlanoFaturasPortal; ab
           <Selo f={f} />
         </p>
         <p>
-          {maiuscula(mesPorExtenso(f.competencia))} · venceu em <b>{dataBr(f.vencimento)}</b>. Se já pagou, desconsidere: o boleto leva até 1 dia útil para cair.
+          {maiuscula(mesPorExtenso(f.competencia))} · venceu em <b>{dataBr(f.vencimento)}</b>. Se já pagou, desconsidere. Para pagar, use Pagar agora: o Pix novo da 2ª via vale 7 dias, sem multa nem juros.
         </p>
         <p>
           Com 30 dias de atraso, a equipe T3jus pode deixar o Portal só para consulta até o pagamento. <b>Nenhum dado é apagado.</b>
@@ -412,7 +424,7 @@ export function LinhaImplantacao({ imp }: { imp: ImplantacaoNaCobranca }) {
       </p>
       {imp.condicao === "COBRADA" ? (
         <p>
-          <b>{valor}</b>, uma vez só, {mes}, por Pix ou boleto. {inclui}
+          <b>{valor}</b>, uma vez só, {mes}, por Pix. {inclui}
         </p>
       ) : (
         <p>
@@ -588,7 +600,7 @@ export function PlanoEFaturas() {
           </p>
           {d.implantacao ? <LinhaImplantacao imp={d.implantacao} /> : null}
           <p>
-            Vence todo dia <b>{a.diaVencimento}</b> · {a.forma === "CARNE" ? `carnê de ${carnes[0]?.parcelas ?? 12} parcelas, cada uma com Pix e boleto` : "Pix ou boleto"}
+            Vence todo dia <b>{a.diaVencimento}</b> · {a.forma === "CARNE" ? `carnê de ${carnes[0]?.parcelas ?? 12} parcelas; o Pix de cada uma chega uns 20 dias antes do vencimento` : "Pix"}
             {a.emailCobranca ? (
               <>
                 {" "}· a fatura chega em <span style={{ overflowWrap: "anywhere" }}>{a.emailCobranca}</span>
@@ -624,7 +636,8 @@ export function PlanoEFaturas() {
               Baixar o carnê (PDF)
             </button>
           )}
-          rodape="Cada parcela é a fatura do mês. Pode pagar qualquer parcela antes do vencimento, pelo Pix ou pelo boleto da página. Perdeu o carnê? Baixe de novo aqui." />
+          pixEm={!!d.carnePdf}
+          rodape="Cada parcela é a fatura do mês. O Pix dela chega por e-mail e aparece aqui uns 20 dias antes do vencimento. Perdeu o carnê? Baixe de novo aqui: ele sai com os Pix já emitidos." />
         );
       })}
       {(d.carnesAnteriores ?? []).filter((c) => c.aVista).map((c) => (

@@ -1,8 +1,8 @@
 // O PDF da fatura e do recibo da cobrança (F1.21): uma página A4 em cada estado do desenho
 // aprovado, sem códigos depois de paga ou cancelada, e os marcadores "A DEFINIR" só sem emissor.
 import { assertEquals, assertRejects } from "@std/assert";
-import { PDFDocument } from "pdf-lib";
-import { arquivoCarne, arquivoDoc, comRotulosDeTipo, detalheItem, faixasEmTexto, ROTULO_TIPO_PDF, identificadorParcela, numeroDoc, pdfDaFatura, pdfDoCarne, pdfDoReciboDaFatura } from "./cobranca_pdf.ts";
+import { decodePDFRawStream, PDFDocument, PDFRawStream } from "pdf-lib";
+import { arquivoCarne, arquivoDoc, pixChegaEm, comRotulosDeTipo, detalheItem, faixasEmTexto, ROTULO_TIPO_PDF, identificadorParcela, numeroDoc, pdfDaFatura, pdfDoCarne, pdfDoReciboDaFatura } from "./cobranca_pdf.ts";
 import { BASE, CARNE, CARNE_DESCONTO, CARNES, ESTADOS, IMPLANTACAO_PDF } from "./cobranca_pdf_exemplos.ts";
 
 Deno.test("F1.21: a fatura sai numa página A4 em cada estado do desenho", async () => {
@@ -87,4 +87,48 @@ Deno.test("CO-08 (F1.47): as linhas da implantação levam o rótulo do tipo, nu
   assertEquals(detalheItem(IMPLANTACAO_PDF.cobrada, IMPLANTACAO_PDF.cobrada.itens![2]!), "uma vez só, na 1ª fatura · à vista");
   // A descrição do item é a da emissão: o PDF não busca nada ao vivo.
   assertEquals(isen!.descricao, "Isenção da implantação · Oferta de lançamento");
+});
+
+/** O texto escrito no PDF: as fontes padrão escrevem em hex (WinAnsi) dentro de cada página. */
+async function textoDoPdf(bytes: Uint8Array): Promise<string> {
+  const pdf = await PDFDocument.load(bytes);
+  let out = "";
+  for (const [, o] of pdf.context.enumerateIndirectObjects()) {
+    if (!(o instanceof PDFRawStream)) continue;
+    const s = new TextDecoder("latin1").decode(decodePDFRawStream(o).decode());
+    for (const m of s.matchAll(/<([0-9A-Fa-f]+)> Tj/g)) {
+      out += m[1]!.match(/../g)!.map((h) => String.fromCharCode(parseInt(h, 16))).join("") + " ";
+    }
+  }
+  return out.replace(/\s+/g, " ");
+}
+
+Deno.test("F1.60: a fatura fala só do Pix do Mercado Pago, sem boleto nem Inter", async () => {
+  const t = await textoDoPdf(await pdfDaFatura(ESTADOS.padrao!));
+  assertEquals(t.includes("Pix · Mercado Pago"), true);
+  assertEquals(t.includes("23h59"), true);
+  assertEquals(/Inter|Boleto|boleto/.test(t), false);
+  // Sem endereço: a linha do endereço não aparece, e nada de "o boleto não saiu".
+  const se = await textoDoPdf(await pdfDaFatura(ESTADOS["sem-endereco"]!));
+  assertEquals(/Endereço de cobrança|ENDEREÇO DE COBRANÇA|boleto/.test(se), false);
+});
+
+Deno.test("F1.60: em atraso com o Pix novo, a fatura é a 2ª via de 7 dias", async () => {
+  const t = await textoDoPdf(await pdfDaFatura(ESTADOS["atraso-2via"]!));
+  assertEquals(t.includes("2ª via de 20/11/2026"), true);
+  assertEquals(t.includes("Este Pix novo vale até as 23h59 de 27/11/2026"), true);
+  assertEquals(t.includes("O Pix da 1ª via deixou de valer"), true);
+});
+
+Deno.test("F1.60: o carnê é o calendário, com o Pix só nas parcelas já emitidas", async () => {
+  assertEquals(pixChegaEm("2026-12-05"), "2026-11-15");
+  assertEquals(pixChegaEm("2027-03-05"), "2027-02-13");
+  const t = await textoDoPdf(await pdfDoCarne(CARNES.calendario!));
+  assertEquals(t.includes("O Pix desta parcela chega em 16/10/2026."), true);
+  assertEquals(t.includes("Este carnê é o calendário das 12 parcelas."), true);
+  assertEquals((t.match(/Pix · Mercado Pago/g) ?? []).length, 1);
+  assertEquals(/Inter|Boleto|boleto/.test(t), false);
+  // Desligado, a parcela sem Pix segue "ainda não saem".
+  const d = await textoDoPdf(await pdfDoCarne(CARNES["sem-codigos"]!));
+  assertEquals(d.includes("desta parcela chega em"), false);
 });

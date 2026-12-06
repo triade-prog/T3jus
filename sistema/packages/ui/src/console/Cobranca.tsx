@@ -779,7 +779,7 @@ function AbaRegua() {
                 <p>Olá, Rodrigo.</p>
                 <p>
                   A fatura de novembro de 2026 da Vale &amp; Sena Advogados, de <b>R$ 968,00</b>, venceu em 10/11/2026 e ainda não consta como paga. Se já pagou,
-                  desconsidere este e-mail: o boleto leva até 1 dia útil para cair.
+                  desconsidere este e-mail.
                 </p>
                 <p>Para pagar, abra o Portal em Escritório › Plano e faturas. O uso do Portal continua normal.</p>
                 <span className="btn btn-pri" aria-hidden="true">

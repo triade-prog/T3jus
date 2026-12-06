@@ -137,7 +137,7 @@ export function descreverAvisoConsole(a: AvisoConsole, hoje = hojeIso()): { icon
       return {
         icone: "alerta", titulo: <>A 1ª fatura do escritório{d.escritorio ? <> <b>{d.escritorio}</b></> : null} não saiu: a implantação cobrada não vai no carnê</>,
         detalhe: [d.dia ? `A rotina da cobrança pulou o escritório em ${dataBr(d.dia)}.` : null,
-          "Passe a assinatura para Pix ou boleto e a 1ª fatura sai com a implantação à vista.",
+          "Passe a assinatura para Pix e a 1ª fatura sai com a implantação à vista.",
           d.responsavel ? `Quem acompanha: ${d.responsavel}.` : null].filter(Boolean).join(" "),
         onde: "Abrir a assinatura", href: d.escritorioId ? `/clientes/${d.escritorioId}/assinatura` : CARTEIRA,
         selo: { tom: "urgente", texto: "Fatura parada" },
