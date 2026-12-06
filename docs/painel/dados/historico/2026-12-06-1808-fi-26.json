@@ -1,0 +1,9 @@
+{
+  "data": "06/12/2026",
+  "inicio": "18:08",
+  "fim": "18:12",
+  "texto": "Calculadora da Reforma tributária ligada no Portal a pedido da Carol (reforma_ligada = true), antes da revisão do contador (E9); api-portal v53 já tinha as rotas",
+  "refs": [
+    "FI-26"
+  ]
+}

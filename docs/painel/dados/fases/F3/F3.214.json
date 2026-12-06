@@ -5,6 +5,8 @@
   "refs": [
     "FI-26"
   ],
-  "status": "pendente",
-  "ordem": 1680
+  "status": "andamento",
+  "ordem": 1680,
+  "evidencia": "Chave reforma_ligada ligada no banco em 06/12/2026 18h10 (Bahia), a pedido da Carol, antes da revisão do contador (E9); conferido reforma_ligada() = true",
+  "proximo": "Fazer a revisão do contador (E9) com a calculadora já no ar e decidir se os Termos de uso precisam de versão nova"
 }
