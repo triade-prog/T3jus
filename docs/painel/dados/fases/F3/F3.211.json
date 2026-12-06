@@ -5,7 +5,8 @@
   "refs": [
     "FI-26"
   ],
-  "status": "pendente",
+  "status": "andamento",
   "ordem": 1650,
-  "nota": "Fora da v1 (DC18). A lista completa está na seção 5.3 do PLANO.md."
+  "nota": "Fechados em reforma.test.ts (testes FI-26), sem mudar o cálculo nem os parâmetros (sem migration): (1) Lucro Real de 2026: o motor dá R$ 390.452,61 e segue a lei; a referência (R$ 395.852) só se reproduz contando o crédito de PIS/Cofins duas vezes no lucro e dando crédito só a aluguel e energia (R$ 395.851,65, reconstruído com o próprio motor no teste). Divergência intencional: o crédito só deduz a contribuição e não é receita (Lei 10.833/2003, art. 3º, § 10), e o motor respeita a marcação do escritório. (2) Arredondamento: a referência guarda a conta inteira e só arredonda na tela (96.324,7530 → R$ 96.324,75); o motor arredonda por linha (PT-09, plano 4.4) e dá R$ 96.324,76, divergência intencional de 1 centavo. (3) Crédito por R$ 100: a referência arredonda, não trunca (7,2785 → 7,28), como o motor. A regra do DAS de 2029 a 2032 (ISS × iss_mantido no híbrido, a parte do ISS que sai vira crédito no unificado) ficou travada em teste. A lista está na seção 5.3 do PLANO.md.",
+  "proximo": "Fechar o resto da paridade, que pede texto da norma ou número da referência que não temos: partilha do DAS de 2029 a 2032 contra um cenário da OAB/RS desses anos; acréscimo de presunção acima de R$ 5 mi por trimestre ou pelo excedente acumulado (texto da LC 224/2025, art. 4º, § 4º, VII, com a LC 239/2026), o que muda a CSLL de jan e fev de 2027; sublimite e teto cruzados no ano (LC 123/2006, art. 20, com receita mês a mês, junto da FI-27); crédito do fornecedor do Simples (a hipótese de 4% × alíquota do ano / plena só fecha em 2027; conferir com o texto da LC 214/2025 sobre o crédito na compra de optante e outro cenário); tese do ISS fixo no Simples acima do sublimite, fora da v1 (plano, seção 8), que pede decisão da Carol."
 }

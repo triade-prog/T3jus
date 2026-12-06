@@ -59,10 +59,11 @@ describe("FI-26: cenário de referência em 2027 (cards com tolerância de R$ 1)
       perto(r.resultado.centavos, resultado, UM_REAL);
       expect(formatarPercentual(r.carga!, 1)).toBe(carga);
       expect(formatarPercentual(r.margem!, 1)).toBe(margem);
-      // Crédito por R$ 100 com 2 casas: meio para cima (o Presumido dá 7,2785, e a referência mostra 7,28).
+      // Crédito por R$ 100 com 2 casas: meio para cima. A referência também arredonda, não trunca:
+      // o Presumido e o Real dão 7,2785, e ela mostra 7,28 (truncado seria 7,27). Fechado no F3.211.
       expect(r.creditoPj100?.centavos).toBe(credito);
       expect(r.elegivel).toBe(true);
-      // O Real de 2026 ainda não tem paridade (F3.211): a conta usada está no relatório da entrega.
+      // O Real de 2026 diverge da referência de propósito (F3.211): ver o teste do Lucro Real de 2026.
       if (id !== "REAL") perto(r.tributos2026.centavos, t2026, UM_REAL);
     });
   }
@@ -104,7 +105,10 @@ describe("FI-26: linhas internas da memória de 2027 (tolerância de R$ 0,05)", 
       perto(centavosDe(linha(r, "Base do serviço (preço mantido)")), 1_335_189.31, CINCO_CENTAVOS);
       perto(centavosDe(linha(r, "ISS")), 10_149.04, CINCO_CENTAVOS);
       perto(centavosDe(linha(r, "Créditos de compras")), 8_485.93, CINCO_CENTAVOS);
-      // A referência mostra R$ 96.324,75; o arredondamento por linha dá R$ 96.324,76 (plano, 4.4).
+      // FI-26: divergência intencional de 1 centavo (F3.211). A referência guarda a conta sem arredondar
+      // e só arredonda na tela: débito 104.810,6857 − créditos 8.485,9327 = 96.324,7530 → R$ 96.324,75.
+      // A política do plano (4.4, PT-09) arredonda cada linha da memória, meio para cima, e soma as
+      // linhas arredondadas: 104.810,69 − 8.485,93 = R$ 96.324,76, que a pessoa confere na memória.
       perto(centavosDe(linha(r, "IBS/CBS líquido")), 96_324.75, CINCO_CENTAVOS);
       expect(linha(r, "ISS fixo anual por profissional").resultado).toMatchObject({ valor: { centavos: 253_726 } });
     }
@@ -145,6 +149,28 @@ describe("FI-26: cenário de referência em 2033 e a base de 2026", () => {
     expect(reg(b, "PRESUMIDO").tributos.map((t) => t.chave)).toContain("pis_cofins");
     expect(reg(b, "PRESUMIDO").creditoPj100).toBeNull();
     expect(linha(reg(b, "SIMPLES_HIBRIDO"), "Simples híbrido", "jan a jun").resultado).toEqual({ tipo: "TEXTO", valor: "sem IBS/CBS por fora: igual ao unificado" });
+  });
+
+  it("FI-26: Lucro Real de 2026 segue a lei (R$ 390.452,61), divergência intencional da referência (R$ 395.852)", () => {
+    const real2026 = (c: CenarioReforma) => reg(calcular(c, P, 2026), "REAL");
+    const r = real2026(REF);
+    // A conta do motor, com PIS/Cofins não cumulativo de 9,25% e crédito nas compras marcadas
+    // (R$ 134.400 × 9,25% = R$ 12.432): o crédito reduz o custo das compras uma vez só.
+    expect(centavosDe(linha(r, "PIS/Cofins não cumulativo, créditos das compras marcadas"))).toBe(1_243_200);
+    expect(centavosDe(linha(r, "Lucro Real apurado"))).toBe(55_058_696);
+    expect(r.tributos2026.centavos).toBe(39_045_261);
+    // A referência dá R$ 395.852. A única conta encontrada que chega lá (R$ 395.851,65) faz duas coisas
+    // que a lei não faz: (1) deduz do lucro o PIS/Cofins líquido E as compras sem o crédito, contando o
+    // crédito duas vezes; o crédito só serve para deduzir a contribuição devida e não é receita (Lei
+    // 10.833/2003, art. 3º, § 10), então entra uma vez; (2) só dá crédito ao aluguel e à energia (os
+    // incisos IV e III do art. 3º), ignorando a marcação das outras compras. O motor segue a lei e a
+    // marcação do escritório. A conta abaixo reconstrói a referência com o próprio motor.
+    const soAluguelEnergia = cenario({ despesas: REF.despesas.map((d) => ({ ...d, pisCofins2026: d.descricao === "Aluguel PJ" || d.descricao === "Energia" })) });
+    const ae = real2026(soAluguelEnergia);
+    const credito = centavosDe(linha(ae, "PIS/Cofins não cumulativo, créditos das compras marcadas"));
+    expect(credito).toBe(876_900);
+    // Crédito contado de novo no lucro: + IRPJ 15% + adicional 10% + CSLL 9% sobre ele.
+    perto(ae.tributos2026.centavos + Number(aplicar(BigInt(credito), lerTaxa("0.34"))), 395_852, UM_REAL);
   });
 
   it("FI-26: a variação frente a 2026 é a diferença dos tributos no mesmo regime", () => {
@@ -274,6 +300,19 @@ describe("FI-26: anos da transição", () => {
     expect(iss(2032)).toBe(608_942);
     expect(iss(2033)).toBe(0);
     expect(serie.find((a) => a.ano === 2029)!.aliquotas.issMantido).toBe("0.90000000");
+  });
+
+  it("FI-26: de 2029 a 2032 a parte do ISS que sai do DAS vira IBS: no híbrido sai do DAS pago; no unificado fica no DAS e gera crédito (premissa, sem cenário da referência)", () => {
+    // Sem número da referência para 2029 a 2032 (F3.211 pendente): o teste trava a regra do motor.
+    const a2029 = serie.find((a) => a.ano === 2029)!;
+    const h = reg(a2029, "SIMPLES_HIBRIDO");
+    // IRPJ 2,000275% + CSLL 2,1576% + ISS 4,495% × 90%.
+    expect(linha(h, "Alíquota do DAS no híbrido (sem PIS/Cofins)", "jan a jun").resultado).toEqual({ tipo: "TAXA", valor: "0.08203375" });
+    expect(linha(h, "ISS no DAS (parte da alíquota efetiva)", "jan a jun").resultado).toEqual({ tipo: "TAXA", valor: "0.04045500" });
+    const u = reg(a2029, "SIMPLES_UNIFICADO");
+    // DAS cheio; crédito ao cliente = PIS 0,4607375% + Cofins 2,1238875% + ISS 4,495% × 10%.
+    expect(u.tributos.find((t) => t.chave === "das")!.valor.centavos).toBe(16_182_000);
+    expect(u.creditoPj100?.centavos).toBe(303);
   });
 
   it("FI-26: ano fora da série é recusado", () => {
