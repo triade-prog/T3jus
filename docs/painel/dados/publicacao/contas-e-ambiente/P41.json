@@ -1,10 +1,10 @@
 {
   "id": "P41",
-  "texto": "Ligar o Inter: aplicar a 0697, publicar a api-console, a Carol pôr os segredos INTER_*, cadastrar o aviso no Inter e ligar meio_pagamento, cada passo com o ok da Carol",
+  "texto": "Ligar o Pix pelo Mercado Pago: aplicar a 1190, publicar a api-console, a Carol pôr os segredos MP_*, cadastrar o aviso no painel do Mercado Pago e ligar meio_pagamento, cada passo com o ok da Carol",
   "refs": [
     "CO-06"
   ],
   "status": "pendente",
   "ordem": 410,
-  "nota": "Ordem: 1) teste no sandbox (scripts/inter-sandbox.ts) com tudo certo; 2) aplicar a 0697 (com o meio desligado não muda nada); 3) publicar a api-console; 4) a Carol põe na Supabase INTER_CLIENT_ID, INTER_CLIENT_SECRET, INTER_CERTIFICADO, INTER_CHAVE, INTER_CONTA, INTER_CHAVE_AVISO (gerada na hora) e INTER_AMBIENTE=producao; 5) validar e cadastrar o aviso (PUT /cobranca/v3/cobrancas/webhook) com a URL direta da função api-console/v1/pagamento/aviso?chave=...; 6) (os dados do emissor já foram gravados pela Carol em 29/11) 7) update configuracoes set valor = '\"inter\"' where chave = 'meio_pagamento' e testar com uma fatura de R$ 2,50 paga pela Carol. Para desligar: voltar meio_pagamento a \"DESLIGADO\"."
+  "nota": "Ordem: 1) aplicar a 1190 (com o meio desligado não muda nada); 2) publicar a api-console; 3) a Carol põe na Supabase MP_ACCESS_TOKEN (credencial de produção da aplicação) e MP_WEBHOOK_SECRET (assinatura secreta do aviso); 4) no painel do Mercado Pago, Webhooks, modo produção, URL https://lfquiekccdofijksrifa.supabase.co/functions/v1/api-console/v1/pagamento/aviso e o evento Pagamentos; 5) update configuracoes set valor = '\"mercadopago\"' where chave = 'meio_pagamento' e testar com uma fatura de R$ 1 a R$ 5 paga pela Carol (o pago em dobro ou de teste ela devolve no painel). Para desligar: voltar meio_pagamento a \"DESLIGADO\". Guia em project-files t3jus/f1-21-mercado-pago/guia-carol.md."
 }

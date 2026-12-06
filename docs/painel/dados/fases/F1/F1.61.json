@@ -1,0 +1,11 @@
+{
+  "id": "F1.61",
+  "texto": "Trocar a API Pagamentos do Mercado Pago (/v1/payments, hoje marcada como legada) pela API Orders, quando o Mercado Pago pedir",
+  "peca": "C1",
+  "refs": [
+    "CO-06"
+  ],
+  "status": "pendente",
+  "ordem": 67.681,
+  "nota": "A API Pagamentos segue funcionando e é a mesma do T-shirt Club. A troca fica concentrada em _shared/pagamento.ts (meioMercadoPago)."
+}

@@ -1,12 +1,12 @@
 {
   "id": "F1.55",
-  "texto": "Mostrar à Administração, no sino do Console, os pagamentos para conferir do meio de pagamento (falha de emissão, pagador sem endereço ou CNPJ, fora do prazo, valor abaixo do mínimo, pago em dobro, baixa feita à mão no Inter) e avisar 30 dias antes de o certificado do Inter vencer",
+  "texto": "Mostrar à Administração, no sino do Console, os pagamentos para conferir do meio de pagamento (falha de emissão, valor abaixo do mínimo, pago por Pix antigo, pago em dobro, estorno ou contestação, pagamento sem cobrança)",
   "peca": "C1",
   "refs": [
     "CO-06"
   ],
   "status": "pendente",
   "ordem": 67.666,
-  "nota": "Hoje esses eventos (pagamento.para_conferir) só ficam no histórico da assinatura. A tela passa pela especialista de frontend e pela aprovação da Carol. Decisão da Carol (29/11/2026): o endereço de cobrança é exigido; sem ele a fatura não vai para o Inter e a Administração confere (como a 0697 faz). Isso substitui o 'sem endereço = só Pix' do desenho dos PDFs.",
-  "proximo": "Desenhar, com a especialista de frontend e a aprovação da Carol, o aviso no sino do Console dos pagamentos para conferir e do certificado do Inter vencendo."
+  "nota": "Hoje esses eventos (pagamento.para_conferir) só ficam no histórico da assinatura. A tela passa pela especialista de frontend e pela aprovação da Carol. Com o Mercado Pago (DC24, 1190), o Pix não pede endereço; a decisão de 29/11/2026 (endereço exigido) valia para o Inter e passa a valer só para o boleto (F1.59). Não há certificado para vencer: o aviso do certificado saiu do item.",
+  "proximo": "Desenhar, com a especialista de frontend e a aprovação da Carol, o aviso no sino do Console dos pagamentos para conferir."
 }
