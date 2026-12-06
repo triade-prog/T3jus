@@ -9,7 +9,7 @@ import { notaSchema } from "@t3jus/domain";
 import { textoDoErro, type ErroApi } from "../api.ts";
 import { Icone } from "../Icone.tsx";
 import type { FichaDoCliente, Nota } from "./ficha.ts";
-import { agruparPorDia, fraseDoEvento, type EventoHistorico } from "./historico.ts";
+import { agruparPorDia, cursorMaisAntigo, fraseDoEvento, type EventoHistorico } from "./historico.ts";
 import { chamarConsole } from "./Moldura.tsx";
 import { Aviso, Carregando, descritoPor, ErroAoCarregar, ErroCampo, Estado } from "./pecas.tsx";
 import { dataHora, hora, iniciais } from "./tempo.ts";
@@ -168,9 +168,11 @@ export function AbaNotas({ f, aoCarregar, comTeste = false }: { f: FichaDoClient
 const POR_PAGINA = 20;
 
 /** Lista do histórico por dia, com "Carregar mais antigos" (usada no cliente e na Equipe T3jus). */
-export function ListaHistorico({ caminho, nomeDe, titulo, sub, vazio }: {
+export function ListaHistorico({ caminho, nomeDe, escritorio, titulo, sub, vazio }: {
   caminho: string;
   nomeDe?: (id: string) => string | null;
+  /** O nome do escritório da ficha, para as frases que o citam. */
+  escritorio?: string;
   titulo: string;
   sub: string;
   vazio: string;
@@ -222,7 +224,7 @@ export function ListaHistorico({ caminho, nomeDe, titulo, sub, vazio }: {
               <h3>{g.dia}</h3>
               <ol className="eventos">
                 {g.eventos.map((e) => {
-                  const frase = fraseDoEvento(e, nomeDe);
+                  const frase = fraseDoEvento(e, nomeDe, escritorio);
                   return (
                     <li key={e.id}>
                       <time dateTime={e.ocorridoEm}>{hora(e.ocorridoEm)}</time>
@@ -246,7 +248,7 @@ export function ListaHistorico({ caminho, nomeDe, titulo, sub, vazio }: {
             </span>
             {erro ? <span role="alert">Não deu para carregar os mais antigos. Tente de novo.</span> : null}
             {!fim ? (
-              <button className="btn btn-sec" type="button" disabled={carregando} onClick={() => void buscar(eventos.at(-1)?.id)}>
+              <button className="btn btn-sec" type="button" disabled={carregando} onClick={() => void buscar(cursorMaisAntigo(eventos))}>
                 <Icone nome="baixo" className="ico" />
                 {carregando ? "Carregando…" : "Carregar mais antigos"}
               </button>
@@ -267,7 +269,7 @@ export function AbaHistorico({ f }: { f: FichaDoCliente }) {
   return (
     <div className="grade">
       <div className="col">
-        <ListaHistorico caminho={`/v1/clientes/${f.escritorio.id}/historico`} nomeDe={(id) => nomes.get(id) ?? null}
+        <ListaHistorico caminho={`/v1/clientes/${f.escritorio.id}/historico`} nomeDe={(id) => nomes.get(id) ?? null} escritorio={f.escritorio.nome}
           titulo="Histórico administrativo" sub="Quem fez o quê, e quando. Nada aqui é apagado."
           vazio="Cada mudança na ficha, no contrato, no estágio e na equipe aparece aqui, com quem fez e quando." />
       </div>
