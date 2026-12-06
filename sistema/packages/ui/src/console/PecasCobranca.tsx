@@ -1,13 +1,13 @@
 "use client";
 // Peças da cobrança dos escritórios no Console (CO-06), do desenho aprovado em
 // docs/design/aprovadas/console-cobranca: selo da fatura, listas, "Como pagar", histórico e a
-// folha do carnê. O Pix e o boleto são um lugar reservado até o meio de pagamento ser escolhido.
+// folha do carnê. O Pix é um lugar reservado até a cobrança pelo Mercado Pago ser ligada (F1.21).
 
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { FORMAS_ASSINATURA, mesPorExtenso, textoFaixas } from "@t3jus/domain";
 import { Icone } from "../Icone.tsx";
 import {
-  brl, competenciaCurta, dataBr, detalheFatura, diaMes, FORMA_ICONE, PASSO_REGUA, porDia, seloFatura, textoEvento,
+  brl, competenciaCurta, dataBr, detalheFatura, diaMes, FORMA_ICONE, PASSO_REGUA, pixChegaEm, porDia, seloFatura, textoEvento,
   faixasDoCarneCb, type CarneCb, type EventoCb, type FaixaCb, type FaturaCb, type ParcelaCb,
 } from "./cobranca.ts";
 import { Aviso } from "./pecas.tsx";
@@ -228,9 +228,9 @@ function Copiar({ texto, rotulo }: { texto: string; rotulo: string }) {
   );
 }
 
-export type PagamentoCb = { pixCopiaCola: string | null; linhaBoleto: string | null; disponivel: boolean };
+export type PagamentoCb = { pixCopiaCola: string | null; linhaBoleto: string | null; disponivel: boolean; /** Até quando o Pix vale (1191). */ expiraEm?: string | null };
 
-/** O QR, o Pix copia e cola e o boleto, ou o lugar reservado (sem a folha em volta: serve na janela de pagar do Portal). */
+/** O QR e o Pix copia e cola (o boleto só aparece se vier a linha: fase 2, F1.59), ou o lugar reservado (sem a folha em volta: serve na janela de pagar do Portal). */
 export function CodigosPagamento({ pagamento, ids: idsDe, estilo }: { pagamento: PagamentoCb; ids?: string; estilo?: CSSProperties }) {
   const proprio = useId();
   const ids = idsDe ?? proprio;
@@ -249,7 +249,7 @@ export function CodigosPagamento({ pagamento, ids: idsDe, estilo }: { pagamento:
             <code aria-describedby={`${ids}-pix`}>{pagamento.pixCopiaCola}</code>
             <Copiar texto={pagamento.pixCopiaCola} rotulo="Copiar o código Pix" />
           </div>
-          <p className="cb-peq">Vale até o vencimento. Pago por Pix, a fatura fica paga na hora.</p>
+          <p className="cb-peq">Vale até as 23h59 do vencimento. Pago por Pix, a fatura fica paga na hora.</p>
         </div>
       ) : null}
       {pagamento.linhaBoleto ? (
@@ -278,8 +278,8 @@ export function CodigosPagamento({ pagamento, ids: idsDe, estilo }: { pagamento:
       <div className="cb-reserva">
         <Icone nome="cadeado" className="ico" />
         <span>
-          <b>Pix e boleto: lugar reservado.</b> Quando o T3jus escolher o meio de pagamento, o QR, o Pix copia e cola e a linha do boleto aparecem aqui,
-          no e-mail e no Portal, e a fatura fica paga sozinha. Até lá, quem pagar por fora tem o pagamento registrado à mão.
+          <b>Pix: lugar reservado.</b> Quando a cobrança pelo Mercado Pago for ligada, o QR e o Pix copia e cola aparecem aqui, no e-mail e no
+          Portal, e a fatura fica paga sozinha. Até lá, quem pagar por fora tem o pagamento registrado à mão.
         </span>
       </div>
     </div>
@@ -298,8 +298,8 @@ export function ComoPagar({ pagamento, carne }: { pagamento: PagamentoCb; carne?
         <div>
           <h2 id={`${ids}-t`}>Como pagar</h2>
           <p className="sub">
-            {carne ? `Os mesmos códigos da página ${carne} do carnê. ` : ""}
-            {pagamento.disponivel ? "Pago por Pix, a fatura fica paga na hora." : "O Pix e o boleto vêm do meio de pagamento, que ainda não foi escolhido."}
+            {carne ? `É o mesmo Pix da página ${carne} do carnê. ` : ""}
+            {pagamento.disponivel ? "Pago por Pix, a fatura fica paga na hora." : "O Pix vem do Mercado Pago, que ainda não foi ligado."}
           </p>
         </div>
       </div>
@@ -440,7 +440,7 @@ export function SeloDesconto() {
  * A folha do carnê: o resumo, as faixas, as parcelas como canhotos, cada uma com o seu valor e o
  * selo do desconto de entrada, e as ações (desenho console-cobranca, decisão 17; D41).
  */
-export function FolhaCarne({ carne, aviso, nota, acoes, rodape, classe = "folha", titulo, nivel = 2, selo }: {
+export function FolhaCarne({ carne, aviso, nota, acoes, rodape, classe = "folha", titulo, nivel = 2, selo, pixEm }: {
   carne: CarneCb;
   /** "Seu carnê 2026/2027" no Portal; no Console, "Carnê 2026/2027". */
   titulo?: string;
@@ -454,6 +454,8 @@ export function FolhaCarne({ carne, aviso, nota, acoes, rodape, classe = "folha"
   classe?: string;
   /** Selo ao lado do título (ex.: "Substituído"). */
   selo?: ReactNode;
+  /** Com a cobrança ligada (F1.60, carnê como calendário): a parcela ainda sem fatura diz quando o Pix chega. */
+  pixEm?: boolean;
 }) {
   const ids = useId();
   const T = `h${nivel}` as const;
@@ -517,6 +519,8 @@ export function FolhaCarne({ carne, aviso, nota, acoes, rodape, classe = "folha"
           const s = SIT_PARCELA[chave];
           const cls = chave === "PAGA" ? "paga" : chave === "CANCELADA" ? "cancelada" : chave === "PROXIMA" || chave === "ATRASO" ? "proxima" : "avencer";
           const nota = chave === "PAGA" && p.pagaEm ? `em ${diaMes(p.pagaEm)}` : chave === "PROXIMA" && p.faturaId ? "fatura emitida" : "";
+          // O Pix chega com a fatura do mês, 20 dias antes do vencimento (F1.60).
+          const chega = pixEm && (chave === "A_VENCER" || chave === "PROXIMA") && !p.faturaId ? pixChegaEm(p.vencimento) : null;
           const desc = p.descontoCentavos ?? 0;
           // O mês que o carnê pulou por já ter fatura (paga adiantada noutro carnê; D41, estado 3).
           const seguinte = itens[i + 1];
@@ -534,14 +538,16 @@ export function FolhaCarne({ carne, aviso, nota, acoes, rodape, classe = "folha"
               </span>
               {desc > 0 ? <SeloDesconto /> : null}
               <span className="cb-parc-sit">
-                <Icone nome={s.icone} className="ico" />
-                {s.texto}
+                <Icone nome={chega ? "envelope" : s.icone} className="ico" />
+                {chega ? "A vencer" : s.texto}
               </span>
               {nota && chave === "PAGA" ? <span className="cb-parc-nota">{nota}</span> : null}
+              {chega ? <span className="cb-parc-nota" aria-hidden="true">Pix em {diaMes(chega)}</span> : null}
               <span className="sr">
                 , vencimento {dataBr(p.vencimento)}, {brl(p.valorCentavos)}
                 {desc > 0 ? `, com ${brl(desc)} de desconto de entrada` : ""}
                 {nota ? `, ${nota}` : ""}
+                {chega ? ` · o Pix chega em ${dataBr(chega)}` : ""}
               </span>
             </li>,
             pulou ? (

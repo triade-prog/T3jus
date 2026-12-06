@@ -34,7 +34,7 @@ describe("sino do Console: implantação", () => {
 
   it("carnê recusado: leva à assinatura", () => {
     const x = descreverAvisoConsole(aviso("IMPLANTACAO_CARNE_RECUSADO", { escritorio: "Angico", escritorioId: ESC, competencia: "2027-06-01", dia: "2027-05-01" }));
-    expect(x.detalhe).toBe("A rotina da cobrança pulou o escritório em 01/05/2027. Passe a assinatura para Pix ou boleto e a 1ª fatura sai com a implantação à vista.");
+    expect(x.detalhe).toBe("A rotina da cobrança pulou o escritório em 01/05/2027. Passe a assinatura para Pix e a 1ª fatura sai com a implantação à vista.");
     expect(x.href).toBe(`/clientes/${ESC}/assinatura`);
   });
 });

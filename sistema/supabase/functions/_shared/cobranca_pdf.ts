@@ -7,8 +7,11 @@
 //  * Sem os dados do T3jus (configuracoes.cobranca_emissor), o lugar deles sai com o marcador
 //    tracejado "A DEFINIR", como no desenho. O Portal não oferece o PDF nesse caso.
 //  * Paga ou cancelada, os códigos não saem: um PDF antigo não vira cobrança de novo.
-//  * Sem códigos (até ligar o Inter), a fatura diz como pagar falando com o T3jus.
-//  * Sem endereço de cobrança, a fatura sai só com o Pix e diz por quê.
+//  * Sem códigos (até ligar o Mercado Pago), a fatura diz como pagar falando com o T3jus.
+//  * Só Pix pelo Mercado Pago (desenho cobranca-mercado-pago, aprovado em 06/12/2026): o Pix vale
+//    até 23h59 do vencimento, ou até a data da 2ª via (codigos.expiraEm, 1191). O boleto fica para
+//    a fase 2 (F1.59); a caixa dele continua aqui, sem uso, para quando voltar.
+//  * Sem endereço de cobrança, a linha do endereço não aparece: o Pix não precisa dele.
 //  * Tudo o que informa está em tinta ou vinho; o âmbar é só filete. QR e barras pretos no branco.
 
 import { PDFDocument, type PDFFont, type PDFImage, type PDFPage, rgb, StandardFonts } from "pdf-lib";
@@ -61,7 +64,7 @@ export interface DocumentoCobranca {
   /** IMPLANTACAO e ISENCAO só na 1ª fatura, com a chave ligada (1182): o PDF usa a descrição do item. */
   itens: { tipo: TipoItemFatura; descricao: string; quantidade: number; valorUnitarioCentavos: number; valorCentavos: number }[] | null;
   motivoDesconto: string | null;
-  codigos: { provedor: string | null; pixCopiaCola: string | null; linhaBoleto: string | null; codigoBarras: string | null } | null;
+  codigos: { provedor: string | null; pixCopiaCola: string | null; linhaBoleto: string | null; codigoBarras: string | null; expiraEm?: string | null } | null;
   pagamento: { pagaEm: string; forma: string; baixa: "MANUAL" | "MEIO_DE_PAGAMENTO"; registradoEm: string | null; registradoPor: string | null } | null;
   canceladaEm: string | null;
   outrasAbertas: { numero: number; competencia: string; vencimento: string; totalCentavos: number }[];
@@ -89,6 +92,10 @@ const diaDe = (em: string) => new Intl.DateTimeFormat("en-CA", { ...fuso, year: 
 const horaDe = (em: string) => new Intl.DateTimeFormat("pt-BR", { ...fuso, hour: "2-digit", minute: "2-digit" }).format(new Date(em)).replace(":", "h");
 const cnpjLegivel = (c: string) => c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
 const cepLegivel = (c: string) => c.replace(/^(\d{5})(\d{3})$/, "$1-$2");
+/** "2026-11-27" mais n dias (sem fuso: a data é o dia de Brasília). */
+const somaDias = (dia: string, n: number) => new Date(Date.parse(`${dia}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+/** Quantos dias antes do vencimento o Pix da parcela chega (a fatura do mês, cobranca_rotina). */
+export const DIAS_PIX_ANTES = 20;
 
 /** A fonte padrão do PDF só tem o alfabeto latino (WinAnsi): o resto sai sem o caractere. */
 const WINANSI = /[^\x20-\x7e\xa0-\xff‘’“”–—•…€›‹]/g;
@@ -390,7 +397,6 @@ function dados(pena: Pena, y: number, d: DocumentoCobranca, forma: [string, stri
     d.pagador.socio ? `com cópia para ${d.pagador.socio}, sócio dono` : null);
   const end = enderecoEm(d);
   if (end) bloco(x1, y - 18 * MM, "Endereço de cobrança", end[0], end[1]);
-  else bloco(x1, y - 18 * MM, "Endereço de cobrança", "não informado: o boleto não saiu", null, larg, true);
   bloco(x2, y - 18 * MM, "Plano", d.plano, `emitida em ${dataBr(diaDe(d.emitidaEm))}`, LARG / 4 - 6 * MM);
   bloco(x3, y - 18 * MM, "Forma", forma[0], forma[1], LARG / 4 - 6 * MM);
   return y - alto - 5 * MM;
@@ -460,9 +466,9 @@ function itens(pena: Pena, y: number, d: DocumentoCobranca, o: { titulo: string;
 
 function caixaPix(pena: Pena, y: number, d: DocumentoCobranca, pix: string, validade: string, recebedor: Pedaco): number {
   const lado = 26 * MM, x = MARGEM + 4 * MM, xt = x + lado + 6 * MM, larg = MARGEM + LARG - 5 * MM - xt;
-  let b = pena.texto("Pix · Banco Inter", xt, y - 3 * MM, { t: 11, f: "sb", cor: VINHO });
-  b = pena.corrido([{ s: "No app do banco, leia o QR Code ou cole o código. Antes de confirmar, veja se aparecem " }, { ...recebedor, f: recebedor.marcador ? undefined : "b" },
-    { s: " e " }, { s: reais(d.totalCentavos), f: "b" }, { s: "." }], xt, b - 1, larg, 8.2);
+  let b = pena.texto("Pix · Mercado Pago", xt, y - 3 * MM, { t: 11, f: "sb", cor: VINHO });
+  b = pena.corrido([{ s: "No app do banco, leia o QR Code ou cole o código. Antes de confirmar, veja se o recebedor é " }, { ...recebedor, f: recebedor.marcador ? undefined : "b" },
+    { s: ", pelo Mercado Pago, e se o valor é " }, { s: reais(d.totalCentavos), f: "b" }, { s: "." }], xt, b - 1, larg, 8.2);
   b = pena.rotulo("Pix copia e cola", xt, b - 2 * MM);
   const linhas = quebrar(pix, pena.f.m, 7, larg - 6);
   const hCod = linhas.length * 7 * 1.35 + 5;
@@ -475,9 +481,10 @@ function caixaPix(pena: Pena, y: number, d: DocumentoCobranca, pix: string, vali
   return fim - 2.5 * MM;
 }
 
-function caixaBoleto(pena: Pena, y: number, linha: string, barras: string | null, vencimento: string): number {
+/** O boleto: sem uso na fase 1 do Mercado Pago (só Pix); volta com o boleto (F1.59). */
+export function caixaBoleto(pena: Pena, y: number, linha: string, barras: string | null, vencimento: string): number {
   const x = MARGEM + 5 * MM, larg = LARG - 10 * MM;
-  let b = pena.texto("Boleto · Banco Inter (077)", x, y - 3 * MM, { t: 11, f: "sb", cor: VINHO });
+  let b = pena.texto("Boleto", x, y - 3 * MM, { t: 11, f: "sb", cor: VINHO });
   const yl = pena.rotulo("Linha digitável", x, b - 1.5 * MM);
   pena.texto(linha, x + 30 * MM, b - 1 * MM, { t: 10.5, f: "mb" });
   b = yl - 2 * MM;
@@ -495,7 +502,7 @@ function semCodigos(pena: Pena, y: number, d: DocumentoCobranca): number {
   const e = d.emissor, n = numeroDoc(d);
   const xL = MARGEM + 5 * MM, wL = LARG * 0.58, xR = MARGEM + LARG * 0.64, wR = LARG * 0.36 - 5 * MM;
   let b = pena.corrido([{ s: "Os códigos de pagamento ainda não saem nesta fatura.", f: "b" },
-    { s: " Enquanto a cobrança pelo Banco Inter não está ligada, o pagamento é combinado direto com a equipe do T3jus:" }], xL, y - 4 * MM, wL, 8.6);
+    { s: " Enquanto a cobrança pelo Mercado Pago não está ligada, o pagamento é combinado direto com a equipe do T3jus:" }], xL, y - 4 * MM, wL, 8.6);
   const passos: Pedaco[][] = [
     [{ s: "Escreva para " }, contato(e), { s: " com o número da fatura, " }, { s: n, f: "b" }, { s: ". A equipe responde com os dados para pagar." }],
     [{ s: "Pague " }, { s: reais(d.totalCentavos), f: "b" }, { s: " até " }, { s: dataBr(d.vencimento), f: "b" }, { s: " e responda com o comprovante." }],
@@ -533,8 +540,8 @@ function notas(pena: Pena, y: number, d: DocumentoCobranca, comCodigos: boolean,
       : !comCodigos
         ? ["Quando pagar", [{ s: "Até o vencimento. A fatura fica paga quando a equipe do T3jus registra o pagamento, a partir do comprovante." }]]
         : validade2via
-          ? ["Quando pagar", [{ s: `Até ${dataBr(validade2via)}, com os códigos desta 2ª via. Pix fica pago na hora; boleto, em até 1 dia útil.` }]]
-          : ["Quando pagar", [{ s: "Até o vencimento. Venceu? Peça a 2ª via, com códigos novos e o mesmo valor, sem multa nem juros." }]],
+          ? ["Quando pagar", [{ s: `Até ${dataBr(validade2via)}, às 23h59, com o Pix desta 2ª via. O Pix da 1ª via não vale mais.` }]]
+          : ["Quando pagar", [{ s: "Até o vencimento, às 23h59. Venceu? Sai uma 2ª via com Pix novo, que vale 7 dias, no mesmo valor, sem multa nem juros." }]],
     cancelada
       ? ["Pagou por engano?", [{ s: "Escreva para " }, contato(e), { s: " com o comprovante: o valor é devolvido." }]]
       : ["Recibo", [{ s: "O recibo chega no e-mail de cobrança assim que o pagamento é confirmado e fica no Portal, em Escritório › Plano e faturas." }]],
@@ -562,9 +569,11 @@ export async function pdfDaFatura(d: DocumentoCobranca): Promise<Uint8Array> {
   const e = d.emissor;
   const paga = d.situacao === "PAGA", cancelada = d.situacao === "CANCELADA", atraso = d.situacao === "EM_ATRASO";
   const c = d.codigos;
-  const pix = c?.pixCopiaCola ?? null, linha = c?.linhaBoleto ?? null;
-  const comCodigos = !!(pix || linha);
-  const comEndereco = !!d.pagador.endereco;
+  const pix = c?.pixCopiaCola ?? null;
+  const comCodigos = !!pix;
+  // A 2ª via: o Pix novo vale além do vencimento (7 dias depois de emitido, 1190 e 1191).
+  const expira = c?.expiraEm ? diaDe(c.expiraEm) : null;
+  const segundaVia = pix && expira && expira > d.vencimento ? expira : null;
 
   let y = timbre(pena, logo, e);
   const parcela = d.carne ? ` · parcela ${d.carne.parcela} de ${d.carne.de}` : "";
@@ -588,33 +597,33 @@ export async function pdfDaFatura(d: DocumentoCobranca): Promise<Uint8Array> {
     const outra = d.outrasAbertas[0];
     y = faixa(pena, y, URGENTE, [
       { s: `Esta fatura venceu em ${dataBr(d.vencimento)}, há ${d.atrasoDias} ${d.atrasoDias === 1 ? "dia" : "dias"}.`, f: "b" },
+      ...(segundaVia ? [{ s: " O Pix da 1ª via deixou de valer às 23h59 desse dia; para pagar, use o Pix novo desta 2ª via." }] : []),
       { s: " Se já pagou, desconsidere e mande o comprovante para " }, contato(e), { s: "." },
       ...(outra ? [{ s: ` A fatura de ${mesPorExtenso(outra.competencia)} (${reais(outra.totalCentavos)}, venceu em ${dataBr(outra.vencimento)}) também está em aberto e tem o próprio documento.` }] : []),
     ]);
   } else if (paga) {
     const p = d.pagamento!;
-    const como = p.baixa === "MANUAL" ? `por ${FORMA_PAGA[p.forma] ?? p.forma} fora da cobrança` : `por ${FORMA_PAGA[p.forma] ?? p.forma}, pela cobrança do Banco Inter`;
+    const como = p.baixa === "MANUAL" ? `por ${FORMA_PAGA[p.forma] ?? p.forma} fora da cobrança` : `por ${FORMA_PAGA[p.forma] ?? p.forma}, pela cobrança do Mercado Pago`;
     y = faixa(pena, y, VINHO, [
       { s: `Fatura paga em ${dataBr(p.pagaEm)}, ${como}.`, f: "b" },
-      { s: p.baixa === "MANUAL" ? " O pagamento foi registrado pela equipe do T3jus com o comprovante do escritório." : " O pagamento foi confirmado pelo Banco Inter." },
+      { s: p.baixa === "MANUAL" ? " O pagamento foi registrado pela equipe do T3jus com o comprovante do escritório." : " O pagamento foi confirmado pelo Mercado Pago." },
       { s: ` O recibo nº ${n} foi para o e-mail de cobrança e está no Portal.` },
     ]);
   } else if (cancelada) {
     y = faixa(pena, y, SUAVE, [
       { s: `Fatura cancelada em ${dataBr(diaDe(d.canceladaEm!))}. Não vale para pagamento: não pague.`, f: "b" },
-      { s: " Nada foi cobrado. O Pix e o boleto dela deixaram de valer; se alguém pagar por engano, o valor é devolvido." },
+      { s: " Nada foi cobrado. O Pix dela deixou de valer; se alguém pagar por engano, o valor é devolvido." },
     ]);
   } else if (d.carne) {
     y = faixa(pena, y, VINHO, [
       { s: `Parcela ${d.carne.parcela} de ${d.carne.de} do carnê ${d.carne.numero}.`, f: "b" },
-      { s: comCodigos ? ` O Pix e o boleto abaixo são os mesmos da parcela ${d.carne.parcela} do carnê que o escritório recebeu em ${dataBr(diaDe(d.carne.geradoEm))}. Pague por um deles, uma vez só.`
+      { s: comCodigos ? ` Este é o Pix da parcela ${d.carne.parcela}. Ele também aparece no carnê, para quem baixar o carnê de novo no Portal. Pague uma vez só.`
         : ` Pague uma vez só: a parcela do carnê e esta fatura são a mesma cobrança.` },
     ]);
   }
 
-  const forma: [string, string] = !comCodigos ? ["Boleto com Pix", "ainda não ligado"]
-    : !comEndereco || !linha ? ["Só Pix", "falta o endereço para o boleto"] : ["Boleto com Pix", "Banco Inter"];
-  y = dados(pena, y, d, paga || cancelada ? ["Boleto com Pix", "Banco Inter"] : forma);
+  const formaPix: [string, string] = d.carne ? [`Carnê · parcela ${d.carne.parcela} de ${d.carne.de}`, "Pix · Mercado Pago"] : ["Pix", "Mercado Pago"];
+  y = dados(pena, y, d, paga || cancelada || comCodigos ? formaPix : ["Pix", "ainda não ligado"]);
   y = itens(pena, y, d, { titulo: "Itens da fatura", sub: "Em reais, com os centavos exatos.", total: "Total" });
 
   // Como pagar (ou o que aconteceu).
@@ -636,28 +645,19 @@ export async function pdfDaFatura(d: DocumentoCobranca): Promise<Uint8Array> {
     const yTopo = y;
     carimbo(pena, yTopo + 1 * MM, "CANCELADA", `em ${dataBr(diaDe(d.canceladaEm!))} · não pague`, SUAVE);
     y = pena.corrido([{ s: "Esta fatura foi cancelada. " }, { s: "Não há nada a pagar", f: "b" },
-      { s: ", e por isso o Pix e o boleto não aparecem aqui. Se tiver dúvida, escreva para " }, contato(e), { s: "." }], MARGEM, y, LARG * 0.6, 8.6);
+      { s: ", e por isso o Pix não aparece aqui. Se tiver dúvida, escreva para " }, contato(e), { s: "." }], MARGEM, y, LARG * 0.6, 8.6);
     y = Math.min(y, yTopo - 16 * MM) - 5 * MM;
   } else if (!comCodigos) {
     y = secao(pena, y, "Como pagar");
     y = semCodigos(pena, y, d);
   } else {
-    // A 2ª via de verdade (códigos novos que valem 7 dias) depende do Inter ligado: até lá, os códigos são os da emissão.
     const recebedor: Pedaco = e ? { s: e.razaoSocial.toUpperCase() } : { s: "razão social do T3jus", marcador: true };
-    const soPix = !linha || !comEndereco;
-    y = secao(pena, y, "Como pagar", soPix ? "Esta fatura saiu só com Pix." : "Boleto com Pix do Banco Inter: é uma cobrança só. Pague por um dos dois.");
-    if (pix) y = caixaPix(pena, y, d, pix, `Vale até o vencimento, ${dataBr(d.vencimento)}.`, recebedor);
-    if (soPix) {
-      y = faixa(pena, y, AMBAR, [
-        { s: "O boleto não saiu porque falta o endereço de cobrança do escritório,", f: "b" },
-        { s: " que o banco exige para registrar o boleto. Pague pelo Pix acima. Se preferir boleto, mande o endereço completo, com CEP, para " }, contato(e),
-        { s: ": a equipe atualiza e manda a fatura de novo, com o boleto." },
-      ]);
-    } else if (linha) {
-      y = caixaBoleto(pena, y, linha, c?.codigoBarras ?? null, d.vencimento);
-    }
+    y = secao(pena, y, segundaVia ? `Como pagar: 2ª via de ${dataBr(somaDias(segundaVia, -7))}` : "Como pagar",
+      segundaVia ? "Pix novo, no mesmo valor, sem multa nem juros." : "Pix pelo Mercado Pago. Pague uma vez só.");
+    y = caixaPix(pena, y, d, pix!, segundaVia ? `Este Pix novo vale até as 23h59 de ${dataBr(segundaVia)}, horário de Brasília.`
+      : `Vale até as 23h59 de ${dataBr(d.vencimento)}, horário de Brasília.`, recebedor);
   }
-  notas(pena, y - 1 * MM, d, comCodigos, null);
+  notas(pena, y - 1 * MM, d, comCodigos, segundaVia);
   pe(pena, simbolo, [{ s: `Fatura nº ${n} · emitida em ${dataBr(diaDe(d.emitidaEm))} · enviada por ` }, remetente(e)]);
   return await doc.save();
 }
@@ -715,7 +715,7 @@ export async function pdfDoReciboDaFatura(d: DocumentoCobranca): Promise<Uint8Ar
   col(0, "Escritório", d.pagador.nome, d.pagador.cnpj ? `CNPJ ${cnpjLegivel(d.pagador.cnpj)}` : "");
   col(1, "Fatura", `nº ${n}`, d.carne ? `parcela ${d.carne.parcela} de ${d.carne.de} do carnê ${d.carne.numero}` : `competência ${mesPorExtenso(d.competencia)}`);
   col(2, "Data do pagamento", dataBr(p.pagaEm), `vencia em ${dataBr(d.vencimento)}`);
-  col(3, "Forma", formaTxt, manual ? "registrado à mão pela equipe do T3jus" : `${forma} da fatura, Banco Inter; baixa automática`);
+  col(3, "Forma", formaTxt, manual ? "registrado à mão pela equipe do T3jus" : d.carne ? `${forma} da parcela ${d.carne.parcela} do carnê, Mercado Pago; baixa automática` : `${forma} da fatura, Mercado Pago; baixa automática`);
 
   // O fim: o local e a data à esquerda, quem emite à direita.
   const emitido = p.registradoEm ? diaDe(p.registradoEm) : p.pagaEm;
@@ -729,7 +729,7 @@ export async function pdfDoReciboDaFatura(d: DocumentoCobranca): Promise<Uint8Ar
   b = pena.texto("Emitido eletronicamente pelo T3jus; dispensa assinatura.", xE + 4 * MM, b, { t: 8, cor: SUAVE, largura: wE - 8 * MM });
   const reg = manual && p.registradoPor && p.registradoEm
     ? `Pagamento registrado à mão por ${p.registradoPor}, da equipe do T3jus, em ${dataBr(diaDe(p.registradoEm))}, às ${horaDe(p.registradoEm)}, a partir do comprovante enviado pelo escritório.`
-    : `Pagamento confirmado pelo Banco Inter e registrado pelo sistema em ${dataBr(p.registradoEm ? diaDe(p.registradoEm) : p.pagaEm)}.`;
+    : `Pagamento confirmado pelo Mercado Pago e registrado pelo sistema em ${dataBr(p.registradoEm ? diaDe(p.registradoEm) : p.pagaEm)}.`;
   const hReg = medirLinhas(pena, reg, wE - 16 * MM, 7.2) + 4 * MM;
   pena.caixa(xE + 4 * MM, b - 2 * MM, wE - 8 * MM, hReg, { fundo: SAL });
   pena.pg.drawRectangle({ x: xE + 4 * MM, y: b - 2 * MM - hReg, width: 0.8 * MM, height: hReg, color: AMBAR });
@@ -785,6 +785,8 @@ export interface DocumentoCarne {
   } | null;
   /** As parcelas seguidas de mesmo valor (carne_faixas, 1170; CO-10). */
   faixas?: FaixaPdf[];
+  /** Meio de pagamento ligado (1191): a parcela ainda sem Pix diz quando ele chega (calendário). */
+  meioLigado?: boolean;
   totalCentavos?: number;
   itens: {
     numero: number;
@@ -798,7 +800,7 @@ export interface DocumentoCarne {
     pagaEm: string | null;
     formaPaga: string | null;
     canceladaEm: string | null;
-    codigos: { pixCopiaCola: string | null; linhaBoleto: string | null; codigoBarras: string | null } | null;
+    codigos: { pixCopiaCola: string | null; linhaBoleto: string | null; codigoBarras: string | null; expiraEm?: string | null } | null;
   }[];
 }
 type Parcela = DocumentoCarne["itens"][number];
@@ -820,6 +822,10 @@ const mesCurto = (c: string) => `${["jan", "fev", "mar", "abr", "mai", "jun", "j
 /** "C20262027P03": o identificador da parcela, no canhoto e no pedido de pagamento. */
 export const identificadorParcela = (carne: string, n: number) => `C${carne.replace("/", "")}P${String(n).padStart(2, "0")}`;
 const dataCurta = (iso: string) => dataBr(iso).slice(0, 5);
+/** O dia em que o Pix da parcela chega: o vencimento menos 20 dias, como a fatura do mês. */
+export const pixChegaEm = (vencimento: string) => somaDias(vencimento, -DIAS_PIX_ANTES);
+/** A parcela a pagar ainda sem Pix, com o meio ligado: o carnê diz quando ele chega. */
+const esperaPix = (d: DocumentoCarne, p: Parcela) => !!d.meioLigado && p.situacao === "A_VENCER" && !p.codigos?.pixCopiaCola;
 
 /** O "✂" do corte: dois anéis e duas lâminas, desenhados (a fonte padrão não tem o caractere). */
 function tesoura(pena: Pena, x: number, y: number, cor: Cor = SUAVE) {
@@ -888,7 +894,8 @@ function capa(pena: Pena, logo: PDFImage, topoF: number, d: DocumentoCarne) {
       const meio = linhaY - alto / 2;
       pena.linha(cols[0]!, meio, cols[3]! + pena.largura(valor, 6.8), meio, SUAVE, 0.5);
     }
-    const sit = p.situacao === "PAGA" ? `paga em ${p.pagaEm ? dataCurta(p.pagaEm) : ""}` : cancelada ? "cancelada" : p.emAtraso ? "em atraso" : "a vencer";
+    const sit = p.situacao === "PAGA" ? `paga em ${p.pagaEm ? dataCurta(p.pagaEm) : ""}` : cancelada ? "cancelada" : p.emAtraso ? "em atraso"
+      : esperaPix(d, p) ? `Pix em ${dataCurta(pixChegaEm(p.vencimento))}` : p.codigos?.pixCopiaCola ? "com Pix" : "a vencer";
     pena.texto(sit, cols[4]!, linhaY, { t: 6.2, f: p.situacao === "PAGA" || p.emAtraso ? "b" : "r", cor: p.emAtraso ? URGENTE : cancelada ? SUAVE : TINTA,
       dir: true, alto: alto / 6.2 });
     y = linhaY - alto;
@@ -908,9 +915,9 @@ function capa(pena: Pena, logo: PDFImage, topoF: number, d: DocumentoCarne) {
   let c = pena.texto("Como pagar", x3, y0, { t: 10.5, f: "sb", cor: VINHO, alto: 1.2 }) - 1;
   const recebedor: Pedaco = e ? { s: e.razaoSocial.toUpperCase(), f: "b" } : { s: "razão social do T3jus", marcador: true };
   const passos: Pedaco[][] = [
-    [{ s: "Uma parcela por mês, pelo Pix ou pelo boleto do Banco Inter da página dela. Uma vez só." }],
-    [{ s: "Antes de confirmar, veja se aparecem " }, recebedor, { s: " e o valor." }],
-    [{ s: "O recibo chega em " }, { s: d.pagador.email ?? "seu e-mail de cobrança" }, { s: " e fica no Portal." }],
+    [{ s: "O Pix de cada parcela chega por e-mail e no Portal uns 20 dias antes do vencimento, na data da tabela." }],
+    [{ s: "Antes de confirmar, veja se o recebedor é " }, recebedor, { s: ", pelo Mercado Pago, e o valor." }],
+    [{ s: "Pague uma vez só, até as 23h59 do vencimento. O recibo chega em " }, { s: d.pagador.email ?? "seu e-mail de cobrança" }, { s: " e fica no Portal." }],
   ];
   passos.forEach((p, i) => {
     const t0 = c - 1 * MM;
@@ -924,8 +931,8 @@ function capa(pena: Pena, logo: PDFImage, topoF: number, d: DocumentoCarne) {
       { s: ` ${faixaParcelas(canceladas)} ${canceladas.length === 1 ? "foi cancelada" : "foram canceladas"}; não pague. O carnê ${d.substituto.numero}, com ${substitutoEmTexto(d.substituto)}, vale no lugar.` }]
     : canceladas.length
       ? [{ s: `${faixaParcelas(canceladas)} ${canceladas.length === 1 ? "foi cancelada" : "foram canceladas"}.`, f: "b" }, { s: " Não pague: os códigos delas não valem mais." }]
-      : [{ s: "Cada parcela é a fatura do mês.", f: "b" },
-        { s: " Uns 20 dias antes do vencimento, ela chega por e-mail com os mesmos códigos desta página. Pode pagar adiantado." }];
+      : [{ s: "Este carnê é o calendário das 12 parcelas.", f: "b" },
+        { s: " Só as parcelas com o Pix já emitido trazem o QR e o copia e cola. Baixe o carnê de novo no Portal quando quiser: ele sai com todos os Pix emitidos até o dia." }];
   const hc = medir(pena, caixa, w3 - 6 * MM, 6.8, 1.4) + 4 * MM;
   pena.caixa(x3, c - 2 * MM, w3, hc, canceladas.length ? { borda: VINHO, esp: 0.7, fundo: BRANCO } : { fundo: SAL });
   pena.pg.drawRectangle({ x: x3, y: c - 2 * MM - hc, width: 1.2 * MM, height: hc, color: canceladas.length ? VINHO : AMBAR });
@@ -946,7 +953,8 @@ function faixaParcelas(ps: Parcela[]): string {
 function faixaParcela(pena: Pena, logo: PDFImage, simbolo: PDFImage, topoF: number, d: DocumentoCarne, p: Parcela) {
   const e = d.emissor, id = identificadorParcela(d.numero, p.numero), baseF = topoF - FAIXA.alto;
   const paga = p.situacao === "PAGA", cancelada = p.situacao === "CANCELADA";
-  const pix = p.codigos?.pixCopiaCola ?? null, linha = p.codigos?.linhaBoleto ?? null;
+  const pix = p.codigos?.pixCopiaCola ?? null;
+  const espera = esperaPix(d, p), chega = pixChegaEm(p.vencimento);
   const forma = p.formaPaga ? FORMA_PAGA[p.formaPaga] ?? p.formaPaga : "";
 
   // O canhoto, que fica com o escritório.
@@ -964,6 +972,7 @@ function faixaParcela(pena: Pena, logo: PDFImage, simbolo: PDFImage, topoF: numb
   const desc = p.descontoCentavos ?? 0;
   dc("Valor", reais(p.valorCentavos));
   if (desc > 0) b = pena.texto(`com ${reais(desc)} de desconto de entrada`, xc, b, { t: 6.2, cor: SUAVE, largura: wc });
+  if (espera) dc("Pix chega em", dataBr(chega));
   dc("Identificador", id, "mb");
   const baseC = baseF + 4 * MM;
   if (paga || cancelada) {
@@ -1021,40 +1030,34 @@ function faixaParcela(pena: Pena, logo: PDFImage, simbolo: PDFImage, topoF: numb
         ? `O carnê ${d.substituto.numero} (${mesPorExtenso(d.substituto.primeiraCompetencia)} a ${mesPorExtenso(d.substituto.ultimaCompetencia)}, ${substitutoEmTexto(d.substituto)}) vale no lugar desta parcela. Os códigos dela não valem mais.`
         : "Os códigos desta parcela não valem mais.";
     caixaMarcada(pena, xb, yb, wb, titulo, [{ s: texto }], paga, paga ? VINHO : TINTA, false);
-  } else if (!pix && !linha) {
+  } else if (espera) {
+    caixaMarcada(pena, xb, yb, wb, `O Pix desta parcela chega em ${dataBr(chega)}.`, [
+      { s: "Uns 20 dias antes do vencimento, ele vai para " }, { s: d.pagador.email ?? "o e-mail de cobrança", f: "b" },
+      { s: " e aparece no Portal, em Escritório › Plano e faturas. Quem baixar o carnê de novo a partir desse dia já o vê nesta página." }], null, VINHO, true);
+  } else if (!pix) {
     caixaMarcada(pena, xb, yb, wb, "Os códigos desta parcela ainda não saem no carnê.", [
       { s: `Uns 20 dias antes do vencimento, a fatura de ${mesPorExtenso(p.competencia)} chega por e-mail. Para pagar, escreva para ` }, contato(e),
       { s: " com o identificador " }, { s: id, f: "b" }, { s: " e mande o comprovante." }], null, VINHO, true);
   } else {
-    let yp = yb;
-    if (pix) {
-      const lado = 24 * MM, xt = xb + lado + 4 * MM, wt = xb + wb - 3 * MM - xt;
-      pena.qr(pix, xb + 2 * MM, yb - 2 * MM, lado);
-      let t = pena.texto("Pix · Banco Inter", xt, yb - 2 * MM, { t: 9.5, f: "sb", cor: VINHO, alto: 1.2 });
-      const recebedor: Pedaco = e ? { s: e.razaoSocial.toUpperCase(), f: "b" } : { s: "razão social do T3jus", marcador: true };
-      t = pena.corrido([{ s: "Leia o QR no app do banco ou cole o código. Confira " }, recebedor, { s: " e o valor." }], xt, t, wt, 6.6, { alto: 1.3 });
-      t = pena.texto(pix, xt, t - 0.8 * MM, { t: 5.6, f: "m", largura: wt, alto: 1.25 });
-      yp = Math.min(t, yb - lado - 4 * MM) - 1.5 * MM;
-      pena.caixa(xb, yb, wb, yb - yp, { borda: FIO, esp: 0.7 });
-    }
-    if (linha) {
-      const yl = Math.min(yp, yd - 12 * MM) - 2 * MM, xbb = xv, wbb = wv;
-      pena.texto("Boleto", xbb + 3 * MM, yl - 1.5 * MM, { t: 9.5, f: "sb", cor: VINHO, alto: 1.2 });
-      pena.texto("Banco Inter (077)", xbb + 3 * MM, yl - 6 * MM, { t: 6.4, cor: SUAVE });
-      pena.texto(linha, xbb + 28 * MM, yl - 1.2 * MM, { t: 8.2, f: "mb" });
-      const barras = p.codigos?.codigoBarras;
-      if (barras && /^\d{44}$/.test(barras)) pena.barras(barras, xbb + 28 * MM, yl - 5.2 * MM, 103 * MM, 9 * MM);
-      pena.caixa(xbb, yl, wbb, 17 * MM, { borda: FIO, esp: 0.7 });
-    }
+    // Só Pix (o boleto volta na fase 2, F1.59). Vale até 23h59 do vencimento, ou da 2ª via.
+    const lado = 24 * MM, xt = xb + lado + 4 * MM, wt = xb + wb - 3 * MM - xt;
+    pena.qr(pix, xb + 2 * MM, yb - 2 * MM, lado);
+    let t = pena.texto("Pix · Mercado Pago", xt, yb - 2 * MM, { t: 9.5, f: "sb", cor: VINHO, alto: 1.2 });
+    const recebedor: Pedaco = e ? { s: e.razaoSocial.toUpperCase(), f: "b" } : { s: "razão social do T3jus", marcador: true };
+    t = pena.corrido([{ s: "Leia o QR no app do banco ou cole o código. Confira o recebedor, " }, recebedor, { s: ", e o valor." }], xt, t, wt, 6.6, { alto: 1.3 });
+    t = pena.texto(pix, xt, t - 0.8 * MM, { t: 5.6, f: "m", largura: wt, alto: 1.25 });
+    const expira = p.codigos?.expiraEm ? diaDe(p.codigos.expiraEm) : null;
+    t = pena.texto(`Vale até as 23h59 de ${dataBr(expira && expira > p.vencimento ? expira : p.vencimento)}.`, xt, t - 0.5 * MM, { t: 6.4, f: "b", largura: wt });
+    const yp = Math.min(t, yb - lado - 4 * MM) - 1.5 * MM;
+    pena.caixa(xb, yb, wb, yb - yp, { borda: FIO, esp: 0.7 });
   }
 
   // O pé da via.
   const yPe = baseF + 10 * MM;
   pena.linha(xv, yPe, xv + wv, yPe, FIO, 0.5);
-  const pePix = paga || cancelada || (!pix && !linha)
+  const pePix = paga || cancelada || !pix
     ? [{ s: "O recibo de cada parcela paga chega no e-mail de cobrança e fica no Portal, em Escritório › Plano e faturas.", cor: SUAVE }]
-    : [{ s: "Boleto com Pix do Banco Inter: uma cobrança só. Pague pelo Pix ", cor: SUAVE }, { s: "ou", f: "b" as const, cor: SUAVE },
-      { s: " pelo boleto. Pix fica pago na hora; boleto, em até 1 dia útil. Uns 20 dias antes, a fatura deste mês chega por e-mail com estes mesmos códigos.", cor: SUAVE }];
+    : [{ s: `É o mesmo Pix da fatura deste mês, que chegou por e-mail em ${dataBr(chega)}. Pague uma vez só: pago por Pix, a parcela fica paga na hora.`, cor: SUAVE }];
   pena.corrido(pePix, xv, yPe - 1 * MM, wv - 32 * MM, 5.8, { alto: 1.3 });
   const txt = "T3jus · Sistema jurídico", w = pena.largura(txt, 6);
   pena.texto(txt, xv + wv, yPe - 4 * MM, { t: 6, cor: SUAVE, dir: true });

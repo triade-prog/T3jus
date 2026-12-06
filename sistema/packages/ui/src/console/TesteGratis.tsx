@@ -953,7 +953,7 @@ export function JanelaConfirmar({ id, nome, t, r, aoFechar, aoFeito }: JanelaPro
               <span>Vencimento e forma</span>
               <b>
                 Todo dia {a.diaVencimento}
-                {r.valores ? ` · ${a.forma === "PIX" ? "Pix" : a.forma === "BOLETO" ? "Boleto" : "Carnê"}` : ""}
+                {r.valores ? ` · ${a.forma === "CARNE" ? "Carnê" : "Pix"}` : ""}
               </b>
             </li>
           ) : null}

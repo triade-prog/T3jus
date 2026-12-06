@@ -110,6 +110,11 @@ export interface PlanosCb {
   historico: { id: number; acao: string; dados: Record<string, unknown>; em: string; planoId: string | null; autor: string }[];
 }
 
+/** O dia em que o Pix da parcela do carnê chega: o vencimento menos 20 dias, com a fatura do mês (F1.60). */
+export function pixChegaEm(vencimento: string): string {
+  return new Date(Date.parse(`${vencimento}T12:00:00Z`) - 20 * 86_400_000).toISOString().slice(0, 10);
+}
+
 export interface ParcelaCb {
   id: string;
   numero: number;
@@ -257,7 +262,7 @@ export interface AssinaturaCb {
   precoDoPlanoHojeCentavos?: number;
   emailCobranca?: string;
   cnpjNota?: string | null;
-  /** Endereço de cobrança (F1.21): vai no boleto como endereço do pagador. */
+  /** Endereço de cobrança (F1.25): sai na fatura como endereço do pagador; o boleto (F1.59) vai precisar dele. */
   enderecoCobranca?: EnderecoCobranca | null;
   /** PA-07 (0860): o endereço de cobrança é o da sede (o padrão). */
   mesmoDaSede?: boolean;
@@ -529,7 +534,7 @@ export function textoEvento(e: EventoCb): { quem: string; acao: string; detalhe?
         detalhe: `${brl(num(d.totalCentavos))} · os lembretes desta fatura foram cancelados`,
       };
     case "fatura.cancelada":
-      return { ...base, forte: true, acao: "cancelou a fatura", detalhe: "O Pix e o boleto deixaram de valer · lembretes cancelados", motivo: txt(d.motivo) };
+      return { ...base, forte: true, acao: "cancelou a fatura", detalhe: "O Pix deixou de valer · lembretes cancelados", motivo: txt(d.motivo) };
     case "portal.aviso_aceso":
       return { ...base, acao: "ligou o aviso de atraso no Portal", detalhe: "O aviso aparece só para o sócio dono" };
     case "consulta.proposta":

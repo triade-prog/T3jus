@@ -3,7 +3,7 @@
 -- Pix vencido vira 2ª via com referência nova, e o pagamento por um código antigo, em dobro,
 -- estornado ou sem cobrança vai para a Administração conferir.
 begin;
-select plan(31);
+select plan(33);
 
 create temp table ids as select
   teste.equipe('Carol', 'ADMINISTRACAO') as adm,
@@ -56,6 +56,9 @@ select is((pg_temp.fila() -> 0 ->> 'reemissao')::int, 1, 'a assinatura mudou: va
 select pg_temp.emitir('mp-1');
 select is(((pg_temp.f1()).pix_copia_cola, (pg_temp.f1()).pagamento_expira_em is not null), ('00020126mp-1'::text, true), 'o Pix e a validade ficam na fatura');
 select is(pg_temp.fila(), '[]'::jsonb, 'e nada mais a fazer');
+-- F1.60 (1191): a validade do Pix sai no documento da fatura e no Portal.
+select ok((cobranca_documento_json(pg_temp.f1()) -> 'codigos' ->> 'expiraEm') is not null, 'o PDF da fatura sabe até quando o Pix vale');
+select ok((select (portal_plano_faturas(socia, cedro) -> 'faturas' -> 0 -> 'pagamento' ->> 'expiraEm') is not null from ids, c), 'e o Portal também');
 
 -- O Pix venceu sem pagamento: a fila pede para conferir lá e soltar o código (2ª via).
 update faturas set pagamento_expira_em = app_now() - interval '1 minute' where id = (pg_temp.f1()).id;

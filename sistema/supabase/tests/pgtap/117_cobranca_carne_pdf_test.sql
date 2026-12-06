@@ -2,7 +2,7 @@
 -- como está hoje, sem códigos na parcela paga ou cancelada, com o carnê que vale no lugar, e o
 -- Portal só oferece com o meio de pagamento ligado e os dados do T3jus completos.
 begin;
-select plan(13);
+select plan(15);
 
 create temp table ids as select
   teste.equipe('Carol', 'ADMINISTRACAO') as adm,
@@ -56,6 +56,10 @@ select is((teste.erro($$ select portal_plano_faturas_carne_documento(socia, pequ
 update configuracoes set valor = '"mercadopago"' where chave = 'meio_pagamento';
 select is((select jsonb_array_length(portal_plano_faturas_carne_documento(socia, pequi, (select id from ca)) -> 'itens') from ids, c), 12,
   'com o meio ligado, o sócio dono baixa o carnê');
+-- F1.60 (1191): com o meio ligado, o carnê é o calendário (a parcela sem Pix diz quando ele chega).
+select is((select portal_plano_faturas_carne_documento(socia, pequi, (select id from ca)) ->> 'meioLigado' from ids, c), 'true', 'o carnê sabe que o meio está ligado');
+update configuracoes set valor = '"DESLIGADO"' where chave = 'meio_pagamento';
+select is((select console_carne_documento(fin, pequi, (select id from ca)) ->> 'meioLigado' from ids, c), 'false', 'desligado, o Console baixa o carnê sem o calendário');
 
 select * from finish();
 rollback;

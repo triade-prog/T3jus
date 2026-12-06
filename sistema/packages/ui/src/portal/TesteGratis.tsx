@@ -787,7 +787,7 @@ export function PlanoNoTeste({ lado, t, plano, implantacao }: {
               </p>
               {implantacao}
               <p>
-                Vence todo dia <b>{plano.diaVencimento}</b> · {plano.forma === "CARNE" ? "carnê, com Pix e boleto em cada parcela" : "Pix ou boleto"}
+                Vence todo dia <b>{plano.diaVencimento}</b> · {plano.forma === "CARNE" ? "carnê; o Pix de cada parcela chega uns 20 dias antes do vencimento" : "Pix"}
                 {plano.emailCobranca ? (
                   <>
                     {" "}· a fatura chega em <span style={{ overflowWrap: "anywhere" }}>{plano.emailCobranca}</span>

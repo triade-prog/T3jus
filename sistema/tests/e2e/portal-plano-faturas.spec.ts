@@ -54,7 +54,7 @@ test.describe("F1.20: Plano e faturas no Portal", () => {
     const folha = page.getByRole("region", { name: "Plano e faturas" });
     await expect(folha).toContainText("Só o sócio dono vê esta parte.");
     await expect(folha).toContainText("Até 8 pessoas, com todas as áreas. Hoje são 7. Cada pessoa a mais custa R$ 39,00 por mês.");
-    await expect(folha).toContainText("Vence todo dia 10 · Pix ou boleto · a fatura chega em marina@ribeiromatos.exemplo.com.br.");
+    await expect(folha).toContainText("Vence todo dia 10 · Pix · a fatura chega em marina@ribeiromatos.exemplo.com.br.");
     await expect(folha).toContainText("Próxima fatura");
     await expect(folha).toContainText("Dezembro de 2026 · vence em 10/12/2026.");
     await expect(folha.getByText("paga em 08/10, boleto").locator("visible=true")).toBeVisible();
@@ -65,7 +65,7 @@ test.describe("F1.20: Plano e faturas no Portal", () => {
     const janela = page.getByRole("dialog", { name: "Pagar a fatura de dezembro" });
     await expect(janela).toBeVisible();
     await expect(janela).toContainText("Total");
-    await expect(janela).toContainText("Pix e boleto: lugar reservado.");
+    await expect(janela).toContainText("Pix: lugar reservado.");
     await expect(janela.getByRole("button", { name: "Fechar", exact: true }).last()).toBeFocused();
     await semViolacoes(page);
     await janela.getByRole("button", { name: "Fechar", exact: true }).last().click();
@@ -96,7 +96,7 @@ test.describe("F1.20: Plano e faturas no Portal", () => {
     const folha = page.getByRole("region", { name: "Plano e faturas" });
     await expect(folha).toContainText("Próxima parcela");
     await expect(folha).toContainText("Parcela 3 de 12 · dezembro de 2026 · vence em 10/12/2026.");
-    await expect(folha).toContainText("carnê de 12 parcelas, cada uma com Pix e boleto");
+    await expect(folha).toContainText("carnê de 12 parcelas; o Pix de cada uma chega uns 20 dias antes do vencimento");
     await expect(page.getByRole("heading", { level: 3, name: "Seu carnê 2026/2027" })).toBeVisible();
     await expect(page.getByRole("list", { name: "Parcelas do carnê 2026/2027" }).getByRole("listitem")).toHaveCount(12);
     await expect(folha.getByText("parcela 4 de 12 · paga em 18/11, Pix").locator("visible=true")).toBeVisible();

@@ -281,7 +281,7 @@ function JanelaCancelar({ f, aoFechar, aoCancelar }: { f: FaturaAberta; aoFechar
         ) : null}
         <ul className="tratar" style={{ padding: 0, margin: 0 }}>
           <li>A fatura não é apagada: fica na lista como Cancelada, com o motivo e o seu nome.</li>
-          <li>O Pix e o boleto dela deixam de valer, e a régua para de mandar lembretes.</li>
+          <li>O Pix dela deixa de valer, e a régua para de mandar lembretes.</li>
           <li>A {f.escritorio.nome} recebe um e-mail dizendo que a fatura foi cancelada.</li>
         </ul>
         <div className="campo">
@@ -495,7 +495,7 @@ export function FaturaConsole({ escritorioId, faturaId }: { escritorioId: string
                         <strong id={`${ids}-parc`}>
                           Parcela {f.parcela.numero} de {f.parcela.de} do carnê {f.parcela.carne}
                         </strong>
-                        <p>O Pix e o boleto desta fatura são os mesmos da página {f.parcela.numero} do carnê.</p>
+                        <p>O Pix desta fatura é o mesmo da página {f.parcela.numero} do carnê.</p>
                       </div>
                       <div className="acoes">
                         <a className="btn btn-sec" href={hrefAssinatura(f.escritorio.id)}>
@@ -568,7 +568,7 @@ export function FaturaConsole({ escritorioId, faturaId }: { escritorioId: string
                       </div>
                       <p className="cb-nao-vale">
                         <Icone nome="xis" className="ico" />
-                        <span>Esta fatura foi cancelada. O Pix e o boleto dela não valem mais; se alguém pagar por engano, o valor é devolvido.</span>
+                        <span>Esta fatura foi cancelada. O Pix dela não vale mais; se alguém pagar por engano, o valor é devolvido.</span>
                       </p>
                       {f.cancelamento?.motivo ? (
                         <p style={{ padding: "0 24px 20px" }}>
@@ -581,7 +581,7 @@ export function FaturaConsole({ escritorioId, faturaId }: { escritorioId: string
                       <div className="folha-cab">
                         <div>
                           <h2 id={`${ids}-pg`}>Pagamento</h2>
-                          <p className="sub">O Pix e o boleto desta fatura não valem mais.</p>
+                          <p className="sub">O Pix desta fatura não vale mais.</p>
                         </div>
                       </div>
                       <dl className="cb-dl">

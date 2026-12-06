@@ -255,7 +255,7 @@ test.describe("F1.48: Plano e faturas com a implantação (sócio dono)", () => 
       implantacao: implCobranca("COBRADA") });
     const folha = page.getByRole("region", { name: "Plano e faturas" });
     await expect(folha).toContainText("À vista na 1ª fatura");
-    await expect(folha).toContainText("R$ 1.490,00, uma vez só, na fatura de janeiro, por Pix ou boleto.");
+    await expect(folha).toContainText("R$ 1.490,00, uma vez só, na fatura de janeiro, por Pix.");
     const itens = folha.getByRole("table", { name: "O que vem na fatura de janeiro, a 1ª" });
     await expect(itens.getByRole("row")).toHaveCount(5);
     await expect(itens).not.toContainText("Isenção");

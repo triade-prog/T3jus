@@ -24,11 +24,18 @@ import {
 
 const MOTIVO_MAX = 300;
 const DIAS = [5, 10, 15, 20, 25];
+// Só Pix pelo Mercado Pago (desenho cobranca-mercado-pago, aprovado em 06/12/2026, pergunta 1): a
+// opção Boleto sai do editar; a assinatura que já estava como Boleto aparece e é cobrada como Pix.
+// Quando o boleto voltar (F1.59), a opção volta.
 const AJUDA_FORMA: Record<FormaAssinatura, string> = {
-  PIX: "O boleto vai junto, como alternativa",
-  BOLETO: "O Pix vai junto, como alternativa",
-  CARNE: "12 parcelas de uma vez, cada uma com Pix, boleto e o valor do mês dela",
+  PIX: "Pelo Mercado Pago. A fatura chega por e-mail uns 20 dias antes do vencimento",
+  BOLETO: "Pelo Mercado Pago. A fatura chega por e-mail uns 20 dias antes do vencimento",
+  CARNE: "12 parcelas num calendário em PDF; o Pix de cada uma chega uns 20 dias antes",
 };
+const RODAPE_CARNE = "Cada parcela é a fatura do mês: o Pix dela chega por e-mail e no Portal uns 20 dias antes do vencimento. Pode pagar assim que ele chegar.";
+const FORMAS_NO_EDITAR: FormaAssinatura[] = ["PIX", "CARNE"];
+/** A forma como aparece: Boleto, enquanto não há boleto, é Pix. */
+const formaVisivel = (f: FormaAssinatura): FormaAssinatura => (f === "BOLETO" ? "PIX" : f);
 
 type Falha = { tipo: "conflito"; quem: string | null; em: string | null } | { tipo: "erro"; erro: ErroApi };
 
@@ -88,7 +95,7 @@ function ComoFunciona({ carne, desconto = false }: { carne: boolean; desconto?: 
           <ul>
             <li>
               <Icone nome="carne" className="ico" />
-              <span>12 parcelas mandadas de uma vez em PDF. Cada parcela tem o próprio Pix e boleto e o valor do mês dela.</span>
+              <span>12 parcelas com o mesmo valor, num calendário em PDF. O Pix de cada parcela chega por e-mail e no Portal uns 20 dias antes do vencimento.</span>
             </li>
             <li>
               <Icone nome="desconto" className="ico" />
@@ -96,7 +103,7 @@ function ComoFunciona({ carne, desconto = false }: { carne: boolean; desconto?: 
             </li>
             <li>
               <Icone nome="fatura" className="ico" />
-              <span>Cada parcela é a fatura do mês, emitida 20 dias antes, com os mesmos códigos e os mesmos itens. Pode pagar adiantado.</span>
+              <span>Cada parcela é a fatura do mês, emitida 20 dias antes, com o Pix dela e os mesmos itens. Pode pagar assim que o Pix da parcela chegar, até as 23h59 do vencimento.</span>
             </li>
             <li>
               <Icone nome="planos" className="ico" />
@@ -551,7 +558,7 @@ function formularioDe(r: AssinaturaResposta): Formulario {
   return {
     planoId: a?.plano.id ?? r.planos?.[0]?.id ?? "",
     dia: String(a?.diaVencimento ?? 10),
-    forma: a?.forma ?? "PIX",
+    forma: formaVisivel(a?.forma ?? "PIX"),
     email: a?.emailCobranca ?? r.emailSugerido ?? "",
     cnpj: formatarCnpj(a?.cnpjNota ?? r.cnpjSugerido ?? "") || "",
     pct: a?.desconto ? String(a.desconto.pct) : "",
@@ -788,7 +795,7 @@ function FormAssinatura({ id, r, nome, socio, aoCancelar, aoSalvar }: { id: stri
             <Aviso tom="urgencia" titulo="Não deu para salvar: Carnê não combina com a implantação cobrada."
               corpo={<p className="im-peq" style={{ marginTop: 6 }}>IMPLANTACAO_COBRADA_NO_CARNE</p>}>
               A implantação da {nome} é cobrada à vista na 1ª fatura
-              {r.implantacao?.valorCentavos !== undefined ? ` (${brl(r.implantacao.valorCentavos)})` : ""}, e o carnê ainda não leva a implantação. Escolha Pix ou Boleto. Nada
+              {r.implantacao?.valorCentavos !== undefined ? ` (${brl(r.implantacao.valorCentavos)})` : ""}, e o carnê ainda não leva a implantação. Escolha Pix. Nada
               foi salvo.
             </Aviso>
           </div>
@@ -901,7 +908,7 @@ function FormAssinatura({ id, r, nome, socio, aoCancelar, aoSalvar }: { id: stri
               Forma de pagamento
               {conflito && conflito.salvo.forma !== v.forma ? <span className="mudou">Mudou</span> : null}
             </legend>
-            {(Object.keys(FORMAS_ASSINATURA) as FormaAssinatura[]).map((k) => (
+            {FORMAS_NO_EDITAR.map((k) => (
               <label className="opcao" key={k}>
                 <input className="marcar" type="radio" name={`${ids}-forma`} checked={v.forma === k} onChange={() => muda("forma")(k)}
                   aria-invalid={carneImpl || undefined} aria-describedby={carneImpl ? `${ids}-forma-e` : undefined} />
@@ -912,7 +919,7 @@ function FormAssinatura({ id, r, nome, socio, aoCancelar, aoSalvar }: { id: stri
               </label>
             ))}
             {carneImpl ? (
-              <ErroCampo id={`${ids}-forma-e`}>Com a implantação cobrada, a 1ª fatura sai por Pix ou boleto. O carnê fica para depois (pendente F1.49).</ErroCampo>
+              <ErroCampo id={`${ids}-forma-e`}>Com a implantação cobrada, a 1ª fatura sai por Pix. O carnê fica para depois (pendente F1.49).</ErroCampo>
             ) : null}
           </fieldset>
           {v.forma === "CARNE" ? (
@@ -961,10 +968,9 @@ function FormAssinatura({ id, r, nome, socio, aoCancelar, aoSalvar }: { id: stri
           </div>
           {r.valores ? (
             <fieldset className="end-grupo" aria-describedby={`${ids}-end-a`}>
-              <legend>Endereço de cobrança</legend>
+              <legend>Endereço de cobrança (opcional)</legend>
               <p className="ajuda" id={`${ids}-end-a`}>
-                Vai no boleto como endereço do pagador; sem ele, o Banco Inter não registra o boleto e a fatura sai só com o Pix. Veio da ficha do escritório: mude só se a cobrança é em
-                outro endereço.
+                Sai na fatura como endereço do pagador. Não é preciso para cobrar por Pix. Veio da ficha do escritório: mude só se a cobrança é em outro endereço.
               </p>
               {comSede ? (
                 <div className="dd-mesmo">
@@ -983,7 +989,7 @@ function FormAssinatura({ id, r, nome, socio, aoCancelar, aoSalvar }: { id: stri
                         </>
                       ) : (
                         <>
-                          <b>A sede ainda não está completa na ficha.</b> Até completar o CEP, a rua, o número e o bairro, o boleto não registra e a fatura sai só com o Pix.
+                          <b>A sede ainda não está completa na ficha.</b> Falta o CEP, a rua, o número ou o bairro. A cobrança por Pix não depende disso.
                         </>
                       )}
                     </p>
@@ -1246,7 +1252,7 @@ function BlocoImplantacao({ id, r, aoMudarForma }: { id: string; r: AssinaturaRe
                 </button>
               ) : undefined}>
               A implantação deste escritório é cobrada à vista, e o carnê ainda não leva a implantação. Ao concluir a implantação ou gerar o carnê, o sistema recusa. Mude a
-              forma de pagamento para Pix ou boleto.
+              forma de pagamento para Pix.
             </Aviso>
             {linhas(false)}
           </>
@@ -1273,7 +1279,7 @@ function BlocoImplantacao({ id, r, aoMudarForma }: { id: string; r: AssinaturaRe
                 </>
               ) : (
                 <>
-                  <b>Na 1ª fatura</b>, à vista, por Pix ou boleto. Sem parcelamento nesta versão.
+                  <b>Na 1ª fatura</b>, à vista, por Pix. Sem parcelamento nesta versão.
                 </>
               )}
             </p>
@@ -1371,7 +1377,6 @@ function InicioComTeste({ t, inicio }: { t: TesteConsole; inicio: string | null 
 function Dados({ r, socio, aoPreencher }: { r: AssinaturaResposta; socio: string | null; aoPreencher?: () => void }) {
   const teste = testeDe(r);
   const a = r.assinatura!;
-  const semEndereco = r.valores && !a.enderecoCobranca;
   const p = textoPessoas(r.pessoasAtivas, a.pessoasIncluidas);
   const carne = a.carne?.emUso[0];
   return (
@@ -1414,20 +1419,12 @@ function Dados({ r, socio, aoPreencher }: { r: AssinaturaResposta; socio: string
         <div>
           <dt>Forma de pagamento</dt>
           <dd>
-            {semEndereco && a.forma === "PIX" ? (
-              <>
-                Só Pix por enquanto <span className="cb-peq">o boleto volta quando o endereço estiver preenchido</span>
-              </>
-            ) : (
-              <>
-            {FORMAS_ASSINATURA[a.forma]}
+            {FORMAS_ASSINATURA[formaVisivel(a.forma)]}
             <span className="cb-peq">
               {a.forma === "CARNE" && carne
                 ? `${carne.parcelas} parcelas, de ${mesPorExtenso(carne.primeiraCompetencia)} a ${mesPorExtenso(carne.ultimaCompetencia)}`
-                : AJUDA_FORMA[a.forma].replace(/^O /, "o ")}
+                : "pelo Mercado Pago"}
             </span>
-              </>
-            )}
           </dd>
         </div>
       ) : null}
@@ -1460,21 +1457,18 @@ function Dados({ r, socio, aoPreencher }: { r: AssinaturaResposta; socio: string
             <dt>Endereço de cobrança</dt>
             {a.enderecoCobranca ? (
               <dd>
-                {enderecoEmLinha(a.enderecoCobranca)} <span className="cb-peq">{a.mesmoDaSede ? "o mesmo da sede, " : ""}vai no boleto como endereço do pagador</span>
+                {enderecoEmLinha(a.enderecoCobranca)} <span className="cb-peq">{a.mesmoDaSede ? "o mesmo da sede, " : ""}sai na fatura como endereço do pagador</span>
               </dd>
             ) : (
               <dd className="end-falta">
-                <span className="selo selo-atencao">
-                  <Icone nome="alerta" className="ico ico-s" />
-                  Falta o endereço
-                </span>
+                Não informado
                 {aoPreencher ? (
                   <button className="end-link" type="button" onClick={aoPreencher}>
                     Preencher o endereço
                     <Icone nome="dir" className="ico ico-s" />
                   </button>
                 ) : null}
-                <span className="cb-peq">Sem ele o boleto não sai, só o Pix.{r.fichaTemEndereco ? " A ficha tem a rua, mas não tem o CEP." : ""}</span>
+                <span className="cb-peq">Não é preciso para cobrar por Pix.{r.fichaTemEndereco ? " A ficha tem a rua, mas não tem o CEP." : ""}</span>
               </dd>
             )}
           </div>
@@ -1678,7 +1672,7 @@ export function AbaAssinatura({ id, nome, socio, consultaAoAbrir, aoMudarAcesso,
               pronto(preparada ? "Assinatura preparada." : "Assinatura salva.", preparada
                 ? r.estagio === "IMPLANTACAO" ? "Nenhuma fatura sai antes de o cliente passar para Ativo." : "A cobrança começou. A primeira fatura já está em Cobrança."
                 : "As mudanças valem a partir da próxima fatura ainda não emitida. Ficou no histórico.")} />
-          {carneEmUso ? <FolhaCarne carne={carneEmUso} rodape="Cada parcela é a fatura do mês, com o Pix e o boleto da página do carnê." /> : null}
+          {carneEmUso ? <FolhaCarne carne={carneEmUso} rodape={RODAPE_CARNE} /> : null}
         </div>
         {lateral}
       </div>
@@ -1822,20 +1816,6 @@ export function AbaAssinatura({ id, nome, socio, consultaAoAbrir, aoMudarAcesso,
                 </div>
               ) : null}
             </div>
-            {podeEditar && r.valores && !s.enderecoCobranca && !encerrado ? (
-              <div style={{ padding: "0 24px 16px" }}>
-                <Aviso tom="atencao" icone="alerta" titulo="Falta o endereço: sem ele o boleto não sai, só o Pix."
-                  acoes={
-                    <button className="btn btn-sec btn-compacto" type="button" onClick={() => { setFeito(null); setEditando(true); }}>
-                      <Icone nome="lapis" className="ico ico-s" />
-                      Preencher o endereço
-                    </button>
-                  }>
-                  O Banco Inter só registra o boleto com o endereço do pagador. Até preencher, a fatura
-                  {s.proxima?.competencia ? ` de ${mesPorExtenso(s.proxima.competencia, true).toLowerCase()}` : ""} vai só com o Pix.
-                </Aviso>
-              </div>
-            ) : null}
             <Dados r={r} socio={socio} aoPreencher={podeEditar && !encerrado ? () => { setFeito(null); setEditando(true); } : undefined} />
             {r.implantacao ? (
               <BlocoImplantacao id={id} r={r} aoMudarForma={podeEditar ? () => { setFeito(null); setEditando(true); } : undefined} />
@@ -1877,13 +1857,14 @@ export function AbaAssinatura({ id, nome, socio, consultaAoAbrir, aoMudarAcesso,
                   <SituacaoDoc doc={doc} chave="carne" de={`do carnê ${carneEmUso.numero}`} nadaMudou="Nada mudou no carnê." contato="o suporte" />
                   <p className="permissao" id={`${ids}-pdf`}>
                     <Icone nome="doc" className="ico" />
-                    O carnê sai como está hoje: parcela paga ou cancelada vem marcada e sem códigos. Até o Banco Inter ser ligado, sai sem os códigos e o escritório não o vê no Portal.
+                    O carnê sai como está hoje: parcela paga ou cancelada vem marcada e sem códigos, e só as parcelas com o Pix já emitido trazem o QR e o copia e cola; as outras
+                    dizem quando o Pix chega. Até a cobrança pelo Mercado Pago ser ligada, sai sem os códigos e o escritório não o vê no Portal.
                   </p>
                 </>
               }
               rodape={carneEmUso.itens.some((p) => (p.descontoCentavos ?? 0) > 0)
-                ? "Cada parcela é a fatura do mês, com o Pix e o boleto da página do carnê. O desconto de entrada vale só nas parcelas até o fim do prazo; as outras já nascem com o valor cheio, sem pedir carnê novo."
-                : "Cada parcela é a fatura do mês, com o Pix e o boleto da página do carnê. Pagar adiantado pode: a parcela fica paga e a fatura do mês já nasce paga."} />
+                ? `${RODAPE_CARNE} O desconto de entrada vale só nas parcelas até o fim do prazo; as outras já nascem com o valor cheio, sem pedir carnê novo.`
+                : RODAPE_CARNE} />
           ) : null}
           {r.valores && s.faturas ? (
             <FaturasDoEscritorio faturas={s.faturas} hoje={r.hoje} nome={nome} id={id} encerrado={encerrado} proxima={encerrado ? null : s.proxima?.competencia ?? null} />
